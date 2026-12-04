@@ -1,0 +1,54 @@
+﻿diff --git "a/C:\\Users\\Fabian\\AppData\\Local\\Temp\\opencode\\omni-orig\\omni-forge\\client\\addons\\pack-architectury-network.js" "b/C:\\Users\\Fabian\\AppData\\Local\\Temp\\opencode\\omni-forge-repo\\client\\addons\\pack-architectury-network.js"
+index 116819f..3fdde65 100644
+--- "a/C:\\Users\\Fabian\\AppData\\Local\\Temp\\opencode\\omni-orig\\omni-forge\\client\\addons\\pack-architectury-network.js"
++++ "b/C:\\Users\\Fabian\\AppData\\Local\\Temp\\opencode\\omni-forge-repo\\client\\addons\\pack-architectury-network.js"
+@@ -1,6 +1,7 @@
+ 'use strict'
+ 
+ const { Reader, RESOURCE, str } = require('../codecs')
++const { createHash } = require('node:crypto')
+ 
+ const MOD_ID = 'architectury'
+ const MOD_VERSION = '9.2.14'
+@@ -37,7 +38,7 @@ function encodeLocalReceiverIds () {
+   return Buffer.concat([str(SYNC_ID), count, str(SYNC_ID)])
+ }
+ 
+-function createPackArchitecturyAdapter ({ inbound = new Map() } = {}) {
++function createPackArchitecturyAdapter ({ inbound = new Map(), opaque = [] } = {}) {
+   if (!(inbound instanceof Map) || inbound.size > MAX_RECEIVERS) throw new Error('Invalid Architectury receiver table')
+   const local = new Map(inbound)
+   for (const [id, receive] of local) {
+@@ -45,6 +46,14 @@ function createPackArchitecturyAdapter ({ inbound = new Map() } = {}) {
+       throw new Error('Invalid Architectury receiver registration')
+     }
+   }
++  // Explicit, documented prefixes for clientbound messages that this passive
++  // client consumes without interpreting. Everything else still fails closed.
++  const opaquePrefixes = opaque.map(prefix => {
++    if (typeof prefix !== 'string' || !RESOURCE.test(prefix + 'x') || prefix.length > 256) {
++      throw new Error('Invalid opaque Architectury prefix')
++    }
++    return prefix
++  })
+   let remote = new Set()
+   let updates = 0
+   const observed = new Map()
+@@ -62,7 +71,16 @@ function createPackArchitecturyAdapter ({ inbound = new Map() } = {}) {
+         return encodeLocalReceiverIds()
+       }
+       const receive = local.get(id)
+-      if (!receive) throw new Error('Unsupported Architectury clientbound identifier: ' + id)
++      if (!receive) {
++        const prefix = opaquePrefixes.find(candidate => id.startsWith(candidate))
++        if (!prefix) throw new Error('Unsupported Architectury clientbound identifier: ' + id)
++        const body = r.take(r.buffer.length - r.pos)
++        r.finish()
++        const digest = createHash('sha256').update(body).digest('hex')
++        observed.set(id, { kind: 'opaque', bytes: body.length })
++        report('architectury_opaque_payload', { identifier: id, prefix, bytes: body.length, sha256: digest })
++        return undefined
++      }
+       // An added handler must decode real body semantics and consume all data.
+       const event = receive(r)
+       r.finish()

@@ -1,0 +1,12 @@
+﻿diff --git "a/C:\\Users\\Fabian\\AppData\\Local\\Temp\\opencode\\omni-orig\\omni-forge\\tools\\probe-exact-pack.js" "b/C:\\Users\\Fabian\\AppData\\Local\\Temp\\opencode\\omni-forge-repo\\tools\\probe-exact-pack.js"
+index 7f5f7e6..c9da88e 100644
+--- "a/C:\\Users\\Fabian\\AppData\\Local\\Temp\\opencode\\omni-orig\\omni-forge\\tools\\probe-exact-pack.js"
++++ "b/C:\\Users\\Fabian\\AppData\\Local\\Temp\\opencode\\omni-forge-repo\\tools\\probe-exact-pack.js"
+@@ -320,6 +320,7 @@ function makeProfile (mixedRecipes = false) {
+       let questCounts
+       staged.readFtbQuestCounts = () => questCounts
+       const network = architectury.createPackArchitecturyAdapter({
++        opaque: ['fossil:cap_channel/'],
+         inbound: new Map([...fossilReceivers, ...packFtbStartupReceivers(), ...createKubeJsNetworkReaders(),
+           ...ftbLibrary.createFtbLibraryNetworkReaders({ itemName: id => inventoryIds?.get(id) }),
+           [FTB_QUEST_GRAPH_ID, reader => {

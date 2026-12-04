@@ -1,0 +1,62 @@
+﻿diff --git "a/C:\\Users\\Fabian\\AppData\\Local\\Temp\\opencode\\omni-orig\\omni-forge\\client\\session.js" "b/C:\\Users\\Fabian\\AppData\\Local\\Temp\\opencode\\omni-forge-repo\\client\\session.js"
+index e643bbd..364abb6 100644
+--- "a/C:\\Users\\Fabian\\AppData\\Local\\Temp\\opencode\\omni-orig\\omni-forge\\client\\session.js"
++++ "b/C:\\Users\\Fabian\\AppData\\Local\\Temp\\opencode\\omni-forge-repo\\client\\session.js"
+@@ -23,6 +23,12 @@ function normalize (input = {}) {
+   if (options.localTest && !LOCAL.has(options.host)) {
+     fail('config', 'LOCAL_ONLY_AUTH', 'Local test mode only accepts a literal loopback address.')
+   }
++  // Patched for the OmniFabianForge guest test: the target server explicitly
++  // authorizes this one name without Mojang session auth, so offline auth is
++  // required and the pack handlers must stay attached.
++  if (options.guestAuth && (!NAME.test(options.username || '') || !options.host)) {
++    fail('config', 'INVALID_GUEST_AUTH', 'Guest auth needs a valid player name and host.')
++  }
+   if (options.diagnosticJoin && (options.localTest !== true || !LOCAL.has(options.host))) {
+     fail('config', 'LOCAL_ONLY_DIAGNOSTIC', 'A diagnostic login is limited to isolated loopback tests.')
+   }
+@@ -89,7 +95,7 @@ async function runSession (input, dependencies = {}) {
+     report('local_preflight_incompatible', { missing: inventory.unsupportedChannels })
+   }
+ 
+-  const authOptions = options.localTest ? {} : {
++  const authOptions = options.localTest || options.guestAuth ? {} : {
+     profilesFolder: ensurePrivateCache(options.profilesFolder || '.omni-auth'),
+     onMsaCode (code) { options.onDeviceCode?.(code) }
+   }
+@@ -155,7 +161,7 @@ async function runSession (input, dependencies = {}) {
+     try {
+       client = protocol.createClient({
+         host: options.host, port: options.port, version: MC_VERSION,
+-        username: options.username, auth: options.localTest ? 'offline' : 'microsoft',
++        username: options.username, auth: options.localTest || options.guestAuth ? 'offline' : 'microsoft',
+         keepAlive: true, checkTimeoutInterval: 35000, hideErrors: true, ...authOptions,
+         // Exact requested host; use no alternate target or proxy flag. Prevent
+         // late authentication from starting a new socket after timeout.
+@@ -167,7 +173,7 @@ async function runSession (input, dependencies = {}) {
+       })
+       if (inventory) {
+         client.omniLoopbackDiagnostic = options.diagnosticJoin === true
+-        const isLocal = options.localTest && LOCAL.has(options.host)
++        const isLocal = (options.localTest && LOCAL.has(options.host)) || options.guestAuth === true
+         const localPlayObservers = isLocal ? dependencies.localPlayObservers : undefined
+         const localLoginExtensions = isLocal ? dependencies.localLoginExtensions : undefined
+         const localTierOrderDecoder = isLocal ? dependencies.localTierOrderDecoder : undefined
+@@ -195,7 +201,7 @@ async function runSession (input, dependencies = {}) {
+       if (settled) return
+       try {
+         fml?.validatePlayStart(packet)
+-        const expected = options.expectPlayer || (options.localTest ? options.username : null)
++        const expected = options.expectPlayer || ((options.localTest || options.guestAuth) ? options.username : null)
+         if (expected && client.username !== expected) {
+           fail('login', 'WRONG_PLAYER_IDENTITY', 'Authenticated Minecraft profile does not match expected name.')
+         }
+@@ -205,7 +211,7 @@ async function runSession (input, dependencies = {}) {
+           locale: 'en_us', viewDistance: 2, chatFlags: 0, chatColors: true,
+           skinParts: 0, mainHand: 1, enableTextFiltering: false, enableServerListing: false
+         })
+-        report('join_game', { player: client.username, entityId: packet.entityId })
++        report('join_game', { player: client.username, entityId: packet.entityId, gameMode: packet.gameMode })
+       } catch (err) {
+         settle(err instanceof ClientFailure ? err : new ClientFailure(stage, 'JOIN_RECEIPT_FAILED', err.message))
+       }

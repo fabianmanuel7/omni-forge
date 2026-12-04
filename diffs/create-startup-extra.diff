@@ -1,0 +1,22 @@
+﻿diff --git "a/C:\\Users\\Fabian\\AppData\\Local\\Temp\\opencode\\omni-orig\\omni-forge\\client\\addons\\create-startup-extra.js" "b/C:\\Users\\Fabian\\AppData\\Local\\Temp\\opencode\\omni-forge-repo\\client\\addons\\create-startup-extra.js"
+index 4fbeb4b..6051a6f 100644
+--- "a/C:\\Users\\Fabian\\AppData\\Local\\Temp\\opencode\\omni-orig\\omni-forge\\client\\addons\\create-startup-extra.js"
++++ "b/C:\\Users\\Fabian\\AppData\\Local\\Temp\\opencode\\omni-forge-repo\\client\\addons\\create-startup-extra.js"
+@@ -91,7 +91,16 @@ function decodeRailwaysStartup (payload) {
+     if (version !== RAIL_MOD_VERSION) throw new Error('Unexpected Steam n Rails mod version')
+     return Object.freeze({ kind: 'railways_mod_version', version })
+   }
+-  throw new Error('Unimplemented Steam n Rails clientbound discriminator ' + id)
++  if (id === 12) {
++    // Steam 'n' Rails 1.7.3: UUID + boolean (dev cape sync). Verified against
++    // real payloads 0c<16 bytes uuid>01 from the live server.
++    const h = r.take(16).toString('hex')
++    const uuid = [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-')
++    const useDevCape = r.bool()
++    r.finish()
++    return Object.freeze({ kind: 'railways_dev_cape', uuid, useDevCape })
++  }
++  throw new Error('Unimplemented Steam n Rails clientbound discriminator ' + id + ' payload=' + r.buffer.toString('hex'))
+ }
+ 
+ module.exports = { MINECART_OPCODE, RAIL_CHANNEL, decodeCreateMinecartUpdate, createCreateMinecartObserver, decodeRailwaysStartup }

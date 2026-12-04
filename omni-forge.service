@@ -1,0 +1,21 @@
+[Unit]
+Description=OmniForge guest client (mundoconfirmacion)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/omni-forge
+Environment=OMNI_BLOCK_STATE_ATLAS=/opt/omni-forge/evidence/fixtures/block-state-runs.json
+Environment=OMNI_DURATION=900
+ExecStart=/usr/bin/node runner.js
+Restart=always
+RestartSec=15
+MemoryHigh=280M
+MemoryMax=350M
+OOMScoreAdjust=500
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

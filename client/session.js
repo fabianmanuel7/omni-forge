@@ -1,0 +1,261 @@
+'use strict'
+
+const net = require('node:net')
+const path = require('node:path')
+const fs = require('node:fs')
+const mc = require('minecraft-protocol')
+const { decodePackedStatus } = require('../tools/status-inventory')
+const { attachFml3 } = require('./fml3')
+const { buildPolicy, checkStatus, ClientFailure, fail } = require('./policy')
+
+const MC_VERSION = '1.20.1'
+const LOCAL = new Set(['127.0.0.1', '::1'])
+const NAME = /^[a-zA-Z0-9_]{3,16}$/
+const HOST = /^(?=.{1,253}$)[a-zA-Z0-9.-]+$/
+
+function normalize (input = {}) {
+  const options = {
+    host: '127.0.0.1', port: 25565, duration: 35, timeout: 35, ...input
+  }
+  if (typeof options.host !== 'string' || (!net.isIP(options.host) && !HOST.test(options.host))) {
+    fail('config', 'INVALID_HOST', 'Expected a DNS hostname or IP address.')
+  }
+  if (options.localTest && !LOCAL.has(options.host)) {
+    fail('config', 'LOCAL_ONLY_AUTH', 'Local test mode only accepts a literal loopback address.')
+  }
+  // Patched for the OmniFabianForge guest test: the target server explicitly
+  // authorizes this one name without Mojang session auth, so offline auth is
+  // required and the pack handlers must stay attached.
+  if (options.guestAuth && (!NAME.test(options.username || '') || !options.host)) {
+    fail('config', 'INVALID_GUEST_AUTH', 'Guest auth needs a valid player name and host.')
+  }
+  if (options.diagnosticJoin && (options.localTest !== true || !LOCAL.has(options.host))) {
+    fail('config', 'LOCAL_ONLY_DIAGNOSTIC', 'A diagnostic login is limited to isolated loopback tests.')
+  }
+  if (!options.localTest && options.vanilla) {
+    fail('config', 'LOCAL_ONLY_VANILLA', 'Vanilla mode is only for loopback controls.')
+  }
+  if (![options.port, options.duration, options.timeout].every(Number.isSafeInteger) ||
+      options.port < 1 || options.port > 65535 || options.duration < 1 || options.duration > 900 ||
+      options.timeout < 2 || options.timeout > 180) {
+    fail('config', 'INVALID_LIMITS', 'Expected port 1–65535, duration 1–900 s, join timeout 2–180 s.')
+  }
+  if (typeof options.username !== 'string' || !options.username || options.username.length > 254 ||
+      /[\u0000-\u001f\u007f]/.test(options.username) || (options.localTest && !NAME.test(options.username))) {
+    fail('config', 'INVALID_USERNAME', 'Supply a valid username or Microsoft account identifier.')
+  }
+  if (options.expectPlayer !== undefined && !NAME.test(options.expectPlayer)) {
+    fail('config', 'INVALID_PLAYER_NAME', 'Expected a valid Minecraft player name.')
+  }
+  return options
+}
+
+function ensurePrivateCache (folder) {
+  const target = path.resolve(folder)
+  fs.mkdirSync(target, { recursive: true, mode: 0o700 })
+  const stat = fs.lstatSync(target)
+  if (!stat.isDirectory() || (process.platform !== 'win32' && stat.mode & 0o077)) {
+    fail('config', 'UNSAFE_AUTH_CACHE', 'Use a private directory (mode 0700) for the Microsoft auth cache.')
+  }
+  return target
+}
+
+function kickText (packet) {
+  function collect (node) {
+    if (typeof node === 'string') return node
+    if (Array.isArray(node)) return node.map(collect).join(' ')
+    if (node && typeof node === 'object') return [node.text, node.translate, node.extra].map(collect).join(' ')
+    return ''
+  }
+  const reason = packet?.reason
+  if (typeof reason !== 'string') return 'Server ended session.'
+  try { return collect(JSON.parse(reason)).replace(/\s+/g, ' ').trim().slice(0, 500) } catch {
+    return reason.replace(/[\x00-\x1f\x7f]/g, ' ').slice(0, 500)
+  }
+}
+
+async function runSession (input, dependencies = {}) {
+  const options = normalize(input)
+  const policy = buildPolicy(options.profile, dependencies.handlers)
+  const protocol = dependencies.protocol || mc
+  const report = options.report || (() => {})
+  const decode = dependencies.decodePackedStatus || decodePackedStatus
+  let status
+  try {
+    status = await protocol.ping({
+      host: options.host, port: options.port, version: MC_VERSION,
+      closeTimeout: Math.min(10000, options.timeout * 1000), noPongTimeout: 1500
+    })
+  } catch (err) {
+    throw new ClientFailure('preflight', 'STATUS_UNAVAILABLE', err.message)
+  }
+  const inventory = checkStatus(status, policy, options, decode)
+  report('preflight_ok', { protocol: 763, forge: Boolean(inventory), channels: inventory?.channels.size ?? 0 })
+  if (inventory?.unsupportedChannels.length) {
+    report('local_preflight_incompatible', { missing: inventory.unsupportedChannels })
+  }
+
+  const authOptions = options.localTest || options.guestAuth ? {} : {
+    profilesFolder: ensurePrivateCache(options.profilesFolder || '.omni-auth'),
+    onMsaCode (code) { options.onDeviceCode?.(code) }
+  }
+
+  return await new Promise((resolve, reject) => {
+    let client
+    let socket
+    let fml
+    let settled = false
+    let joined = false
+    let spawned = false
+    let timer
+    let started
+    let keepalives = 0
+    let teleports = 0
+    let stage = 'login'
+    const onSignal = () => settle(new ClientFailure(stage, 'ABORTED', 'Interrupted.'))
+
+    function settle (error) {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      options.signal?.removeEventListener('abort', onSignal)
+      const result = {
+        player: client?.username, teleports, keepalives,
+        elapsedMs: spawned ? Date.now() - started : 0,
+        maxRssKiB: process.resourceUsage().maxRSS, heapBytes: process.memoryUsage().heapUsed,
+        forge: Boolean(fml)
+      }
+      const complete = () => {
+        if (error) reject(error)
+        else {
+          report('session_verified', result)
+          resolve(result)
+        }
+      }
+      if (!socket || socket.destroyed) { complete(); return }
+      if (error) {
+        socket.destroy()
+        complete()
+        return
+      }
+      // Allow any last packet already buffered to flush and close with TCP
+      // FIN. Bound cleanup in case the peer does not close its end.
+      const forcedClose = setTimeout(() => socket.destroy(), 2000)
+      socket.once('close', () => {
+        clearTimeout(forcedClose)
+        complete()
+      })
+      client.end('omni-session-ended')
+      clearTimeout(client.closeTimer)
+    }
+
+    function timerFor (seconds, callback) {
+      clearTimeout(timer)
+      timer = setTimeout(callback, seconds * 1000)
+    }
+
+    if (options.signal?.aborted) { onSignal(); return }
+    options.signal?.addEventListener('abort', onSignal, { once: true })
+    timerFor(options.timeout, () => settle(new ClientFailure(stage, 'JOIN_TIMEOUT', 'No confirmed spawn before deadline.')))
+
+    try {
+      client = protocol.createClient({
+        host: options.host, port: options.port, version: MC_VERSION,
+        username: options.username, auth: options.localTest || options.guestAuth ? 'offline' : 'microsoft',
+        keepAlive: true, checkTimeoutInterval: 35000, hideErrors: true, ...authOptions,
+        // Exact requested host; use no alternate target or proxy flag. Prevent
+        // late authentication from starting a new socket after timeout.
+        connect (activeClient) {
+          if (settled) return
+          socket = net.createConnection({ host: options.host, port: options.port })
+          activeClient.setSocket(socket)
+        }
+      })
+      if (inventory) {
+        client.omniLoopbackDiagnostic = options.diagnosticJoin === true
+        const isLocal = (options.localTest && LOCAL.has(options.host)) || options.guestAuth === true
+        const localPlayObservers = isLocal ? dependencies.localPlayObservers : undefined
+        const localLoginExtensions = isLocal ? dependencies.localLoginExtensions : undefined
+        const localTierOrderDecoder = isLocal ? dependencies.localTierOrderDecoder : undefined
+        fml = attachFml3(client, { inventory, policy, onFailure: settle, report, localPlayObservers, localLoginExtensions,
+          localTierOrderDecoder })
+      }
+    } catch (err) {
+      settle(err instanceof ClientFailure ? err : new ClientFailure(stage, 'CLIENT_INIT_FAILED', err.message))
+      return
+    }
+
+    client.on('error', err => {
+      if (!options.localTest && !socket) {
+        settle(new ClientFailure('authentication', 'MICROSOFT_AUTH_FAILED', 'Microsoft sign-in did not return a usable Minecraft Java session.'))
+      } else {
+        settle(new ClientFailure(stage, 'CLIENT_ERROR', err.message))
+      }
+    })
+    client.on('end', () => settle(new ClientFailure(stage, 'CONNECTION_ENDED', 'Server connection closed before the session test completed.')))
+    for (const name of ['disconnect', 'kick_disconnect']) {
+      client.on(name, packet => settle(new ClientFailure(stage, 'SERVER_DISCONNECTED', kickText(packet))))
+    }
+
+    client.on('login', packet => {
+      if (settled) return
+      try {
+        fml?.validatePlayStart(packet)
+        const expected = options.expectPlayer || ((options.localTest || options.guestAuth) ? options.username : null)
+        if (expected && client.username !== expected) {
+          fail('login', 'WRONG_PLAYER_IDENTITY', 'Authenticated Minecraft profile does not match expected name.')
+        }
+        joined = true
+        stage = 'play'
+        client.write('settings', {
+          locale: 'en_us', viewDistance: 2, chatFlags: 0, chatColors: true,
+          skinParts: 0, mainHand: 1, enableTextFiltering: false, enableServerListing: false
+        })
+        report('join_game', { player: client.username, entityId: packet.entityId, gameMode: packet.gameMode })
+      } catch (err) {
+        settle(err instanceof ClientFailure ? err : new ClientFailure(stage, 'JOIN_RECEIPT_FAILED', err.message))
+      }
+    })
+
+    client.on('position', packet => {
+      if (settled) return
+      if (!joined || !Number.isInteger(packet.teleportId) || packet.teleportId < 0 ||
+          ![packet.x, packet.y, packet.z, packet.yaw, packet.pitch].every(Number.isFinite)) {
+        settle(new ClientFailure(stage, 'INVALID_SPAWN_POSITION', 'Unexpected or malformed position sync.'))
+        return
+      }
+      client.write('teleport_confirm', { teleportId: packet.teleportId })
+      teleports++
+      if (!spawned) {
+        spawned = true
+        started = Date.now()
+        report('spawned', { player: client.username, teleportId: packet.teleportId })
+        timerFor(options.duration, () => {
+          if (options.requireKeepalive && !keepalives) {
+            settle(new ClientFailure(stage, 'NO_KEEPALIVE_OBSERVED', 'No server keepalive arrived during test interval.'))
+          } else {
+            try {
+              fml?.validateSessionComplete()
+              settle()
+            } catch (err) { settle(err) }
+          }
+        })
+      }
+    })
+    client.on('keep_alive', () => {
+      if (!spawned || settled) return
+      keepalives++
+      if (keepalives <= 2) report('keepalive_received', { count: keepalives })
+    })
+    client.on('resource_pack_send', packet => {
+      if (settled) return
+      if (packet.forced) {
+        settle(new ClientFailure(stage, 'REQUIRED_RESOURCE_PACK', 'This headless client does not install resource packs.'))
+        return
+      }
+      client.write('resource_pack_receive', { result: 1 }) // Declined.
+    })
+  })
+}
+
+module.exports = { runSession, normalize, kickText }
