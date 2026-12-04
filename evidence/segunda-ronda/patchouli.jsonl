@@ -1,0 +1,7 @@
+{"event":"join_game","player":"PatchouliLocal","entityId":1}
+{"event":"spawned","player":"PatchouliLocal","teleportId":1}
+{"event":"patchouli_book_opened","book":"patchouli:omni_fixture","entry":null,"page":0,"generation":0,"stale":false,"opens":1}
+{"event":"patchouli_reloaded","generation":1}
+{"event":"patchouli_book_opened","book":"patchouli:omni_fixture","entry":"patchouli:fixtures/entry","page":2,"generation":1,"stale":false,"opens":2}
+{"event":"session_verified","player":"PatchouliLocal","teleports":1,"keepalives":1,"elapsedMs":27000,"maxRssKiB":116780,"heapBytes":42541472,"forge":true}
+{"event":"patchouli_control_verified","order":["index","reload","entry"],"recipes":2}

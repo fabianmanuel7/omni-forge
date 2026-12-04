@@ -1,0 +1,35 @@
+Stock Forge 47.4.10 control, Minecraft Java 1.20.1 / protocol 763
+Date: 2026-12-04 UTC
+Target: stock Forge server, fresh isolated world, loopback only.
+The local fixture has online-mode disabled; no Microsoft authentication or production success is asserted.
+Procedure: tests/real-plain.sh; two independent client processes, 32 seconds after confirmed spawn per session.
+A server console list was requested after each spawn.
+RSS measures the single client process in this environment; it is not EC2/cgroup/whole-service memory.
+
+Session 1 (19 Forge registries parsed):
+{"event":"preflight_ok","protocol":763,"forge":true,"channels":4}
+{"event":"forge_mod_list","mods":2,"channels":7,"implementedChannels":4,"registries":19}
+{"event":"forge_configuration","name":"forge-server.toml"}
+{"event":"join_game","player":"LocalBench","entityId":1}
+{"event":"spawned","player":"LocalBench","teleportId":1}
+{"event":"forge_tiers_synced","tiers":6}
+{"event":"session_verified","player":"LocalBench","teleports":1,"keepalives":2,"elapsedMs":32002,"maxRssKiB":121240,"heapBytes":54274240,"forge":true}
+{"event":"loopback_bench","processMaxRssKiB":121368,"code":0,"error":null,"caveat":"Single client process RSS, not whole-service cgroup peak or production fit."}
+
+Session 2 (19 Forge registries parsed):
+{"event":"preflight_ok","protocol":763,"forge":true,"channels":4}
+{"event":"forge_mod_list","mods":2,"channels":7,"implementedChannels":4,"registries":19}
+{"event":"forge_configuration","name":"forge-server.toml"}
+{"event":"join_game","player":"LocalBench","entityId":2}
+{"event":"spawned","player":"LocalBench","teleportId":1}
+{"event":"forge_tiers_synced","tiers":6}
+{"event":"session_verified","player":"LocalBench","teleports":1,"keepalives":2,"elapsedMs":32002,"maxRssKiB":119388,"heapBytes":54712688,"forge":true}
+{"event":"loopback_bench","processMaxRssKiB":119644,"code":0,"error":null,"caveat":"Single client process RSS, not whole-service cgroup peak or production fit."}
+
+Server console (messages only):
+LocalBench joined the game
+There are 1 of a max of 20 players online: LocalBench
+LocalBench left the game
+LocalBench joined the game
+There are 1 of a max of 20 players online: LocalBench
+LocalBench left the game

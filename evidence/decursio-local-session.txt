@@ -1,0 +1,15 @@
+{"event":"fixture_mods","mods":[{"id":"minecraft","version":"1.20.1"},{"id":"decursio_stages","version":"1.20.1-0.1.1b"},{"id":"forge","version":""}]}
+{"event":"preflight_ok","protocol":763,"forge":true,"channels":5}
+{"event":"forge_mod_list","mods":3,"channels":8,"implementedChannels":5,"registries":19}
+{"event":"join_game","player":"DecursioLocal","entityId":1}
+{"event":"spawned","player":"DecursioLocal","teleportId":1}
+{"event":"forge_tiers_synced","tiers":6}
+{"event":"decursio_stages_synced","count":0,"snapshots":1,"stages":[]}
+{"event":"decursio_stages_synced","count":1,"snapshots":2,"stages":["omni_fixture"]}
+{"event":"decursio_stages_synced","count":0,"snapshots":3,"stages":[]}
+{"event":"session_verified","player":"DecursioLocal","teleports":1,"keepalives":1,"elapsedMs":27001,"maxRssKiB":124432,"heapBytes":60460264,"forge":true}
+{"event":"decursio_control_verified","snapshots":3,"stageCount":0,"addAndRemoveObserved":true}
+DecursioLocal joined the game
+Syncing 0 stages for DecursioLocal.
+Syncing 1 stages for DecursioLocal.
+Syncing 0 stages for DecursioLocal.

@@ -1,0 +1,10 @@
+{"event":"join_game","player":"OmniCombined","entityId":1}
+{"event":"spawned","player":"OmniCombined","teleportId":1}
+{"event":"decursio_stages_synced","count":0,"snapshots":1,"stages":[]}
+{"event":"gamestages_synced","snapshots":1,"count":0,"stages":[]}
+{"event":"decursio_stages_synced","count":1,"snapshots":2,"stages":["omni_fixture"]}
+{"event":"gamestages_synced","snapshots":2,"count":1,"stages":["omni_fixture"]}
+{"event":"decursio_stages_synced","count":0,"snapshots":3,"stages":[]}
+{"event":"gamestages_synced","snapshots":3,"count":0,"stages":[]}
+{"event":"session_verified","player":"OmniCombined","teleports":1,"keepalives":2,"elapsedMs":34001,"maxRssKiB":115424,"heapBytes":43511688,"forge":true}
+{"event":"combined_stages_verified","samples":{"decursio_stages_synced":[false,true,false],"gamestages_synced":[false,true,false]}}

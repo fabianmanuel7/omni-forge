@@ -1,0 +1,48 @@
+{
+  "profile": "Forged Through Time Multiplayer 0.5.1",
+  "forge": "1.20.1-47.4.10",
+  "transport": "loopback",
+  "strict_exit": 0,
+  "reconnect_exit": 0,
+  "mandatory_channels": 37,
+  "mandatory_channels_confirmed": 37,
+  "sessions": [
+    {
+      "session": "initial",
+      "actual_join": true,
+      "spawned": true,
+      "recipes": 11864,
+      "ftb": {
+        "chapters": 16,
+        "quests": 606,
+        "tasks": 1056,
+        "rewards": 861,
+        "links": 0,
+        "tables": 0,
+        "groups": 4
+      },
+      "keepalives": 2,
+      "elapsed_ms": 35000,
+      "peak_node_rss_kib": 191584
+    },
+    {
+      "session": "reconnect",
+      "actual_join": true,
+      "spawned": true,
+      "recipes": 11864,
+      "ftb": {
+        "chapters": 16,
+        "quests": 606,
+        "tasks": 1056,
+        "rewards": 861,
+        "links": 0,
+        "tables": 0,
+        "groups": 4
+      },
+      "keepalives": 2,
+      "elapsed_ms": 35001,
+      "peak_node_rss_kib": 193236
+    }
+  ],
+  "tested_on_ec2": false
+}

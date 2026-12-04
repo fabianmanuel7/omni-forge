@@ -1,0 +1,27 @@
+{"channels": 69, "event": "exact_pack_inventory", "fml_version_match": 30, "mandatory": 37, "mods": 168, "probe": 1}
+{"channels": ["create:main", "creativecore:main", "lootr:main_network_channel", "quark:main", "sophisticatedbackpacks:channel", "sophisticatedcore:channel", "supplementaries:channel"], "event": "server_confirmed_channel_rejection", "probe": 1}
+{"event": "runtime_summary", "join_game": false, "probe": 1, "registry_snapshots_before_disconnect": 11, "spawned": false}
+{"channels": 69, "event": "exact_pack_inventory", "fml_version_match": 32, "mandatory": 37, "mods": 168, "probe": 2}
+{"channels": ["create:main", "creativecore:main", "sophisticatedbackpacks:channel", "sophisticatedcore:channel", "supplementaries:channel"], "event": "server_confirmed_channel_rejection", "probe": 2}
+{"event": "runtime_summary", "join_game": false, "probe": 2, "registry_snapshots_before_disconnect": 5, "spawned": false}
+{"channels": 69, "event": "exact_pack_inventory", "fml_version_match": 34, "mandatory": 37, "mods": 168, "probe": 3}
+{"channels": ["create:main", "creativecore:main", "supplementaries:channel"], "event": "server_confirmed_channel_rejection", "probe": 3}
+{"event": "runtime_summary", "join_game": false, "probe": 3, "registry_snapshots_before_disconnect": 5, "spawned": false}
+{"channels": 69, "event": "exact_pack_inventory", "fml_version_match": 36, "mandatory": 37, "mods": 168, "probe": 4}
+{"channels": ["create:main"], "event": "server_confirmed_channel_rejection", "probe": 4}
+{"event": "runtime_summary", "join_game": false, "probe": 4, "registry_snapshots_before_disconnect": 11, "spawned": false}
+{"channels": 69, "event": "exact_pack_inventory", "fml_version_match": 37, "mandatory": 37, "mods": 168, "probe": 5}
+{"configurations_validated": 8, "event": "runtime_summary", "join_game": false, "probe": 5, "registry_snapshots_validated": 19, "spawned": false}
+{"code": "UNKNOWN_LOGIN_CHANNEL", "event": "next_handshake_stage", "message": "Unsupported login channel fabric_networking_api_v1:early_registration", "probe": 5, "stage": "forge_login"}
+{"event": "fabric_early_registration", "local": 0, "offered": 0, "probe": 6}
+{"event": "runtime_summary", "forge_configuration": 8, "forge_datapack_registry": 3, "forge_registry": 19, "join_game": true, "probe": 6, "spawned": false}
+{"code": "UNSUPPORTED_PLAY_CHANNEL", "event": "failure", "message": "No negotiated handler for architectury:network", "probe": 6, "stage": "forge_play"}
+{"architectury_fossil_packets": 4, "event": "runtime_summary", "join_game": true, "probe": 7, "recipes": 11864, "spawned": true}
+{"code": "UNSUPPORTED_PLAY_CHANNEL", "event": "failure", "message": "No negotiated handler for xaeroworldmap:main", "probe": 7, "stage": "forge_play"}
+{"event": "runtime_summary", "ftb_server_and_team_packets": 4, "join_game": true, "probe": 8, "recipes": 11864, "spawned": true, "xaero_families": 3}
+{"code": "FML_MESSAGE_REJECTED", "event": "failure", "message": "Unsupported Architectury clientbound identifier: ftbquests:sync_quests", "probe": 8, "stage": "forge_play"}
+{"body_bytes": 370985, "chapters": 16, "event": "ftb_quest_graph_validated", "probe": 9, "quests": 606, "rewards": 861, "sha256": "eaeee937a31e484eeec114ed572bb537c0fd8f82bb2dacfe14c1a75369a8d78d", "tasks": 1056}
+{"event": "runtime_summary", "join_game": true, "probe": 9, "recipes": 11864, "spawned": true, "xaero_families": 3}
+{"code": "FML_MESSAGE_REJECTED", "event": "failure", "message": "Unsupported Architectury clientbound identifier: kubejs:sync_stages", "probe": 9, "stage": "forge_play"}
+{"event": "runtime_summary", "kubejs_stages": true, "probe": 10, "quests": 606, "recipes": 11864, "spawned": true, "tiers": 7}
+{"code": "UNSUPPORTED_PLAY_CHANNEL", "event": "failure", "message": "No negotiated handler for bettercombat:network", "probe": 10, "stage": "forge_play"}

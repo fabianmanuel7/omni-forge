@@ -1,0 +1,16 @@
+Exact standalone local Forge 47.4.10 / Ponder 1.0.91 control:
+Five packets were sent through original Ponder SimpleChannel and codecs. No network response from the addon; measured process is Node only.
+{"event":"forge_mod_list","mods":4,"channels":8,"implementedChannels":5,"registries":19}
+{"event":"join_game","player":"PonderLocal","entityId":1}
+{"event":"spawned","player":"PonderLocal","teleportId":1}
+{"event":"ponder_test_message","message":"prueba local: café"}
+{"event":"ponder_view_requested","kind":"tags"}
+{"event":"ponder_config_updated","key":"comfyReading","value":true}
+{"event":"ponder_reloaded","generation":1}
+{"event":"ponder_view_requested","kind":"config-submenu","mod":"ponder","type":"client","key":"placementAssist"}
+{"event":"session_verified","player":"PonderLocal","teleports":1,"keepalives":1,"elapsedMs":26019,"maxRssKiB":123056,"heapBytes":61218456,"forge":true}
+{"event":"ponder_control_verified","effects":5,"generation":1}
+[20:03:41] [Server thread/INFO] [minecraft/MinecraftServer]: PonderLocal joined the game
+OMNI_PONDER_SENT_ACTUAL_FORGE_MESSAGES
+[20:04:07] [Server thread/INFO] [minecraft/MinecraftServer]: PonderLocal left the game
+Node addon tests: 5 passed.

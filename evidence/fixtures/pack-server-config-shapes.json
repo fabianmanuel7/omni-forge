@@ -1,0 +1,588 @@
+{
+  "copycats-server.toml": {
+    "stressValues": {
+      "v1": {
+        "impact": {
+          "copycat_cogwheel": "number",
+          "copycat_large_cogwheel": "number",
+          "copycat_shaft": "number"
+        }
+      }
+    }
+  },
+  "create-server.toml": {
+    "equipment": {
+      "airInBacktank": "number",
+      "enchantedBacktankCapacity": "number",
+      "maxExtendoGripActions": "number",
+      "maxPotatoCannonShots": "number",
+      "maxSymmetryWandRange": "number",
+      "placementAssistRange": "number",
+      "toolboxRange": "number"
+    },
+    "fluids": {
+      "bottomlessFluidMode": "string",
+      "fillInfinite": "boolean",
+      "fluidFillPlaceFluidSourceBlocks": "boolean",
+      "fluidTankCapacity": "number",
+      "fluidTankMaxHeight": "number",
+      "hosePulleyBlockThreshold": "number",
+      "hosePulleyRange": "number",
+      "mechanicalPumpRange": "number",
+      "pipesPlaceFluidSourceBlocks": "boolean"
+    },
+    "infrastructure": {
+      "tickrateSyncTimer": "number"
+    },
+    "kinetics": {
+      "contraptions": {
+        "amethystMovement": "string",
+        "harvestPartiallyGrown": "boolean",
+        "harvesterReplants": "boolean",
+        "maxBlocksMoved": "number",
+        "maxCartCouplingLength": "number",
+        "maxChassisRange": "number",
+        "maxPistonPoles": "number",
+        "maxRopeLength": "number",
+        "minecartContraptionInContainers": "boolean",
+        "movableObsidian": "string",
+        "movableReinforcedDeepslate": "string",
+        "movableSpawners": "string",
+        "moveItemsToStorage": "boolean",
+        "noDropWhenContraptionReplaceBlocks": "boolean",
+        "rollerFillDepth": "number",
+        "stabiliseStableContraptions": "boolean",
+        "survivalContraptionPickup": "boolean",
+        "syncPlayerPickupHitboxWithContraptionHitbox": "boolean"
+      },
+      "crankHungerMultiplier": "number",
+      "crushingDamage": "number",
+      "disableStress": "boolean",
+      "ejectorScanInterval": "number",
+      "encasedFan": {
+        "fanBlockCheckRate": "number",
+        "fanProcessingTime": "number",
+        "fanPullDistance": "number",
+        "fanPushDistance": "number",
+        "fanRotationArgmax": "number"
+      },
+      "ignoreDeployerAttacks": "string",
+      "kineticValidationFrequency": "number",
+      "maxBeltLength": "number",
+      "maxChainConveyorConnections": "number",
+      "maxChainConveyorLength": "number",
+      "maxEjectorDistance": "number",
+      "maxRotationSpeed": "number",
+      "minimumWindmillSails": "number",
+      "stats": {
+        "fastSpeed": "number",
+        "highCapacity": "number",
+        "highStressImpact": "number",
+        "mediumCapacity": "number",
+        "mediumSpeed": "number",
+        "mediumStressImpact": "number"
+      },
+      "stressValues": {
+        "v2": {
+          "capacity": {
+            "copper_valve_handle": "number",
+            "creative_motor": "number",
+            "hand_crank": "number",
+            "large_water_wheel": "number",
+            "steam_engine": "number",
+            "water_wheel": "number",
+            "windmill_bearing": "number"
+          },
+          "impact": {
+            "adjustable_chain_gearshift": "number",
+            "andesite_encased_cogwheel": "number",
+            "andesite_encased_large_cogwheel": "number",
+            "andesite_encased_shaft": "number",
+            "belt": "number",
+            "brass_encased_cogwheel": "number",
+            "brass_encased_large_cogwheel": "number",
+            "brass_encased_shaft": "number",
+            "chain_conveyor": "number",
+            "clockwork_bearing": "number",
+            "clutch": "number",
+            "cogwheel": "number",
+            "copper_backtank": "number",
+            "crushing_wheel": "number",
+            "cuckoo_clock": "number",
+            "deployer": "number",
+            "display_board": "number",
+            "elevator_pulley": "number",
+            "encased_chain_drive": "number",
+            "encased_fan": "number",
+            "flywheel": "number",
+            "gantry_shaft": "number",
+            "gearbox": "number",
+            "gearshift": "number",
+            "hose_pulley": "number",
+            "large_cogwheel": "number",
+            "mechanical_arm": "number",
+            "mechanical_bearing": "number",
+            "mechanical_crafter": "number",
+            "mechanical_drill": "number",
+            "mechanical_mixer": "number",
+            "mechanical_piston": "number",
+            "mechanical_press": "number",
+            "mechanical_pump": "number",
+            "mechanical_saw": "number",
+            "millstone": "number",
+            "mysterious_cuckoo_clock": "number",
+            "netherite_backtank": "number",
+            "rope_pulley": "number",
+            "rotation_speed_controller": "number",
+            "sequenced_gearshift": "number",
+            "shaft": "number",
+            "speedometer": "number",
+            "sticky_mechanical_piston": "number",
+            "stressometer": "number",
+            "turntable": "number",
+            "weighted_ejector": "number"
+          }
+        }
+      },
+      "windmillSailsPerRPM": "number"
+    },
+    "logistics": {
+      "brassTunnelTimer": "number",
+      "chainConveyorCapacity": "number",
+      "defaultExtractionTimer": "number",
+      "displayLinkRange": "number",
+      "factoryGaugeTimer": "number",
+      "linkRange": "number",
+      "mechanicalArmRange": "number",
+      "packagePortRange": "number",
+      "psiTimeout": "number",
+      "seatHostileMobs": "boolean",
+      "vaultCapacity": "number"
+    },
+    "recipes": {
+      "allowBrewingInMixer": "boolean",
+      "allowCastingBySpout": "boolean",
+      "allowRegularCraftingInCrafter": "boolean",
+      "allowShapedSquareInPress": "boolean",
+      "allowShapelessInMixer": "boolean",
+      "allowStonecuttingOnSaw": "boolean",
+      "bulkCutting": "boolean",
+      "bulkPressing": "boolean",
+      "displayLogStrippingRecipes": "boolean",
+      "enableRefinedRadianceRecipe": "boolean",
+      "enableShadowSteelRecipe": "boolean",
+      "lightSourceCountForRefinedRadiance": "number",
+      "maxFireworkIngredientsInCrafter": "number"
+    },
+    "schematics": {
+      "creativePrintIncludesAir": "boolean",
+      "maxSchematicPacketSize": "number",
+      "maxSchematics": "number",
+      "maxTotalSchematicSize": "number",
+      "schematicIdleTimeout": "number",
+      "schematicannon": {
+        "schematicannonDelay": "number",
+        "schematicannonShotsPerGunpowder": "number"
+      }
+    },
+    "trains": {
+      "manualTrainSpeedModifier": "number",
+      "maxAssemblyLength": "number",
+      "maxBogeyCount": "number",
+      "maxTrackPlacementLength": "number",
+      "poweredTrainStats": {
+        "poweredTrainAcceleration": "number",
+        "poweredTrainTopSpeed": "number",
+        "poweredTrainTurningTopSpeed": "number"
+      },
+      "trainStats": {
+        "trainAcceleration": "number",
+        "trainTopSpeed": "number",
+        "trainTurningTopSpeed": "number"
+      },
+      "trainsCauseDamage": "boolean"
+    }
+  },
+  "curios-server.toml": {
+    "keepCurios": "string",
+    "menu": {
+      "enableLegacyMenu": "boolean",
+      "experimental": {
+        "maxSlotsPerPage": "number",
+        "minimumColumns": "number"
+      }
+    }
+  },
+  "jei-server.toml": {
+    "cheat mode": {
+      "enableCheatModeForCreative": "boolean",
+      "enableCheatModeForGive": "boolean",
+      "enableCheatModeForOp": "boolean"
+    }
+  },
+  "railways-server.toml": {
+    "conductors": {
+      "maxConductorVentLength": "number",
+      "mustOwnBoundTrain": "boolean",
+      "whistleRebindRate": "number"
+    },
+    "misc": {
+      "creeperTrackDamage": "boolean",
+      "flipDistantSwitches": "boolean",
+      "handcarHungerMultiplier": "number",
+      "rollersClearSnow": "boolean",
+      "strictCoupler": "boolean",
+      "switchPlacementRange": "number",
+      "unlimitedCreativeRelocation": "boolean"
+    },
+    "realism": {
+      "realisticFuelTanks": "boolean",
+      "realisticTrains": "boolean"
+    },
+    "semaphores": {
+      "flipYellowOrder": "boolean",
+      "simplifiedPlacement": "boolean"
+    }
+  },
+  "sophisticatedbackpacks-server.toml": {
+    "server": {
+      "advancedAlchemyUpgrade": {
+        "filterSlots": "number"
+      },
+      "advancedCompactingUpgrade": {
+        "filterSlots": "number",
+        "slotsInRow": "number"
+      },
+      "advancedDepositUpgrade": {
+        "filterSlots": "number",
+        "slotsInRow": "number"
+      },
+      "advancedFeedingUpgrade": {
+        "filterSlots": "number",
+        "slotsInRow": "number"
+      },
+      "advancedFilterUpgrade": {
+        "filterSlots": "number",
+        "slotsInRow": "number"
+      },
+      "advancedJukeboxUpgrade": {
+        "numberOfSlots": "number",
+        "slotsInRow": "number"
+      },
+      "advancedMagnetUpgrade": {
+        "filterSlots": "number",
+        "magnetRange": "number",
+        "slotsInRow": "number"
+      },
+      "advancedPickupUpgrade": {
+        "filterSlots": "number",
+        "slotsInRow": "number"
+      },
+      "advancedRefillUpgrade": {
+        "filterSlots": "number",
+        "slotsInRow": "number"
+      },
+      "advancedRestockUpgrade": {
+        "filterSlots": "number",
+        "slotsInRow": "number"
+      },
+      "advancedVoidUpgrade": {
+        "filterSlots": "number",
+        "slotsInRow": "number",
+        "voidAlwaysEnabled": "boolean"
+      },
+      "alchemyUpgrade": {
+        "filterSlots": "number"
+      },
+      "allBlockConnectionsDisallowed": "boolean",
+      "allowOpeningOtherPlayerBackpacks": "boolean",
+      "autoBlastingUpgrade": {
+        "fuelEfficiencyMultiplier": "number",
+        "fuelFilterSlots": "number",
+        "fuelFilterSlotsInRow": "number",
+        "inputFilterSlots": "number",
+        "inputFilterSlotsInRow": "number",
+        "smeltingSpeedMultiplier": "number"
+      },
+      "autoSmeltingUpgrade": {
+        "fuelEfficiencyMultiplier": "number",
+        "fuelFilterSlots": "number",
+        "fuelFilterSlotsInRow": "number",
+        "inputFilterSlots": "number",
+        "inputFilterSlotsInRow": "number",
+        "smeltingSpeedMultiplier": "number"
+      },
+      "autoSmokingUpgrade": {
+        "fuelEfficiencyMultiplier": "number",
+        "fuelFilterSlots": "number",
+        "fuelFilterSlotsInRow": "number",
+        "inputFilterSlots": "number",
+        "inputFilterSlotsInRow": "number",
+        "smeltingSpeedMultiplier": "number"
+      },
+      "batteryUpgrade": {
+        "energyPerSlotRow": "number",
+        "maxInputOutput": "number",
+        "stackMultiplierRatio": "number"
+      },
+      "blastingUpgrade": {
+        "fuelEfficiencyMultiplier": "number",
+        "smeltingSpeedMultiplier": "number"
+      },
+      "canBePlacedInContainerItems": "boolean",
+      "compactingUpgrade": {
+        "additionalCompactingShapeOverrides": "strings",
+        "additionalCompactingShapes": "strings",
+        "filterSlots": "number",
+        "slotsInRow": "number"
+      },
+      "containerItemsDisallowed": "boolean",
+      "copperBackpack": {
+        "inventorySlotCount": "number",
+        "upgradeSlotCount": "number"
+      },
+      "depositUpgrade": {
+        "filterSlots": "number",
+        "slotsInRow": "number"
+      },
+      "diamondBackpack": {
+        "inventorySlotCount": "number",
+        "upgradeSlotCount": "number"
+      },
+      "disallowedItems": "strings",
+      "entityBackpackAdditions": {
+        "addLoot": "boolean",
+        "backpackDropChance": "number",
+        "buffHealth": "boolean",
+        "buffWithPotionEffects": "boolean",
+        "chance": "number",
+        "copperWeight": "number",
+        "diamondWeight": "number",
+        "discBlockList": "strings",
+        "dropToFakePlayers": "boolean",
+        "entityLootTableList": "strings",
+        "equipWithArmor": "boolean",
+        "goldWeight": "number",
+        "ironWeight": "number",
+        "leatherWeight": "number",
+        "localDifficultyEffectsBackpackSpawns": "boolean",
+        "lootingChanceIncreasePerLevel": "number",
+        "minBackpackTierHighDifficulty": "number",
+        "minBackpackTierMidDifficulty": "number",
+        "netheriteWeight": "number",
+        "playJukebox": "boolean"
+      },
+      "feedingUpgrade": {
+        "filterSlots": "number",
+        "slotsInRow": "number"
+      },
+      "filterUpgrade": {
+        "filterSlots": "number",
+        "slotsInRow": "number"
+      },
+      "goldBackpack": {
+        "inventorySlotCount": "number",
+        "upgradeSlotCount": "number"
+      },
+      "inceptionUpgrade": {
+        "upgradesInContainedBackpacksAreFunctional": "boolean",
+        "upgradesUseInventoriesOfBackpacksInBackpack": "boolean"
+      },
+      "ironBackpack": {
+        "inventorySlotCount": "number",
+        "upgradeSlotCount": "number"
+      },
+      "itemDisplayDisabled": "boolean",
+      "itemFluidHandlerEnabled": "boolean",
+      "leatherBackpack": {
+        "inventorySlotCount": "number",
+        "upgradeSlotCount": "number"
+      },
+      "magnetUpgrade": {
+        "filterSlots": "number",
+        "magnetRange": "number",
+        "slotsInRow": "number"
+      },
+      "maxUpgradesPerStorage": "strings",
+      "mobCatcherUpgrade": {
+        "advancedMaxSlotCost": "number",
+        "animalMultiplier": "number",
+        "basicMaxSlotCost": "number",
+        "disallowInventoryEntities": "boolean",
+        "entityBlockList": "strings",
+        "hostileMultiplier": "number",
+        "hostileOverrides": "strings",
+        "passiveOverrides": "strings"
+      },
+      "nerfs": {
+        "maxNumberOfBackpacks": "number",
+        "nerfEffect": "string",
+        "onlyWornBackpackTriggersUpgrades": "boolean",
+        "slownessLevelsPerAdditionalBackpack": "number",
+        "tooManyBackpacksSlowness": "boolean"
+      },
+      "netheriteBackpack": {
+        "inventorySlotCount": "number",
+        "upgradeSlotCount": "number"
+      },
+      "noConnectionBlocks": "strings",
+      "noInteractionBlocks": "strings",
+      "pickupUpgrade": {
+        "filterSlots": "number",
+        "slotsInRow": "number"
+      },
+      "pumpUpgrade": {
+        "filterSlots": "number",
+        "maxInputOutput": "number",
+        "stackMultiplierRatio": "number"
+      },
+      "refillUpgrade": {
+        "filterSlots": "number",
+        "slotsInRow": "number"
+      },
+      "restockUpgrade": {
+        "filterSlots": "number",
+        "slotsInRow": "number"
+      },
+      "smeltingUpgrade": {
+        "fuelEfficiencyMultiplier": "number",
+        "smeltingSpeedMultiplier": "number"
+      },
+      "smokingUpgrade": {
+        "fuelEfficiencyMultiplier": "number",
+        "smeltingSpeedMultiplier": "number"
+      },
+      "stackUpgrade": {
+        "nonStackableItems": "strings"
+      },
+      "tankUpgrade": {
+        "autoFillDrainContainerCooldown": "number",
+        "capacityPerSlotRow": "number",
+        "maxInputOutput": "number",
+        "stackMultiplierRatio": "number"
+      },
+      "tickDedupeLogicDisabled": "boolean",
+      "toolSwapperUpgrade": {
+        "filterSlots": "number",
+        "slotsInRow": "number"
+      },
+      "voidUpgrade": {
+        "filterSlots": "number",
+        "slotsInRow": "number",
+        "voidAlwaysEnabled": "boolean"
+      },
+      "xpPumpUpgrade": {
+        "maxXpPointsPerMending": "number",
+        "mendingOn": "boolean"
+      }
+    }
+  },
+  "tetrawear-server.toml": {
+    "module_progression": {
+      "hone_boots_base": "number",
+      "hone_boots_integrity_multiplier": "number",
+      "hone_chest_base": "number",
+      "hone_chest_integrity_multiplier": "number",
+      "hone_helmet_base": "number",
+      "hone_helmet_integrity_multiplier": "number",
+      "hone_leggings_base": "number",
+      "hone_leggings_integrity_multiplier": "number",
+      "hone_wear_break_block_amount": "number",
+      "hone_wear_break_block_chance": "number",
+      "hone_wear_kill_entity_amount": "number"
+    },
+    "systems": {
+      "dodge": {
+        "enable": "boolean",
+        "energy_cost": "number",
+        "horizontal_strength": "number",
+        "saturation_cost": "number",
+        "vertical_strength": "number"
+      },
+      "energy": {
+        "enable": "boolean",
+        "energy_attack_effects": {
+          "attack_multiplier": "number",
+          "energy_attack_always_prevent_regen": "boolean",
+          "energy_attack_cost": "number",
+          "energy_attack_enabled": "string",
+          "energy_attack_miss_cost_enabled": "string",
+          "energy_attack_multiplier": "number",
+          "energy_attack_speed_cost_multiplier": "number"
+        },
+        "energy_bow_effects": {
+          "energy_bow_always_prevent_regen": "boolean",
+          "energy_bow_draw_tick_cost": "number",
+          "energy_bow_enabled": "string",
+          "energy_bow_include_all_ranged_weapons": "boolean"
+        },
+        "energy_continuous_use_effects": {
+          "energy_continuous_use_always_prevent_regen": "boolean",
+          "energy_continuous_use_enabled": "string",
+          "energy_continuous_use_include_all_items": "boolean",
+          "energy_continuous_use_tick_cost": "number"
+        },
+        "energy_defence_effects": {
+          "energy_defence_always_prevent_regen": "boolean",
+          "energy_defence_cost_factor": "number",
+          "energy_defence_enabled": "string",
+          "energy_defence_max_cost": "number",
+          "energy_defence_min_cost": "number"
+        },
+        "energy_instant_use_effects": {
+          "energy_instant_use_always_prevent_regen": "boolean",
+          "energy_instant_use_block_enabled": "string",
+          "energy_instant_use_cost": "number",
+          "energy_instant_use_entity_enabled": "string",
+          "energy_instant_use_include_all_items": "boolean",
+          "energy_instant_use_untargeted_enabled": "string"
+        },
+        "energy_mining_effects": {
+          "energy_mining_always_prevent_regen": "boolean",
+          "energy_mining_cost": "number",
+          "energy_mining_enabled": "string",
+          "energy_mining_multiplier": "number",
+          "exhaust_mining_multiplier": "number"
+        },
+        "energy_shield_effects": {
+          "energy_shield_always_prevent_regen": "boolean",
+          "energy_shield_block_cost_factor": "number",
+          "energy_shield_block_cost_flat": "number",
+          "energy_shield_include_all_items": "boolean",
+          "energy_shield_tick_cost": "number"
+        },
+        "exhaust": {
+          "exhaust_clear_factor": "number",
+          "max": "number",
+          "min": "number",
+          "regen_factor": "number"
+        },
+        "max_agility_bonus": "number",
+        "purge_delay": "number",
+        "regen_agility_bonus": "number",
+        "regen_base": "number",
+        "regen_crouch_cooldown": "string",
+        "regen_delay": "number",
+        "regen_sprint_cooldown": "boolean",
+        "sync_rate": "number",
+        "temperature_modifiers": {
+          "max_hot_multiplier": "number",
+          "max_searing_multiplier": "number",
+          "regen_cold_multiplier": "number",
+          "regen_freezing_multiplier": "number"
+        },
+        "tick_rate": "number"
+      },
+      "opt_in_features": "boolean",
+      "stealth": {
+        "facing_based": "boolean"
+      },
+      "temperature": {
+        "enable": "boolean"
+      }
+    }
+  },
+  "voicechat-server.toml": {
+    "moved": "boolean"
+  }
+}

@@ -1,0 +1,2 @@
+{"event":"create_projectile_registry_decoded","count":33,"fallback":10,"vanillaPotato":{"ids":["minecraft:potato"]},"fixtureSha256":"895710e6ae5a002b38acc259665af757baae4d73a7099801e4e4a91c92dc729a"}
+{"event":"moonlight_datapack_registries_decoded","entries":{"moonlight:soft_fluids":132,"moonlight:map_markers":35},"fixtureSha256":"895710e6ae5a002b38acc259665af757baae4d73a7099801e4e4a91c92dc729a"}

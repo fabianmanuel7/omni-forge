@@ -1,0 +1,7 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+[[mods]]
+modId="omni_quest_wire_fixture"
+version="1.0"
+displayName="OmniForge Local Quest Codec Fixture"

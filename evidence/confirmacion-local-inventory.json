@@ -1,0 +1,355 @@
+{
+  "protocol": 763,
+  "fml": 3,
+  "truncated": false,
+  "modCount": 168,
+  "channelsWithFlag": 32,
+  "channelsWithoutFlag": 37,
+  "channels": [
+    {
+      "name": "alexsmobs:main_channel",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "anvilcore:anvilcore",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "appleskin:sync",
+      "version": "1",
+      "required": true
+    },
+    {
+      "name": "architectury:network",
+      "version": "1",
+      "required": true
+    },
+    {
+      "name": "art_of_forging:aof_packets",
+      "version": "1.0",
+      "required": true
+    },
+    {
+      "name": "balm:network",
+      "version": "1.0",
+      "required": true
+    },
+    {
+      "name": "bettercombat:network",
+      "version": "1.0",
+      "required": true
+    },
+    {
+      "name": "bf_blockpack:gift_state",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "citadel:main_channel",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "comforts:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "corgilib:network",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "crafttweaker:main",
+      "version": "1.0.0",
+      "required": false
+    },
+    {
+      "name": "create_central_kitchen:farmersdelight",
+      "version": "1.5.0",
+      "required": false
+    },
+    {
+      "name": "create:main",
+      "version": "3",
+      "required": false
+    },
+    {
+      "name": "creativecore:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "curios:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "decursio_stages:main",
+      "version": "7.0.x",
+      "required": false
+    },
+    {
+      "name": "explorerscompass:explorerscompass",
+      "version": "1.0",
+      "required": true
+    },
+    {
+      "name": "farmersdelight:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "forge:split",
+      "version": "1.1",
+      "required": true
+    },
+    {
+      "name": "forge:tier_sorting",
+      "version": "1.0",
+      "required": false
+    },
+    {
+      "name": "fossilxcreate:fossilxcreate",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "gamestages:main",
+      "version": "9",
+      "required": false
+    },
+    {
+      "name": "geckolib:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "immersive_weathering:channel",
+      "version": "0",
+      "required": false
+    },
+    {
+      "name": "jei:channel",
+      "version": "1.0.0",
+      "required": true
+    },
+    {
+      "name": "lootr:main_network_channel",
+      "version": "2",
+      "required": false
+    },
+    {
+      "name": "minecraft:register",
+      "version": "FML3",
+      "required": true
+    },
+    {
+      "name": "minecraft:treechop-channel",
+      "version": "7",
+      "required": false
+    },
+    {
+      "name": "minecraft:unregister",
+      "version": "FML3",
+      "required": true
+    },
+    {
+      "name": "modernfix:main",
+      "version": "1",
+      "required": true
+    },
+    {
+      "name": "moonlight:channel",
+      "version": "0",
+      "required": false
+    },
+    {
+      "name": "morehitboxes:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "naturescompass:naturescompass",
+      "version": "1.0",
+      "required": true
+    },
+    {
+      "name": "patchouli:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "polymorph:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "ponder:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "puzzleslib:1",
+      "version": "1",
+      "required": true
+    },
+    {
+      "name": "quark:main",
+      "version": "4",
+      "required": false
+    },
+    {
+      "name": "questplaques:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "sophisticatedbackpacks:channel",
+      "version": "3.24.67.2109",
+      "required": false
+    },
+    {
+      "name": "sophisticatedcore:channel",
+      "version": "1.3.84.2308",
+      "required": false
+    },
+    {
+      "name": "soul_fire_d:ddfires",
+      "version": "1.20.1-4",
+      "required": false
+    },
+    {
+      "name": "spectrelib:main",
+      "version": "1",
+      "required": true
+    },
+    {
+      "name": "supermartijn642configlib:sync_configs",
+      "version": "1.1.8",
+      "required": true
+    },
+    {
+      "name": "supplementaries:channel",
+      "version": "0",
+      "required": false
+    },
+    {
+      "name": "tetra:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "tetracelium:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "tetrawear:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "voicechat:add_category",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:add_group",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:create_group",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:joined_group",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:leave_group",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:remove_category",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:remove_group",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:remove_state",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:request_secret",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:secret",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:set_group",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:state",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:states",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:update_state",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "waystones:network",
+      "version": "1.0",
+      "required": false
+    },
+    {
+      "name": "xaerolib:main",
+      "version": "1.0",
+      "required": true
+    },
+    {
+      "name": "xaerominimap:main",
+      "version": "1.0",
+      "required": true
+    },
+    {
+      "name": "xaeroworldmap:main",
+      "version": "1.0",
+      "required": true
+    },
+    {
+      "name": "yungscavebiomes:messages",
+      "version": "1.0",
+      "required": false
+    },
+    {
+      "name": "zeta:main",
+      "version": "1",
+      "required": false
+    }
+  ]
+}

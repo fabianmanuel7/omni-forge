@@ -1,0 +1,18 @@
+{
+  "name": "omni-forge-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Idle, fail-closed Minecraft Forge 1.20.1 client",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test unit.test.js"
+  },
+  "dependencies": {
+    "@iarna/toml": "2.2.5",
+    "minecraft-protocol": "https://codeload.github.com/Pix3lPirat3/node-minecraft-protocol/tar.gz/1dfa827e79770393c785688945cc748b21656321",
+    "minecraft-protocol-forge": "https://codeload.github.com/Pix3lPirat3/node-minecraft-protocol-forge/tar.gz/846fa6562ea522dc0dab4fb52ababa8e72a26617",
+    "protodef": "1.18.0"
+  }
+}

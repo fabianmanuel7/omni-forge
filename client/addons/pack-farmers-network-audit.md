@@ -1,0 +1,8 @@
+# Farmer's Delight network channel, Forge 1.20.1 / 47.4.10
+
+- Artifact: `FarmersDelight-1.20.1-1.3.4.jar`.
+- SHA-256: `34f03eb671ea1ca579b00c98e4541404cb96d1a292014aed9cc5eb45ad8afbce`.
+- `ModNetworking` constructs `farmersdelight:main` at version `1`, with exact equality on both sides. Its `register` method adds one message, discriminator `0`, by `SimpleChannel.registerMessage`. No login registration.
+- The registration overload does not enforce a direction. The actual sole producer, `KeybindEvents.preClientTick`, invokes `sendToServer` on an explicit skillet-related input. `FlipSkilletMessage.handle` reads the server player's held item via `Context.getSender` and records the server game time as skillet NBT `FlipTimeStamp` if not already present. The original encoder and decoding constructor read/write no body bytes; its SimpleChannel PLAY frame is only the discriminator byte `00`.
+- Static search for direct class, channel and message constant references covered 242 installed mod JARs including nested artifacts, 45,681 classes. Matches were only Farmer's Delight's `ModNetworking`, `ModNetworking$FlipSkilletMessage`, `KeybindEvents`, and `CommonSetup`. Reviewed original registration and call sites from the pinned JAR; no S2C message or sender was found. This is a static direct-reference audit, not a general claim about dynamically added third-party packets.
+- The adapter provides negotiation for the audited channel and fails closed on any S2C packet. It sends nothing and does not imply skillet control, other mod feature support, or a full-pack login test. The test covers the wrong direction, unknown discriminator, empty and overlong buffers.

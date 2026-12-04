@@ -1,0 +1,270 @@
+'use strict'
+
+const { Reader, integer, str, list, mapPairs, wrap, RESOURCE } = require('./codecs')
+const { installCommandRegistryEntries } = require('minecraft-protocol-forge/src/client/commandRegistry')
+const { CORE, MOD, ClientFailure, fail } = require('./policy')
+const { parseForgeServerConfig } = require('./forge-config')
+const { TIER_CHANNEL, decodeTierOrder, BASE_REGISTRIES, installBaseRegistry } = require('./forge-stock')
+
+const WRAPPER = 'fml:loginwrapper'
+const HANDSHAKE = 'fml:handshake'
+const PLATFORM_CHANNELS = new Set(['fml:play', HANDSHAKE, WRAPPER])
+const COMMANDS = 'minecraft:command_argument_type'
+
+function mapUnique (values) {
+  const result = new Map(values)
+  if (result.size !== values.length) throw new Error('Duplicate map key')
+  return result
+}
+
+function parseModList (r) {
+  const mods = r.list(p => p.string(256))
+  if (new Set(mods).size !== mods.length || mods.some(x => !MOD.test(x))) throw new Error('Invalid mod list')
+  const channels = mapUnique(r.list(p => [p.resource(), p.string(256)]))
+  const registries = r.names()
+  const dataRegistries = r.names()
+  r.finish()
+  if (new Set(registries).size !== registries.length || new Set(dataRegistries).size !== dataRegistries.length) {
+    throw new Error('Repeated registry')
+  }
+  return { mods, channels, registries, dataRegistries }
+}
+
+function readSnapshot (r) {
+  const entries = mapUnique(r.list(p => [p.resource(), p.count(0x7fffffff)], 50000))
+  if (new Set(entries.values()).size !== entries.size) throw new Error('Repeated registry numeric ID')
+  const aliases = mapUnique(r.list(p => [p.resource(), p.resource()], 50000))
+  const overrides = mapUnique(r.list(p => [p.resource(), p.string(256)], 50000))
+  const blocked = r.list(p => p.count(0x7fffffff), 50000)
+  r.finish()
+  return { entries, aliases, overrides, blocked }
+}
+
+function attachFml3 (client, { inventory, policy, onFailure, report, localPlayObservers, localLoginExtensions,
+  localTierOrderDecoder }) {
+  let listed = false
+  let failed = false
+  let tierOrder
+  let negotiated = new Map()
+  const receivedRegistries = new Set()
+  const stockRegistries = new Map()
+  let expectedRegistries = new Set()
+  let expectedDatapackRegistries = []
+  let installedDatapackRegistries = new Map()
+  const remoteRegisteredChannels = new Set()
+  const syncedConfig = new Map()
+  const reply = (id, payload, channel = HANDSHAKE) => client.write('login_plugin_response', {
+    messageId: id,
+    data: wrap(channel, payload)
+  })
+  const ack = id => reply(id, integer(99))
+
+  client.tagHost = '\0FML3\0'
+  for (const fn of client.listeners('login_plugin_request')) {
+    if (fn.name === 'onLoginPluginRequest') client.removeListener('login_plugin_request', fn)
+  }
+
+  function guarded (stage, handler) {
+    return (...args) => {
+      if (failed) return
+      try { handler(...args) } catch (err) {
+        failed = true
+        onFailure(err instanceof ClientFailure ? err : new ClientFailure(stage, 'FML_MESSAGE_REJECTED', err.message))
+      }
+    }
+  }
+
+  client.on('login_plugin_request', guarded('forge_login', ({ messageId, channel, data }) => {
+    if (channel !== WRAPPER) {
+      // Forgified Fabric emits a native ClientboundCustomQueryPacket, not
+      // a wrapped Forge SimpleChannel query. Never reflect unknown names.
+      const extension = listed && receivedRegistries.size === expectedRegistries.size
+        ? localLoginExtensions?.get(channel) : undefined
+      if (!extension) fail('forge_login', 'UNKNOWN_LOGIN_CHANNEL', 'Unsupported login channel ' + channel)
+      const response = extension(data, report)
+      if (!Buffer.isBuffer(response)) throw new Error('Local raw login handler must return a Buffer')
+      client.write('login_plugin_response', { messageId, data: response })
+      return
+    }
+    const outer = new Reader(data)
+    const inner = outer.resource()
+    const payload = outer.bytes()
+    outer.finish()
+    if (inner !== HANDSHAKE) {
+      const addon = policy.channels.get(inner)
+      if (!addon || typeof addon.login !== 'function' || negotiated.get(inner) !== addon.version) {
+        fail('forge_login', 'UNKNOWN_LOGIN_CHANNEL', 'Unsupported mod login channel ' + inner)
+      }
+      const response = addon.login(payload)
+      if (!Buffer.isBuffer(response)) throw new Error('Addon login handler must return a Buffer')
+      reply(messageId, response, inner)
+      return
+    }
+    const r = new Reader(payload)
+    const id = r.count(255)
+    if (id === 5) {
+      // Forge sets noResponse() for display-only metadata.
+      mapUnique(r.list(p => [p.string(256), [p.string(256), p.string(256)]]))
+      r.finish()
+      return
+    }
+    if (id === 1) {
+      if (listed) fail('forge_login', 'INVALID_FML_SEQUENCE', 'Repeated ModList')
+      const remote = parseModList(r)
+      for (const [name, version] of remote.channels) {
+        const status = inventory.channels.get(name)
+        if ((!status && !PLATFORM_CHANNELS.has(name)) || (status && status.version !== version)) {
+          fail('forge_login', 'NEGOTIATION_INVENTORY_CHANGED', 'Status and negotiated channel differ: ' + name)
+        }
+      }
+      expectedDatapackRegistries = remote.dataRegistries
+      if (expectedDatapackRegistries.length) report('forge_datapack_requirements', { registryNames: [...expectedDatapackRegistries] })
+      const unsupportedRegistries = expectedDatapackRegistries.filter(name => !policy.datapackRegistries?.has(name))
+      if (unsupportedRegistries.length) fail('forge_login', 'UNSUPPORTED_DATAPACK_REGISTRY',
+        'No local data-pack registry decoder for ' + unsupportedRegistries.join(', '))
+      for (const [name, version] of remote.channels) {
+        const local = CORE[name] ?? policy.channels.get(name)?.version
+        if (local === version) negotiated.set(name, local)
+      }
+      expectedRegistries = new Set(remote.registries)
+      listed = true
+      report('forge_mod_list', { mods: remote.mods.length, channels: remote.channels.size,
+        implementedChannels: negotiated.size, registries: remote.registries.length })
+      // Do not claim unimplemented channels: a normal Forge server enforces its
+      // own predicates for absent channels. No hashes are fabricated; the stock
+      // Forge client also sends an empty registry-hash map.
+      reply(messageId, Buffer.concat([integer(2), list(policy.mods, str), mapPairs([...negotiated]), integer(0)]))
+      return
+    }
+    if (id === 6) {
+      const rejected = r.list(p => [p.resource(), p.string(256)])
+      r.finish()
+      fail('forge_login', 'FORGE_REJECTED_CHANNELS', 'Forge rejected channels: ' + rejected.map(([name]) => name).join(', '))
+    }
+    if (!listed) fail('forge_login', 'INVALID_FML_SEQUENCE', 'Expected Forge ModList before handshake message.')
+    if (id === 3) {
+      const name = r.resource()
+      const snapshot = r.bool() ? readSnapshot(r) : (r.finish(), null)
+      if (!expectedRegistries.has(name) || receivedRegistries.has(name)) {
+        fail('forge_login', 'INVALID_FML_SEQUENCE', 'Unexpected registry: ' + name)
+      }
+      if (name === COMMANDS && snapshot && client.omniLoopbackDiagnostic) {
+        report('forge_command_registry_inventory', {
+          addonNames: [...snapshot.entries.keys()].filter(id => !id.startsWith('minecraft:') && !id.startsWith('brigadier:')).sort()
+        })
+      }
+      if (name === 'minecraft:recipe_serializer' && snapshot && client.omniLoopbackDiagnostic) {
+        report('forge_recipe_serializer_inventory', {
+          addonNames: [...snapshot.entries.keys()].filter(id => !id.startsWith('minecraft:')).sort()
+        })
+      }
+      if (name === COMMANDS && snapshot && !policy.registries.has(name)) {
+        if (snapshot.aliases.size || snapshot.overrides.size || snapshot.blocked.length) {
+          fail('forge_login', 'UNSUPPORTED_REGISTRY', 'Command registry includes unsupported remappings.')
+        }
+        installCommandRegistryEntries(client, [...snapshot.entries].map(([key, value]) => ({ key, value })))
+      } else if (policy.registries.has(name)) {
+        policy.registries.get(name).install(snapshot, client)
+      } else if (BASE_REGISTRIES.has(name)) {
+        stockRegistries.set(name, installBaseRegistry(name, snapshot))
+      } else if (snapshot) {
+        fail('forge_login', 'UNSUPPORTED_REGISTRY', 'No local registry decoder for ' + name)
+      }
+      receivedRegistries.add(name)
+      report('forge_registry', { name, entries: snapshot?.entries.size ?? 0 })
+      ack(messageId)
+      return
+    }
+    if (id === 4) {
+      const name = r.string(1024)
+      const payload = r.bytes()
+      r.finish()
+      if (syncedConfig.has(name)) fail('forge_login', 'INVALID_FML_SEQUENCE', 'Repeated config: ' + name)
+      if (name === 'forge-server.toml') {
+        syncedConfig.set(name, parseForgeServerConfig(payload))
+      } else {
+        const handler = policy.configurationFiles.get(name)
+        if (!handler) fail('forge_login', 'UNSUPPORTED_FORGE_CONFIGURATION', 'No local parser for ' + name)
+        syncedConfig.set(name, handler.load(payload))
+      }
+      report('forge_configuration', { name })
+      ack(messageId)
+      return
+    }
+    fail('forge_login', 'UNKNOWN_FML_MESSAGE', 'Unexpected FML3 discriminator ' + id)
+  }))
+
+  // minecraft-protocol decodes registration payloads to name arrays first. We
+  // track them as remote notices; a remote registration never enables a handler.
+  for (const operation of ['register', 'unregister']) {
+    client.on('minecraft:' + operation, guarded('forge_play', names => {
+      if (!Array.isArray(names) || names.some(name => !RESOURCE.test(name))) throw new Error('Invalid channel registration')
+      for (const name of names) {
+        if (operation === 'register') remoteRegisteredChannels.add(name)
+        else remoteRegisteredChannels.delete(name)
+      }
+    }))
+  }
+  client.on('custom_payload', guarded('forge_play', packet => {
+    if (packet.channel === 'minecraft:register' || packet.channel === 'minecraft:unregister') return
+    if (packet.channel === 'minecraft:brand') {
+      const reader = new Reader(packet.data)
+      reader.string(1024)
+      reader.finish()
+      return
+    }
+    if (packet.channel === TIER_CHANNEL && negotiated.has(TIER_CHANNEL)) {
+      tierOrder = (localTierOrderDecoder ?? decodeTierOrder)(packet.data)
+      report('forge_tiers_synced', { tiers: tierOrder.length })
+      return
+    }
+    // Named raw channels in the exact loopback client do not become
+    // negotiated SimpleChannels. Each observer must decode its actual frames.
+    const raw = localPlayObservers?.get(packet.channel)
+    if (raw) {
+      raw(packet.data, client, report)
+      return
+    }
+    const handler = policy.channels.get(packet.channel)
+    if (!handler || negotiated.get(packet.channel) !== handler.version) {
+      fail('forge_play', 'UNSUPPORTED_PLAY_CHANNEL', 'No negotiated handler for ' + packet.channel)
+    }
+    const response = handler.play(packet.data, client, report)
+    if (response !== undefined) {
+      if (!Buffer.isBuffer(response)) throw new Error('Addon play handler must return a Buffer or undefined')
+      client.write('custom_payload', { channel: packet.channel, data: response })
+    }
+  }))
+
+  return {
+    validateSessionComplete () {
+      if (negotiated.has(TIER_CHANNEL) && !tierOrder) {
+        fail('forge_play', 'MISSING_TIER_SYNC', 'The negotiated stock Forge tier order did not arrive.')
+      }
+    },
+    validatePlayStart (packet) {
+      if (!listed) fail('forge_login', 'INVALID_FML_SEQUENCE', 'No Forge ModList before play.')
+      const missing = [...expectedRegistries].filter(name => !receivedRegistries.has(name))
+      if (missing.length) fail('forge_login', 'INVALID_FML_SEQUENCE', 'Missing registry snapshots: ' + missing.join(', '))
+      const datapack = new Map()
+      for (const name of expectedDatapackRegistries) {
+        try {
+          const decoded = policy.datapackRegistries.get(name).decode(packet?.dimensionCodec)
+          if (!(decoded?.byId instanceof Map) || !(decoded?.byName instanceof Map) || decoded.byId.size !== decoded.byName.size) {
+            throw new Error('decoder did not return consistent registry indices')
+          }
+          datapack.set(name, decoded)
+        } catch (err) {
+          fail('forge_play', 'INVALID_DATAPACK_REGISTRY', name + ': ' + err.message)
+        }
+      }
+      installedDatapackRegistries = datapack
+      for (const [name, records] of installedDatapackRegistries) report('forge_datapack_registry', { name, entries: records.byId.size })
+    },
+    getDatapackRegistry (name) {
+      return installedDatapackRegistries.get(name)
+    }
+  }
+}
+
+module.exports = { attachFml3, parseModList, readSnapshot }

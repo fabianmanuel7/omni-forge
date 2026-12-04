@@ -1,0 +1,1 @@
+{"name":"omni-forge-loopback-tests","version":"0.1.0","private":true,"scripts":{"test":"node --test *.test.js"},"dependencies":{"minecraft-protocol":"1.68.0","minecraft-data":"3.119.0"}}

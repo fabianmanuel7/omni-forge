@@ -1,0 +1,7 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+[[mods]]
+modId="omni_particles_fixture"
+version="1.0"
+displayName="OmniForge Loopback Particle Codec Fixture"

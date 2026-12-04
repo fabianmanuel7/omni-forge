@@ -1,0 +1,15 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
+*.pid
+*.jfr
+profiles/
+sessions/
+auth-cache/
+.minecraft/
+coverage/
+.DS_Store

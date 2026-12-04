@@ -1,0 +1,1 @@
+OMNI_FOSSILXCREATE fossilxcreate:fossilxcreate 1 indices=0 types=0 login=0 responses=0 counter=0 client=true/false/false server=true/false/false

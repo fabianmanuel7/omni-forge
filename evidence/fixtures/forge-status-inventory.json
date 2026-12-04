@@ -1,0 +1,1029 @@
+{
+  "protocol": 763,
+  "fml": 3,
+  "truncated": false,
+  "modCount": 168,
+  "mods": [
+    {
+      "id": "tetra",
+      "version": "6.17.0"
+    },
+    {
+      "id": "treechop",
+      "version": "0.19.0"
+    },
+    {
+      "id": "betterdungeons",
+      "version": "1.20-Forge-4.0.4"
+    },
+    {
+      "id": "kuma_api",
+      "version": "20.1.12"
+    },
+    {
+      "id": "kubejs",
+      "version": null
+    },
+    {
+      "id": "fabric_renderer_api_v1",
+      "version": "3.2.2+cf68abbe77"
+    },
+    {
+      "id": "supermartijn642configlib",
+      "version": "1.1.8"
+    },
+    {
+      "id": "betterwitchhuts",
+      "version": "1.20-Forge-3.0.3"
+    },
+    {
+      "id": "alexsmobs",
+      "version": "1.22.9"
+    },
+    {
+      "id": "geckolib",
+      "version": "4.8.4"
+    },
+    {
+      "id": "playeranimator",
+      "version": "1.0.2-rc1+1.20"
+    },
+    {
+      "id": "ponder",
+      "version": "1.0.91"
+    },
+    {
+      "id": "fabric_item_api_v1",
+      "version": "2.1.29+4d0bbcfa77"
+    },
+    {
+      "id": "fabric_rendering_fluids_v1",
+      "version": "3.0.29+4ac5e37a77"
+    },
+    {
+      "id": "betteroceanmonuments",
+      "version": "1.20-Forge-3.0.4"
+    },
+    {
+      "id": "fabric_models_v0",
+      "version": "0.4.3+7c3892a477"
+    },
+    {
+      "id": "jeitetra",
+      "version": "6.9.0-1.2.2.1"
+    },
+    {
+      "id": "sophisticatedcore",
+      "version": "1.3.84.2308"
+    },
+    {
+      "id": "rubidium",
+      "version": null
+    },
+    {
+      "id": "bettercaves",
+      "version": "1.20.1-Forge-2.0.6"
+    },
+    {
+      "id": "fabric_convention_tags_v1",
+      "version": "1.5.6+fa3d1c0177"
+    },
+    {
+      "id": "xaeroworldmap",
+      "version": "1.45.0"
+    },
+    {
+      "id": "controlling",
+      "version": null
+    },
+    {
+      "id": "modernfix",
+      "version": null
+    },
+    {
+      "id": "citadel",
+      "version": "2.6.3"
+    },
+    {
+      "id": "fabric_command_api_v1",
+      "version": "1.2.35+f71b366f77"
+    },
+    {
+      "id": "fabric_block_view_api_v2",
+      "version": "1.0.3+53347ba977"
+    },
+    {
+      "id": "fabric_command_api_v2",
+      "version": "2.2.14+561530ec77"
+    },
+    {
+      "id": "yungsapi",
+      "version": "1.20-Forge-4.0.6"
+    },
+    {
+      "id": "fabric_data_attachment_api_v1",
+      "version": "1.0.2+30ef839e77"
+    },
+    {
+      "id": "create_central_kitchen",
+      "version": "1.5.1"
+    },
+    {
+      "id": "cobweb",
+      "version": "1.0.1"
+    },
+    {
+      "id": "bookshelf",
+      "version": ""
+    },
+    {
+      "id": "sophisticatedbackpacks",
+      "version": "3.24.67.2109"
+    },
+    {
+      "id": "balm",
+      "version": "7.3.42"
+    },
+    {
+      "id": "railways",
+      "version": "1.7.3+forge-mc1.20.1"
+    },
+    {
+      "id": "fabric_screen_api_v1",
+      "version": "2.0.9+45a670a577"
+    },
+    {
+      "id": "soul_fire_d",
+      "version": "4.0.11"
+    },
+    {
+      "id": "sodiumoptionsapi",
+      "version": "1.0.10"
+    },
+    {
+      "id": "betterfortresses",
+      "version": "1.20-Forge-2.0.6"
+    },
+    {
+      "id": "cloth_config",
+      "version": null
+    },
+    {
+      "id": "ftbteams",
+      "version": null
+    },
+    {
+      "id": "fabric_api",
+      "version": "0.92.6+1.11.15+1.20.1"
+    },
+    {
+      "id": "fabric_content_registries_v0",
+      "version": "4.0.13+a670df1e77"
+    },
+    {
+      "id": "supplementaries",
+      "version": "1.20-3.1.43"
+    },
+    {
+      "id": "sodiumdynamiclights",
+      "version": "1.0.9"
+    },
+    {
+      "id": "embeddium",
+      "version": null
+    },
+    {
+      "id": "diagonalwalls",
+      "version": "8.0.4"
+    },
+    {
+      "id": "diagonalblocks",
+      "version": "8.0.6"
+    },
+    {
+      "id": "advancementplaques",
+      "version": "ANY"
+    },
+    {
+      "id": "tetraextras",
+      "version": "0.1.4-1.20.1"
+    },
+    {
+      "id": "farmersdelight",
+      "version": "1.20.1-1.3.4"
+    },
+    {
+      "id": "ftbxmodcompat",
+      "version": "2.1.3"
+    },
+    {
+      "id": "fabric_game_rule_api_v1",
+      "version": "1.0.41+683d4da877"
+    },
+    {
+      "id": "ambientsounds",
+      "version": "6.3.8"
+    },
+    {
+      "id": "fabric_api_lookup_api_v1",
+      "version": "1.6.37+67f9824077"
+    },
+    {
+      "id": "diagonalwindows",
+      "version": "8.1.5"
+    },
+    {
+      "id": "supermartijn642corelib",
+      "version": "1.1.24+a"
+    },
+    {
+      "id": "yungsbridges",
+      "version": "1.20-Forge-4.0.3"
+    },
+    {
+      "id": "tetrawear",
+      "version": "1.0.0"
+    },
+    {
+      "id": "questplaques",
+      "version": "ANY"
+    },
+    {
+      "id": "curios",
+      "version": "5.14.1+1.20.1"
+    },
+    {
+      "id": "patchouli",
+      "version": "1.20.1-85-FORGE"
+    },
+    {
+      "id": "gamestages",
+      "version": "15.0.2"
+    },
+    {
+      "id": "searchables",
+      "version": "1.0.3"
+    },
+    {
+      "id": "art_of_forging",
+      "version": "1.8.5-1.20.1"
+    },
+    {
+      "id": "yungsextras",
+      "version": "1.20-Forge-4.0.3"
+    },
+    {
+      "id": "decursio_stages",
+      "version": "1.20.1-0.1.1b"
+    },
+    {
+      "id": "betterstrongholds",
+      "version": "1.20-Forge-4.0.3"
+    },
+    {
+      "id": "fabric_entity_events_v1",
+      "version": "1.6.1+4ca7515277"
+    },
+    {
+      "id": "sodiumoptionsmodcompat",
+      "version": "1.0.0"
+    },
+    {
+      "id": "architectury",
+      "version": "9.2.14"
+    },
+    {
+      "id": "fabric_loot_api_v2",
+      "version": "1.2.3+eb28f93e77"
+    },
+    {
+      "id": "betterendisland",
+      "version": "1.20-Forge-2.0.6"
+    },
+    {
+      "id": "fabric_rendering_data_attachment_v1",
+      "version": "0.3.39+a6081afc77"
+    },
+    {
+      "id": "fabric_networking_api_v1",
+      "version": "1.3.14+fb7c822677"
+    },
+    {
+      "id": "anvilcore",
+      "version": "10.1"
+    },
+    {
+      "id": "t_and_t",
+      "version": "0.0NONE"
+    },
+    {
+      "id": "bettermineshafts",
+      "version": "1.20-Forge-4.0.4"
+    },
+    {
+      "id": "fabric_lifecycle_events_v1",
+      "version": "2.2.23+afab492177"
+    },
+    {
+      "id": "sliceanddice",
+      "version": "3.6.0"
+    },
+    {
+      "id": "fabric_key_binding_api_v1",
+      "version": "1.0.38+561530ec77"
+    },
+    {
+      "id": "betterjungletemples",
+      "version": "1.20-Forge-2.0.5"
+    },
+    {
+      "id": "betteradvancements",
+      "version": null
+    },
+    {
+      "id": "fabric_client_tags_api_v1",
+      "version": "1.1.3+5d6761b877"
+    },
+    {
+      "id": "fossilxcreate",
+      "version": "1.0.2"
+    },
+    {
+      "id": "fabric_transfer_api_v1",
+      "version": "3.3.6+25eff73b77"
+    },
+    {
+      "id": "fabric_dimensions_v1",
+      "version": "2.1.55+8005d10d77"
+    },
+    {
+      "id": "rhino",
+      "version": null
+    },
+    {
+      "id": "bf_blockpack",
+      "version": "1.1.2"
+    },
+    {
+      "id": "ftblibrary",
+      "version": "2001.2.13"
+    },
+    {
+      "id": "copycats",
+      "version": "3.0.8+mc.1.20.1-forge"
+    },
+    {
+      "id": "fabric_model_loading_api_v1",
+      "version": "1.0.4+6274ab9d77"
+    },
+    {
+      "id": "jei",
+      "version": "15.20.0.112"
+    },
+    {
+      "id": "biomeswevegone",
+      "version": "1.8.0"
+    },
+    {
+      "id": "xaerolib",
+      "version": "1.7.1"
+    },
+    {
+      "id": "fabric_screen_handler_api_v1",
+      "version": "1.3.33+561530ec77"
+    },
+    {
+      "id": "fabric_resource_loader_v0",
+      "version": "0.11.12+4b4151c077"
+    },
+    {
+      "id": "tetratic_combat_expanded",
+      "version": "2.8.3"
+    },
+    {
+      "id": "tetracelium",
+      "version": "1.3.2"
+    },
+    {
+      "id": "immersive_weathering",
+      "version": "1.20.1-2.0.5"
+    },
+    {
+      "id": "fabric_rendering_v1",
+      "version": "3.0.9+66e9a48f77"
+    },
+    {
+      "id": "create",
+      "version": "6.0.8"
+    },
+    {
+      "id": "waystones",
+      "version": "14.1.20"
+    },
+    {
+      "id": "fabric_renderer_indigo",
+      "version": "1.5.3+b5b2da4177"
+    },
+    {
+      "id": "yungscavebiomes",
+      "version": "1.20.1-Forge-2.0.5"
+    },
+    {
+      "id": "comforts",
+      "version": "6.4.0+1.20.1"
+    },
+    {
+      "id": "fabric_mining_level_api_v1",
+      "version": "2.1.52+561530ec77"
+    },
+    {
+      "id": "naturescompass",
+      "version": "1.20.1-1.12.0-forge"
+    },
+    {
+      "id": "betterdeserttemples",
+      "version": "1.20-Forge-3.0.3"
+    },
+    {
+      "id": "explorerscompass",
+      "version": "1.20.1-1.4.0-forge"
+    },
+    {
+      "id": "fossil",
+      "version": "9.3.4.0"
+    },
+    {
+      "id": "morehitboxes",
+      "version": "1.9.2"
+    },
+    {
+      "id": "fusion",
+      "version": ""
+    },
+    {
+      "id": "crafttweaker",
+      "version": "14.0.60"
+    },
+    {
+      "id": "fabric_particles_v1",
+      "version": "1.1.3+78e1ecb877"
+    },
+    {
+      "id": "puzzlesaccessapi",
+      "version": "20.1.1"
+    },
+    {
+      "id": "voicechat_api",
+      "version": null
+    },
+    {
+      "id": "forge",
+      "version": ""
+    },
+    {
+      "id": "recipestages",
+      "version": "8.0.0.2"
+    },
+    {
+      "id": "travelerstitles",
+      "version": "1.20-Forge-4.0.2"
+    },
+    {
+      "id": "fabric_transitive_access_wideners_v1",
+      "version": null
+    },
+    {
+      "id": "minecraft",
+      "version": "1.20.1"
+    },
+    {
+      "id": "voicechat",
+      "version": "20"
+    },
+    {
+      "id": "terrablender",
+      "version": "3.0.1.10"
+    },
+    {
+      "id": "moonlight",
+      "version": "1.20-2.16.34"
+    },
+    {
+      "id": "fabric_api_base",
+      "version": "0.4.32+ef105b4977"
+    },
+    {
+      "id": "mousetweaks",
+      "version": "ANY"
+    },
+    {
+      "id": "bettercombat",
+      "version": "1.9.0+1.20.1"
+    },
+    {
+      "id": "ftbquests",
+      "version": "2001.4.22"
+    },
+    {
+      "id": "fabric_blockrenderlayer_v1",
+      "version": "1.1.42+1d0da21e77"
+    },
+    {
+      "id": "mixinsquared",
+      "version": "0.2.0"
+    },
+    {
+      "id": "another_furniture",
+      "version": "1.20.1-3.0.4"
+    },
+    {
+      "id": "creativecore",
+      "version": "2.12.39"
+    },
+    {
+      "id": "ohthetreesyoullgrow",
+      "version": "1.7.0"
+    },
+    {
+      "id": "alltheleaks",
+      "version": "0.1.3-beta+1.20.1-forge"
+    },
+    {
+      "id": "fabric_block_api_v1",
+      "version": "1.0.12+0e6cb7f777"
+    },
+    {
+      "id": "spectrelib",
+      "version": "0.13.17+1.20.1"
+    },
+    {
+      "id": "corgilib",
+      "version": "4.0.3.5"
+    },
+    {
+      "id": "fabric_resource_conditions_api_v1",
+      "version": "2.3.9+996d00b277"
+    },
+    {
+      "id": "kotlinforforge",
+      "version": "4.12.0"
+    },
+    {
+      "id": "iceberg",
+      "version": "ANY"
+    },
+    {
+      "id": "flywheel",
+      "version": ""
+    },
+    {
+      "id": "mutil",
+      "version": "6.3.0"
+    },
+    {
+      "id": "quark",
+      "version": "4.0-462"
+    },
+    {
+      "id": "xaerominimap",
+      "version": "26.4.2"
+    },
+    {
+      "id": "ftbfiltersystem",
+      "version": "20.0.1"
+    },
+    {
+      "id": "fabric_item_group_api_v1",
+      "version": "4.0.14+c9161c2d77"
+    },
+    {
+      "id": "polymorph",
+      "version": "0.49.10+1.20.1"
+    },
+    {
+      "id": "zeta",
+      "version": "1.0-31"
+    },
+    {
+      "id": "diagonalfences",
+      "version": "8.1.5"
+    },
+    {
+      "id": "fabric_biome_api_v1",
+      "version": "13.0.14+dc36698e77"
+    },
+    {
+      "id": "fabric_registry_sync_v0",
+      "version": "2.3.6+1c0ea72177"
+    },
+    {
+      "id": "appleskin",
+      "version": "2.5.1+mc1.20.1"
+    },
+    {
+      "id": "alexsdelight",
+      "version": "1.5"
+    },
+    {
+      "id": "fabric_recipe_api_v1",
+      "version": "1.0.24+514a076577"
+    },
+    {
+      "id": "lootr",
+      "version": "0.7.35.94"
+    },
+    {
+      "id": "ferritecore",
+      "version": null
+    },
+    {
+      "id": "fabric_object_builder_api_v1",
+      "version": "11.1.5+f8c414ce77"
+    },
+    {
+      "id": "puzzleslib",
+      "version": "8.1.33"
+    },
+    {
+      "id": "fabric_sound_api_v1",
+      "version": "1.0.14+4f23bd8477"
+    },
+    {
+      "id": "secrets_of_forging_revelations",
+      "version": "1.3.5-1.20.1"
+    },
+    {
+      "id": "fabric_message_api_v1",
+      "version": "5.1.10+52cc178c77"
+    },
+    {
+      "id": "create_structures_arise",
+      "version": "176.49.48"
+    },
+    {
+      "id": "fabric_data_generation_api_v1",
+      "version": "12.3.7+369cb3a477"
+    },
+    {
+      "id": "fabric_events_interaction_v0",
+      "version": "0.6.5+0f26153f77"
+    },
+    {
+      "id": "defaultoptions",
+      "version": null
+    },
+    {
+      "id": "cristellib",
+      "version": "1.1.6"
+    }
+  ],
+  "channelsWithFlag": 32,
+  "channelsWithoutFlag": 37,
+  "channels": [
+    {
+      "name": "alexsmobs:main_channel",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "anvilcore:anvilcore",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "appleskin:sync",
+      "version": "1",
+      "required": true
+    },
+    {
+      "name": "architectury:network",
+      "version": "1",
+      "required": true
+    },
+    {
+      "name": "art_of_forging:aof_packets",
+      "version": "1.0",
+      "required": true
+    },
+    {
+      "name": "balm:network",
+      "version": "1.0",
+      "required": true
+    },
+    {
+      "name": "bettercombat:network",
+      "version": "1.0",
+      "required": true
+    },
+    {
+      "name": "bf_blockpack:gift_state",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "citadel:main_channel",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "comforts:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "corgilib:network",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "crafttweaker:main",
+      "version": "1.0.0",
+      "required": false
+    },
+    {
+      "name": "create_central_kitchen:farmersdelight",
+      "version": "1.5.0",
+      "required": false
+    },
+    {
+      "name": "create:main",
+      "version": "3",
+      "required": false
+    },
+    {
+      "name": "creativecore:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "curios:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "decursio_stages:main",
+      "version": "7.0.x",
+      "required": false
+    },
+    {
+      "name": "explorerscompass:explorerscompass",
+      "version": "1.0",
+      "required": true
+    },
+    {
+      "name": "farmersdelight:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "forge:split",
+      "version": "1.1",
+      "required": true
+    },
+    {
+      "name": "forge:tier_sorting",
+      "version": "1.0",
+      "required": false
+    },
+    {
+      "name": "fossilxcreate:fossilxcreate",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "gamestages:main",
+      "version": "9",
+      "required": false
+    },
+    {
+      "name": "geckolib:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "immersive_weathering:channel",
+      "version": "0",
+      "required": false
+    },
+    {
+      "name": "jei:channel",
+      "version": "1.0.0",
+      "required": true
+    },
+    {
+      "name": "lootr:main_network_channel",
+      "version": "2",
+      "required": false
+    },
+    {
+      "name": "minecraft:register",
+      "version": "FML3",
+      "required": true
+    },
+    {
+      "name": "minecraft:treechop-channel",
+      "version": "7",
+      "required": false
+    },
+    {
+      "name": "minecraft:unregister",
+      "version": "FML3",
+      "required": true
+    },
+    {
+      "name": "modernfix:main",
+      "version": "1",
+      "required": true
+    },
+    {
+      "name": "moonlight:channel",
+      "version": "0",
+      "required": false
+    },
+    {
+      "name": "morehitboxes:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "naturescompass:naturescompass",
+      "version": "1.0",
+      "required": true
+    },
+    {
+      "name": "patchouli:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "polymorph:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "ponder:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "puzzleslib:1",
+      "version": "1",
+      "required": true
+    },
+    {
+      "name": "quark:main",
+      "version": "4",
+      "required": false
+    },
+    {
+      "name": "questplaques:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "sophisticatedbackpacks:channel",
+      "version": "3.24.67.2109",
+      "required": false
+    },
+    {
+      "name": "sophisticatedcore:channel",
+      "version": "1.3.84.2308",
+      "required": false
+    },
+    {
+      "name": "soul_fire_d:ddfires",
+      "version": "1.20.1-4",
+      "required": false
+    },
+    {
+      "name": "spectrelib:main",
+      "version": "1",
+      "required": true
+    },
+    {
+      "name": "supermartijn642configlib:sync_configs",
+      "version": "1.1.8",
+      "required": true
+    },
+    {
+      "name": "supplementaries:channel",
+      "version": "0",
+      "required": false
+    },
+    {
+      "name": "tetra:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "tetracelium:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "tetrawear:main",
+      "version": "1",
+      "required": false
+    },
+    {
+      "name": "voicechat:add_category",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:add_group",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:create_group",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:joined_group",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:leave_group",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:remove_category",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:remove_group",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:remove_state",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:request_secret",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:secret",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:set_group",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:state",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:states",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "voicechat:update_state",
+      "version": "ALLOWVANILLA 💓💓💓",
+      "required": true
+    },
+    {
+      "name": "waystones:network",
+      "version": "1.0",
+      "required": false
+    },
+    {
+      "name": "xaerolib:main",
+      "version": "1.0",
+      "required": true
+    },
+    {
+      "name": "xaerominimap:main",
+      "version": "1.0",
+      "required": true
+    },
+    {
+      "name": "xaeroworldmap:main",
+      "version": "1.0",
+      "required": true
+    },
+    {
+      "name": "yungscavebiomes:messages",
+      "version": "1.0",
+      "required": false
+    },
+    {
+      "name": "zeta:main",
+      "version": "1",
+      "required": false
+    }
+  ]
+}

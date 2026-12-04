@@ -1,0 +1,6 @@
+{"event":"join_game","player":"QuestWireFixture","entityId":1}
+{"event":"spawned","player":"QuestWireFixture","teleportId":1}
+{"event":"quest_completion_notification","source":"ftb_quests","questId":"918993727641223111","observed":1}
+{"event":"quest_completion_notification","source":"custom_quests","questId":"-9223372036854775808","observed":2}
+{"event":"session_verified","player":"QuestWireFixture","teleports":1,"keepalives":1,"elapsedMs":22003,"maxRssKiB":118128,"heapBytes":41815072,"forge":true}
+{"event":"questplaques_fixture_verified","events":2}

@@ -1,0 +1,7 @@
+# Pack observer: effects, potions, enchantments
+
+`createPackEffects()` supplies named registry installers. It validates bounded, collision-free, unremapped snapshots and keeps the precise server mapping, not vanilla indexes. The exact local Forge registry export contains 101 effects, 63 potions, and 51 enchantments; examples include effect ID 0 = `tetra:bleeding`, potion ID 43 = `alexsmobs:knockback_resistance`, and enchantment ID 39 = `alexsmobs:straddle_jump`.
+
+The mob-effect installer observes ordinary 1.20.1 PLAY `entity_effect` and `remove_entity_effect`, retaining the newest 8192 distinct entity/effect pairs, and discards observations on entity removal or level/session resets. It preserves the signed amplifier byte, interprets duration -1 as infinite, decodes the three actual flags, and projects the vanilla optional FactorData codec to a compact typed value. State describes received observations, not prediction or simulation of mod-specific effect mechanics. Potion and enchantment installers map identity only; they do not claim inventory, recipe, menu, or gameplay support. No packets are sent.
+
+Evidence: all three real TSV mappings installed as captured. The pinned Minecraft protocol serializer/parser roundtripped add/remove for ID 0 with infinite duration (`6c7b0002ffffffff0f0700` / `3f7b00`). Targeted tests run with `node --test client/addons/pack-effects.test.js` from `omni-forge`. No world restart or full-pack join was attempted for this work.
