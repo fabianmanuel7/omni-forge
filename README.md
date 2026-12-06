@@ -48,3 +48,9 @@ a `127.0.0.1`. Si los canales obligatorios están instalados, exige dos sesiones
 estrictas independientes, cada una con confirmación de posición y keepalives.
 La comprobación del inventario o su negociación no equivale a entrar al mundo.
 Consulta `evidence/tercera-ronda` para los resultados comprobados con el pack.
+
+## Prehistoric World 2 9.3.0
+
+Hay un [diagnóstico de compatibilidad](docs/PREHISTORIC-WORLD-2.md) que compara
+el inventario Forge con la copia oficial de referencia. No sustituye el cliente
+oficial ni acredita que OmniForge pueda entrar a este pack.
