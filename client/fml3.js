@@ -25,6 +25,14 @@ const MENU_TYPES = 'minecraft:menu'
 const AE_KEY_TYPES = 'ae2:keytypes'
 const FLUIDS = 'minecraft:fluid'
 const FLUID_TYPES = 'forge:fluid_type'
+const AETHER_ADVANCEMENT_SOUNDS = 'aether:advancement_sound_override'
+const RECIPE_SERIALIZERS = 'minecraft:recipe_serializer'
+const SOUND_EVENTS = 'minecraft:sound_event'
+const PW2_NATIVE_CATALOG_PREFIX = Object.freeze([
+  COMMANDS, MOA, PROFESSION, ITEMS, POTIONS, MELEE_TYPES, BLOCK_ENTITIES, 'forge:display_contexts',
+  AUGMENT_TYPES, 'minecraft:stat_type', TF_ENFORCEMENT, MENU_TYPES, AE_KEY_TYPES, FLUIDS,
+  AETHER_ADVANCEMENT_SOUNDS, RECIPE_SERIALIZERS, SOUND_EVENTS
+])
 
 const BLOCK_ENTITY_SPECIMENS = Object.freeze([
   'block-entity-chest-data',
@@ -294,6 +302,69 @@ function prepareLocalAeKeyReplay (options, policy, client) {
   }
 }
 
+function cloneLocalCatalogSamples (options, keys, max, label) {
+  if (!options || Object.getPrototypeOf(options) !== Object.prototype ||
+      Reflect.ownKeys(options).length !== keys.length ||
+      keys.some(key => !Object.hasOwn(Object.getOwnPropertyDescriptor(options, key) ?? {}, 'value'))) {
+    throw new Error('Expected all original PW2 ' + label + ' specimens')
+  }
+  return Object.fromEntries(keys.map(key => [key, cloneNativeEvidenceBuffer(options[key], max, label + ' specimen ' + key)]))
+}
+
+function prepareLocalAetherAdvancementSoundReplay (options, policy, client) {
+  const label = 'Aether advancement sound'
+  validateLocalCatalogEvidence(options, policy, client, AETHER_ADVANCEMENT_SOUNDS, ['authority', 'cases'], label)
+  const { makePw2AetherAdvancementSoundInstaller, PW2_AETHER_ADVANCEMENT_SOUND_MAX_AUTHORITY,
+    PW2_AETHER_ADVANCEMENT_SOUND_MAX_CASES } = require('./pw2-aether-advancement-sound')
+  const project = makePw2AetherAdvancementSoundInstaller(
+    cloneNativeEvidenceBuffer(options.authority, PW2_AETHER_ADVANCEMENT_SOUND_MAX_AUTHORITY, label + ' authority'),
+    cloneNativeEvidenceBuffer(options.cases, PW2_AETHER_ADVANCEMENT_SOUND_MAX_CASES, label + ' selector cases'))
+  return snapshot => {
+    if (!snapshot) throw new Error('Missing full Aether advancement sound snapshot')
+    const view = project(snapshot)
+    if (view.registry !== AETHER_ADVANCEMENT_SOUNDS || view.count !== 5 || view.caseCount !== 8) {
+      throw new Error('Incomplete PW2 native Aether advancement sound proof')
+    }
+    return view
+  }
+}
+
+function prepareLocalRecipeSerializerReplay (options, policy, client) {
+  const label = 'recipe serializer'
+  validateLocalCatalogEvidence(options, policy, client, RECIPE_SERIALIZERS, ['authority', 'manifest', 'bodies'], label)
+  const { makePw2RecipeSerializerWitness, PW2_RECIPE_AUTHORITY_MAX,
+    PW2_RECIPE_SAMPLES_MAX, PW2_RECIPE_BODY_MAX, PW2_RECIPE_SAMPLE_FILES } = require('./pw2-recipe-serializer')
+  const authority = cloneNativeEvidenceBuffer(options.authority, PW2_RECIPE_AUTHORITY_MAX, label + ' authority')
+  const manifest = cloneNativeEvidenceBuffer(options.manifest, PW2_RECIPE_SAMPLES_MAX, label + ' writer manifest')
+  const bodies = cloneLocalCatalogSamples(options.bodies, PW2_RECIPE_SAMPLE_FILES, PW2_RECIPE_BODY_MAX, label)
+  return (snapshot, itemView) => {
+    if (!snapshot || !itemView) throw new Error('Recipe serializer requires a full snapshot and prior verified item state')
+    const view = makePw2RecipeSerializerWitness(snapshot, authority, manifest, bodies, itemView)
+    if (view.registry !== RECIPE_SERIALIZERS || view.count !== 177 ||
+        view.observations?.length !== PW2_RECIPE_SAMPLE_FILES.length) {
+      throw new Error('Incomplete PW2 native recipe serializer proof')
+    }
+    return view
+  }
+}
+
+function prepareLocalSoundEventReplay (options, policy, client) {
+  const label = 'sound event'
+  validateLocalCatalogEvidence(options, policy, client, SOUND_EVENTS, ['authority', 'manifest', 'samples'], label)
+  const { makePw2SoundEventInstaller, PW2_SOUND_AUTHORITY_MAX, PW2_SOUND_MANIFEST_MAX,
+    PW2_SOUND_BODY_MAX, PW2_SOUND_SPECIMENS } = require('./addons/pw2-stock-sound-authority')
+  const project = makePw2SoundEventInstaller(
+    cloneNativeEvidenceBuffer(options.authority, PW2_SOUND_AUTHORITY_MAX, label + ' authority'),
+    cloneNativeEvidenceBuffer(options.manifest, PW2_SOUND_MANIFEST_MAX, label + ' writer manifest'),
+    cloneLocalCatalogSamples(options.samples, PW2_SOUND_SPECIMENS, PW2_SOUND_BODY_MAX, label))
+  return snapshot => {
+    if (!snapshot) throw new Error('Missing full sound event snapshot')
+    const view = project(snapshot)
+    if (view.registry !== SOUND_EVENTS || view.count !== 5004) throw new Error('Incomplete PW2 native sound event proof')
+    return view
+  }
+}
+
 // Private, opt-in replay only. Take ownership of the bounded writer specimens
 // and use only the canonical codecs. Never register a network capability or
 // retain raw registry frames. The lab supplies both sources from one boot.
@@ -431,7 +502,8 @@ function readSnapshot (r) {
 function attachFml3 (client, { inventory, policy, onFailure, report, localPlayObservers, localLoginExtensions,
   localTierOrderDecoder, localDatapackBatch, localSessionCommands, localMobRegistryEvidence, localInventoryRegistryEvidence,
   localBlockEntityRegistryEvidence, localMeleeTypeRegistryEvidence, localAugmentRegistryEvidence,
-  localEnforcementRegistryEvidence, localMenuRegistryEvidence, localAeKeyRegistryEvidence, localFluidRegistryEvidence }) {
+  localEnforcementRegistryEvidence, localMenuRegistryEvidence, localAeKeyRegistryEvidence, localFluidRegistryEvidence,
+  localAetherAdvancementSoundRegistryEvidence, localRecipeSerializerRegistryEvidence, localSoundEventRegistryEvidence }) {
   // An in-memory replay candidate, not a profile capability. Ordinary
   // sessions neither load PW2 readers nor forward raw NBT to this path.
   if (localDatapackBatch !== undefined &&
@@ -467,6 +539,20 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     : prepareLocalFluidReplay(localFluidRegistryEvidence, policy, client)
   const aeKeyReplay = localAeKeyRegistryEvidence === undefined ? null
     : prepareLocalAeKeyReplay(localAeKeyRegistryEvidence, policy, client)
+  const hasNativeCatalogs = localAetherAdvancementSoundRegistryEvidence !== undefined ||
+    localRecipeSerializerRegistryEvidence !== undefined || localSoundEventRegistryEvidence !== undefined
+  const nativeCatalogs = hasNativeCatalogs ? new Map() : null
+  if (localAetherAdvancementSoundRegistryEvidence !== undefined) {
+    nativeCatalogs.set(AETHER_ADVANCEMENT_SOUNDS,
+      prepareLocalAetherAdvancementSoundReplay(localAetherAdvancementSoundRegistryEvidence, policy, client))
+  }
+  if (localRecipeSerializerRegistryEvidence !== undefined) {
+    nativeCatalogs.set(RECIPE_SERIALIZERS, prepareLocalRecipeSerializerReplay(localRecipeSerializerRegistryEvidence, policy, client))
+  }
+  if (localSoundEventRegistryEvidence !== undefined) {
+    nativeCatalogs.set(SOUND_EVENTS, prepareLocalSoundEventReplay(localSoundEventRegistryEvidence, policy, client))
+  }
+  const installedNativeCatalogs = hasNativeCatalogs ? new Map() : null
   let installedAeKeyView
   let installedFluidView
   let installedEnforcementView
@@ -491,7 +577,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   // The PW2 post-list lane uses Forge's single wrapped queue. Bound all
   // transaction IDs when enabled, including core frames; exclude raw queries.
   const registryTypeReplay = blockEntityReplay || meleeTypeReplay || augmentReplay || enforcementReplay || menuTypeReplay ||
-    aeKeyReplay || fluidReplay
+    aeKeyReplay || fluidReplay || hasNativeCatalogs
   const wrappedIds = postSeen || localSessionCommands || mobReplay || inventoryReplay || registryTypeReplay ? new Set() : null
   const receivedRegistries = new Set()
   let expectedRegistries = new Set()
@@ -508,6 +594,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       installedMenuTypeView = undefined
       installedAeKeyView = undefined
       installedFluidView = undefined
+      installedNativeCatalogs?.clear()
       fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 registry type proofs are only available in an in-memory replay')
     }
   }
@@ -702,6 +789,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       if (fluidReplay && !expectedRegistries.has(FLUIDS)) {
         fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + FLUIDS)
       }
+      for (const name of nativeCatalogs?.keys() ?? []) {
+        if (!expectedRegistries.has(name)) fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + name)
+      }
       listed = true
       report('forge_mod_list', { mods: remote.mods.length, channels: remote.channels.size,
         implementedChannels: negotiated.size, registries: remote.registries.length })
@@ -801,9 +891,24 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
         } catch (err) {
           fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
         }
+      } else if (nativeCatalogs?.has(name)) {
+        try {
+          const prefix = [...receivedRegistries]
+          if (!installedAeKeyView || !installedFluidView ||
+              prefix.length !== PW2_NATIVE_CATALOG_PREFIX.indexOf(name) ||
+              prefix.some((entry, i) => entry !== PW2_NATIVE_CATALOG_PREFIX[i]) ||
+              (name !== AETHER_ADVANCEMENT_SOUNDS && !installedNativeCatalogs.has(AETHER_ADVANCEMENT_SOUNDS)) ||
+              (name === SOUND_EVENTS && !installedNativeCatalogs.has(RECIPE_SERIALIZERS))) {
+            throw new Error('Expected original verified PW2 registry order before ' + name)
+          }
+          installedNativeCatalogs.set(name, nativeCatalogs.get(name)(snapshot, installedInventoryViews?.get(ITEMS)))
+        } catch (err) {
+          fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
+        }
       } else if (registryTypeReplay && (name === BLOCK_ENTITIES || name === MELEE_TYPES || name === AUGMENT_TYPES ||
           name === TF_ENFORCEMENT || name === MENU_TYPES || name === AE_KEY_TYPES || name === FLUIDS ||
-          (fluidReplay && name === FLUID_TYPES))) {
+          name === AETHER_ADVANCEMENT_SOUNDS || name === RECIPE_SERIALIZERS || name === SOUND_EVENTS ||
+          (fluidReplay && name === FLUID_TYPES) || (hasNativeCatalogs && !PW2_NATIVE_CATALOG_PREFIX.includes(name)))) {
         // One typed proof cannot cover another registry even when a
         // snapshot is missing, empty, or lists a plausible vanilla subset.
         fail('forge_login', 'UNSUPPORTED_REGISTRY', 'No local registry decoder for ' + name)
@@ -856,7 +961,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     }))
   }
   client.on('custom_payload', guarded('forge_play', packet => {
-    if (enforcementReplay || menuTypeReplay || aeKeyReplay || fluidReplay) {
+    if (enforcementReplay || menuTypeReplay || aeKeyReplay || fluidReplay || hasNativeCatalogs) {
       requireSocketFreeTypeReplay()
       fail('forge_play', 'UNSUPPORTED_PLAY_CHANNEL', 'PW2 catalog proofs do not permit PLAY handlers')
     }
@@ -903,7 +1008,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       if (!listed) fail('forge_login', 'INVALID_FML_SEQUENCE', 'No Forge ModList before play.')
       const missing = [...expectedRegistries].filter(name => !receivedRegistries.has(name))
       if (missing.length) fail('forge_login', 'INVALID_FML_SEQUENCE', 'Missing registry snapshots: ' + missing.join(', '))
-      if (enforcementReplay || menuTypeReplay || aeKeyReplay || fluidReplay) {
+      if (enforcementReplay || menuTypeReplay || aeKeyReplay || fluidReplay || hasNativeCatalogs) {
         requireSocketFreeTypeReplay()
         fail('forge_play', 'UNSUPPORTED_PLAY_CHANNEL', 'PW2 catalog proofs do not permit PLAY entry')
       }
@@ -961,6 +1066,15 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     },
     getLocalFluidRegistry () {
       return installedFluidView
+    },
+    getLocalAetherAdvancementSoundRegistry () {
+      return installedNativeCatalogs?.get(AETHER_ADVANCEMENT_SOUNDS)
+    },
+    getLocalRecipeSerializerRegistry () {
+      return installedNativeCatalogs?.get(RECIPE_SERIALIZERS)
+    },
+    getLocalSoundEventRegistry () {
+      return installedNativeCatalogs?.get(SOUND_EVENTS)
     },
     getLocalAugmentRegistry () {
       return installedAugmentTypeView

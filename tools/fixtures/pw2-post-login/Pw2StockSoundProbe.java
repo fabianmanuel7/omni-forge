@@ -2,11 +2,16 @@ package omniforge.fixture;
 
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.regex.Pattern;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
@@ -15,10 +20,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.ForgeRegistry;
 import net.minecraftforge.server.ServerLifecycleHooks;
 
 /** Original position/entity sound writers with original same-boot holders; no players or network traffic. */
 final class Pw2StockSoundProbe {
+    private static final int COUNT = 5004;
+    private static final Pattern RESOURCE = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
     private static final ResourceLocation REGISTERED = new ResourceLocation("create:cardboard_bonk");
     private static final ResourceLocation INLINE = new ResourceLocation("omniforge:synthetic_sound");
     private static final long SEED = 0x0102030405060708L;
@@ -30,6 +39,7 @@ final class Pw2StockSoundProbe {
         var server = ServerLifecycleHooks.getCurrentServer();
         if (server == null) throw bad();
         var registry = BuiltInRegistries.f_256894_;
+        writeAuthority(out, registry);
         var sound = registry.m_7745_(REGISTERED);
         if (sound == null || !REGISTERED.equals(registry.m_7981_(sound))) throw bad();
         int id = registry.m_7447_(sound);
@@ -44,6 +54,35 @@ final class Pw2StockSoundProbe {
         write(out, manifest, registered, REGISTERED, id, detached);
         write(out, manifest, direct, INLINE, -1, detached);
         Files.writeString(out.resolve("stock-sound.tsv"), manifest, StandardOpenOption.CREATE_NEW);
+    }
+
+    private static void writeAuthority(Path out, Registry<SoundEvent> builtin) throws Exception {
+        var forge = (ForgeRegistry<SoundEvent>) ForgeRegistries.SOUND_EVENTS;
+        var snapshot = forge.makeSnapshot();
+        var keys = builtin.m_6566_();
+        if (!forge.getRegistryName().toString().equals("minecraft:sound_event") || keys.size() != COUNT
+            || !keys.equals(forge.getKeys()) || !keys.equals(snapshot.ids.keySet())
+            || !snapshot.aliases.isEmpty() || !snapshot.overrides.isEmpty() || !snapshot.blocked.isEmpty()) throw bad();
+        var ids = new HashSet<Integer>();
+        var holderIds = builtin.m_206115_();
+        if (holderIds.m_13562_() != COUNT) throw bad();
+        var rows = new StringBuilder("name\tid\n");
+        for (var key : keys.stream().sorted(Comparator.comparing(Object::toString)).toList()) {
+            String name = key.toString();
+            var value = forge.getValue(key);
+            int id = snapshot.ids.getInt(key);
+            if (name.length() > 256 || !RESOURCE.matcher(name).matches() || value == null
+                || id < 0 || id == Integer.MAX_VALUE || !ids.add(id) || forge.getID(key) != id
+                || forge.getID(value) != id || forge.getValue(id) != value || !key.equals(forge.getKey(value))
+                || builtin.m_7745_(key) != value || builtin.m_7447_(value) != id
+                || builtin.m_7942_(id) != value || !key.equals(builtin.m_7981_(value))) throw bad();
+            var holder = builtin.m_203636_(builtin.m_7854_(value).orElseThrow()).orElseThrow();
+            if (holder.m_203334_() != value || holderIds.m_7447_(holder) != id
+                || holderIds.m_7942_(id) != holder) throw bad();
+            rows.append(name).append('\t').append(id).append('\n');
+        }
+        if (rows.length() > 1024 * 1024) throw bad();
+        Files.writeString(out.resolve("stock-sound-authority.tsv"), rows, StandardCharsets.US_ASCII, StandardOpenOption.CREATE_NEW);
     }
 
     private static void write(Path out, StringBuilder manifest, Holder<SoundEvent> sample,

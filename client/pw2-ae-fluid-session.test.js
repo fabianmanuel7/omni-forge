@@ -24,7 +24,11 @@ const MENU = 'minecraft:menu'
 const AE = 'ae2:keytypes'
 const FLUID = 'minecraft:fluid'
 const FLUID_TYPE = 'forge:fluid_type'
-const root = process.env.OMNI_PW2_AE_FLUID_SESSION_DIR
+const AETHER_ADVANCEMENT = 'aether:advancement_sound_override'
+const RECIPE_SERIALIZERS = 'minecraft:recipe_serializer'
+const SOUND_EVENTS = 'minecraft:sound_event'
+const catalogRoot = process.env.OMNI_PW2_AERS_SESSION_DIR
+const root = catalogRoot || process.env.OMNI_PW2_AE_FLUID_SESSION_DIR
 const blockCases = [
   'block-entity-chest-data', 'block-entity-chest-chunk',
   'block-entity-vault-data', 'block-entity-vault-chunk'
@@ -53,7 +57,10 @@ function lab (opts, properties = {}) {
       session.getLocalBlockEntityRegistry()
     ], augment: session.getLocalAugmentRegistry(),
     enforcement: session.getLocalEnforcementRegistry(), menu: session.getLocalMenuRegistry(),
-    ae: session.getLocalAeKeyRegistry(), fluid: session.getLocalFluidRegistry() })
+    ae: session.getLocalAeKeyRegistry(), fluid: session.getLocalFluidRegistry(),
+    aetherAdvancement: session.getLocalAetherAdvancementSoundRegistry(),
+    recipeSerializers: session.getLocalRecipeSerializerRegistry(),
+    soundEvents: session.getLocalSoundEventRegistry() })
   }
   session = attachFml3(client, { policy: buildPolicy(), inventory, onFailure: e => failures.push(e), report () {}, ...opts })
   const emit = (id, data, channel = 'fml:handshake') =>
@@ -153,11 +160,12 @@ function ack (f, frame, before) {
   assert.deepEqual([id, channel, body], [frame.id, 'fml:handshake', integer(99)])
 }
 
-function swapFirstIds (body) {
+function swapFirstIds (body, duplicate = false) {
   const r = new Reader(body); r.count(); r.resource(); assert.equal(r.bool(), true); r.count(50000)
   r.resource(); const startA = r.pos; r.count(0x7fffffff); const endA = r.pos
   r.resource(); const startB = r.pos; r.count(0x7fffffff); const endB = r.pos
   assert.notDeepEqual(body.subarray(startA, endA), body.subarray(startB, endB))
+  if (duplicate) return Buffer.concat([body.subarray(0, startB), body.subarray(startA, endA), body.subarray(endB)])
   return Buffer.concat([body.subarray(0, startA), body.subarray(startB, endB),
     body.subarray(endA, startB), body.subarray(startA, endA), body.subarray(endB)])
 }
@@ -462,3 +470,154 @@ test('detached fluid evidence never installs the later fluid type registry or pe
   progress(isolated, [queue[13]])
   assert.throws(() => isolated.session.validatePlayStart({}), /PW2 catalog proofs do not permit PLAY entry/)
 })
+
+const catalogLane = [
+  { name: AETHER_ADVANCEMENT, option: 'localAetherAdvancementSoundRegistryEvidence',
+    getter: 'getLocalAetherAdvancementSoundRegistry', receipt: 'aetherAdvancement', count: 5, keys: ['authority', 'cases'] },
+  { name: RECIPE_SERIALIZERS, option: 'localRecipeSerializerRegistryEvidence',
+    getter: 'getLocalRecipeSerializerRegistry', receipt: 'recipeSerializers', count: 177, keys: ['authority', 'manifest', 'bodies'] },
+  { name: SOUND_EVENTS, option: 'localSoundEventRegistryEvidence',
+    getter: 'getLocalSoundEventRegistry', receipt: 'soundEvents', count: 5004, keys: ['authority', 'manifest', 'samples'] }
+]
+
+function readCatalogEvidence (end) {
+  const out = {}
+  if (end >= 0) {
+    const { PW2_AETHER_ADVANCEMENT_SOUND_MAX_AUTHORITY, PW2_AETHER_ADVANCEMENT_SOUND_MAX_CASES } =
+      require('./pw2-aether-advancement-sound')
+    out[catalogLane[0].option] = {
+      authority: capture('aether-advancement-sound-authority.tsv', PW2_AETHER_ADVANCEMENT_SOUND_MAX_AUTHORITY),
+      cases: capture('aether-advancement-sound-cases.tsv', PW2_AETHER_ADVANCEMENT_SOUND_MAX_CASES)
+    }
+  }
+  if (end >= 1) {
+    const { PW2_RECIPE_SAMPLE_FILES, PW2_RECIPE_AUTHORITY_MAX, PW2_RECIPE_SAMPLES_MAX, PW2_RECIPE_BODY_MAX } =
+      require('./pw2-recipe-serializer')
+    out[catalogLane[1].option] = {
+      authority: capture('recipe-serializer-authority.tsv', PW2_RECIPE_AUTHORITY_MAX),
+      manifest: capture('recipe-serializer-samples.tsv', PW2_RECIPE_SAMPLES_MAX),
+      bodies: Object.fromEntries(PW2_RECIPE_SAMPLE_FILES.map(name => [name, capture(name, PW2_RECIPE_BODY_MAX)]))
+    }
+  }
+  if (end >= 2) {
+    const { PW2_SOUND_SPECIMENS, PW2_SOUND_AUTHORITY_MAX, PW2_SOUND_MANIFEST_MAX, PW2_SOUND_BODY_MAX } =
+      require('./addons/pw2-stock-sound-authority')
+    out[catalogLane[2].option] = {
+      authority: capture('stock-sound-authority.tsv', PW2_SOUND_AUTHORITY_MAX),
+      manifest: capture('stock-sound.tsv', PW2_SOUND_MANIFEST_MAX),
+      samples: Object.fromEntries(PW2_SOUND_SPECIMENS.map(name => [name, capture(name, PW2_SOUND_BODY_MAX)]))
+    }
+  }
+  return out
+}
+
+test('Aether, recipe and sound proof opts are exclusive and socketless even before loading evidence', () => {
+  for (const { name, option, getter, keys } of catalogLane) {
+    const shape = Object.fromEntries(keys.map(k => [k, Buffer.of(0)]))
+    const badPolicy = buildPolicy({ registries: { [name]: 'other' } },
+      { registries: { [name]: { version: 'other', install () {} } } })
+    assert.throws(() => lab({ policy: badPolicy, [option]: shape }), /exclusive PW2 .* evidence on an in-memory client/)
+    for (const properties of [{ socket: {} }, { setSocket () {} }, { version: '1.20.2' }]) {
+      assert.throws(() => lab({ [option]: shape }, properties), /exclusive PW2 .* evidence on an in-memory client/)
+    }
+    for (const bad of [null, {}, { ...shape, unexpected: true }, { ...shape, [Symbol('unexpected')]: 0 },
+      { ...shape, get authority () { assert.fail('No accessors') } }]) {
+      assert.throws(() => lab({ [option]: bad }), /exclusive PW2 .* evidence on an in-memory client/)
+    }
+    assert.equal(lab({}).session[getter](), undefined)
+  }
+})
+
+for (const [index, lane] of catalogLane.entries()) {
+  const ordinal = index + 15
+  test('original queue through ' + ordinal + ': ' + lane.name + ' is installed before the detached reply', { skip: !catalogRoot }, t => {
+    const queue = frames()
+    const [frame, next] = queue.slice(ordinal - 1, ordinal + 1)
+    assert.equal(frame.name, lane.name)
+    const opts = readCatalogEvidence(index)
+    const f = orderedLab({ ...readEvidence(queue), ...opts,
+      localPlayObservers: new Map([['minecraft:brand', () => assert.fail('No PLAY observation')]]) })
+    const baseline = stockStart(undefined)
+    assert.deepEqual(f.sent.find(r => r.id === 2).body, baseline.sent.find(r => r.id === 2).body)
+    // Caller-side mutation after attaching cannot supply a different proof.
+    for (const evidence of Object.values(opts)) {
+      for (const buffer of Object.values(evidence).flatMap(value => Buffer.isBuffer(value) ? [value] : Object.values(value))) buffer.fill(0)
+    }
+    progress(f, queue.slice(0, ordinal - 1))
+    assert.equal(f.session[lane.getter](), undefined)
+    progress(f, [frame])
+    const receipt = f.sent.at(-1)[lane.receipt]
+    assert.equal(receipt, f.session[lane.getter]())
+    assert.ok(Object.isFrozen(receipt))
+    const { entries } = frameSnapshot(frame)
+    assert.equal(receipt.registry, lane.name)
+    assert.equal(receipt.count, lane.count)
+    assert.equal(entries.size, lane.count)
+    for (const [name, id] of entries) {
+      assert.equal(receipt.getByName(name)?.id, id)
+      assert.equal(receipt.getById(id)?.name, name)
+    }
+    for (const later of catalogLane.slice(index + 1)) assert.equal(f.session[later.getter](), undefined)
+    assert.throws(() => f.session.validatePlayStart({}), /Missing registry snapshots/)
+    refused(f, next, { code: 'UNSUPPORTED_REGISTRY', message: /No local registry decoder/ })
+    t.diagnostic(ordinal + '/28 exact registries; no reply for ' + next.name + ' and no PLAY')
+  })
+
+  test(lane.name + ' refuses missing, swapped, truncated, trailing, unordered and late-socket evidence', { skip: !catalogRoot }, () => {
+    const queue = frames(); const frame = queue[ordinal - 1]
+    const opts = { ...readEvidence(queue), ...readCatalogEvidence(index) }
+    for (const mode of ['missing', 'swapped', 'duplicate-id', 'duplicate-wrapper', 'truncated', 'trailing',
+      'out-of-order', 'socket', 'setSocket', 'report']) {
+      let f
+      f = orderedLab({ ...opts, report (kind, details) {
+        if (mode === 'report' && kind === 'forge_registry' && details.name === lane.name) f.client.socket = {}
+      } })
+      progress(f, queue.slice(0, ordinal - (mode === 'out-of-order' ? 2 : 1)))
+      if (mode === 'socket') f.client.socket = {}
+      if (mode === 'setSocket') f.client.setSocket = () => {}
+      const body = mode === 'missing' ? absentSnapshot(lane.name)
+        : mode === 'swapped' || mode === 'duplicate-id' ? swapFirstIds(frame.body, mode === 'duplicate-id')
+          : mode === 'truncated' ? frame.body.subarray(0, -1)
+            : mode === 'trailing' ? Buffer.concat([frame.body, Buffer.of(0)])
+              : frame.body
+      refused(f, frame, { body, id: mode === 'duplicate-wrapper' ? 2 : frame.id })
+      assert.equal(f.session[lane.getter](), undefined, mode)
+    }
+  })
+
+  test(lane.name + ' original proof cannot replace its ModList entry or accept a stale detached artifact', { skip: !catalogRoot }, () => {
+    const queue = frames()
+    const opts = readCatalogEvidence(index)
+    const proof = opts[lane.option]
+    const unlisted = lab({ [lane.option]: proof })
+    unlisted.emit(0, Buffer.concat([integer(1), integer(0), integer(0), list([MENU], str), integer(0)]))
+    assert.equal(unlisted.sent.length, 0)
+    assert.equal(unlisted.failures[0].code, 'UNSUPPORTED_REGISTRY')
+    assert.ok(unlisted.failures[0].message.includes('does not advertise ' + lane.name))
+    const isolated = lab({
+      [lane.option]: proof, localPlayObservers: new Map([['minecraft:brand', () => assert.fail('No PLAY observation')]])
+    })
+    isolated.emit(0, Buffer.concat([integer(1), integer(0), integer(0), list([lane.name], str), integer(0)]))
+    assert.deepEqual(isolated.failures, [])
+    assert.equal(isolated.sent.length, 1)
+    isolated.client.emit('custom_payload', { channel: 'minecraft:brand', data: str('observation-only') })
+    assert.equal(isolated.sent.length, 1)
+    assert.equal(isolated.failures[0].code, 'UNSUPPORTED_PLAY_CHANNEL')
+
+    // Damage independently captured original data, while retaining a valid
+    // incoming registry. Codecs may safely reject before or during replay.
+    if (index === 0) proof.cases[0] ^= 1
+    else if (index === 1) Object.values(proof.bodies)[0][0] ^= 1
+    else Object.values(proof.samples)[0][0] ^= 1
+    let attempted
+    try {
+      attempted = orderedLab({ ...readEvidence(queue), ...opts })
+    } catch (err) {
+      assert.match(err.message, /Aether|sound|specimen|writer|manifest|case/i)
+      return
+    }
+    progress(attempted, queue.slice(0, ordinal - 1))
+    refused(attempted, queue[ordinal - 1], { code: 'UNSUPPORTED_REGISTRY' })
+    assert.equal(attempted.session[lane.getter](), undefined)
+  })
+}

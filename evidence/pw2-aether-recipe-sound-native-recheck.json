@@ -1,0 +1,103 @@
+{
+  "scope": "Stock PW2 9.3.0 Forge 47.4.20 native fixtures from one disposable loopback boot and ordered socket-free replay. No player/login or PLAY.",
+  "framesVerified": 17,
+  "frameTotal": 28,
+  "nextRefusal": {
+    "position": 18,
+    "name": "minecraft:particle_type",
+    "entries": 731,
+    "bytes": 22290
+  },
+  "registries": {
+    "aether:advancement_sound_override": {
+      "sequence": 15,
+      "entries": 5,
+      "bytes": 137,
+      "originalSelectorCases": 8
+    },
+    "minecraft:recipe_serializer": {
+      "sequence": 16,
+      "entries": 177,
+      "bytes": 5663,
+      "detachedOriginalRecipeBodies": 4
+    },
+    "minecraft:sound_event": {
+      "sequence": 17,
+      "entries": 5004,
+      "bytes": 187854,
+      "detachedOriginalSoundBodies": 4
+    }
+  },
+  "bootEvidence": {
+    "aether-advancement-sound-authority.tsv": {
+      "bytes": 292,
+      "sha256": "5058c1dde13b9e6c9c35f922abe4a69eddf913197b0249441ea966f83790a942"
+    },
+    "aether-advancement-sound-cases.tsv": {
+      "bytes": 1020,
+      "sha256": "50ac36a6c7452d70e48aca3e1f198fd60ec409531fbd55b62f35ff7c5c1b23e0"
+    },
+    "recipe-serializer-authority.tsv": {
+      "bytes": 6000,
+      "sha256": "79990c377b8a8b647fe07d545e9d482f644848ff371d3dba7f6b375cea3de5c6"
+    },
+    "recipe-serializer-samples.tsv": {
+      "bytes": 455,
+      "sha256": "a67301931d12991f19f63b3b1f8c303ae8d78deeed91fc24e75c0a2a0e6a7d39"
+    },
+    "recipe-serializer-book.bin": {
+      "bytes": 64,
+      "sha256": "0633902a972d70345b1ab98d14fa006527f8ddffd6274e50e775005bed6b3d74"
+    },
+    "recipe-serializer-repair.bin": {
+      "bytes": 62,
+      "sha256": "bad6a4a93f32642d984d24c9319d5132b12a90ef49ff4e71b324259693725eb7"
+    },
+    "recipe-serializer-backpack.bin": {
+      "bytes": 74,
+      "sha256": "60f6288e912a644d1f7ce5703679b55af9b1a556d40012a08cc72ceeaed2b0c9"
+    },
+    "recipe-serializer-stonecutting.bin": {
+      "bytes": 80,
+      "sha256": "635f9099ffe3d41466dbf429678b31ddb2900251fa1984c0e7af3f74e94ff8cf"
+    },
+    "stock-sound-authority.tsv": {
+      "bytes": 201863,
+      "sha256": "0c55e0f940174a7c8925c5d397065d94974d4deb720ca59a4548887e8269f053"
+    },
+    "stock-sound.tsv": {
+      "bytes": 392,
+      "sha256": "3209417a41b42f17edb1908df655a78f59856754437a50889633d9d21a164130"
+    },
+    "stock-sound-position-registered.bin": {
+      "bytes": 31,
+      "sha256": "27e97a5af6106bd3b58af7fa95f5e6313d012a35e5a0dcae89eba41a99a463d0"
+    },
+    "stock-sound-entity-registered.bin": {
+      "bytes": 21,
+      "sha256": "aa273ee0c84e70555b041a0f2239b0ac46d1807f2a3abe04531dbe2420298142"
+    },
+    "stock-sound-position-inline.bin": {
+      "bytes": 61,
+      "sha256": "8dbd902a939477426a195e1c288284ffb324fbccfcbe958082410b6df0ed0f4c"
+    },
+    "stock-sound-entity-inline.bin": {
+      "bytes": 51,
+      "sha256": "a8c187bdb79fa2c7d0b718888bdc7cf180f5a82eeb92b5b1077c994cf8d6b90a"
+    }
+  },
+  "focused": {
+    "tests": 30,
+    "pass": 30,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  "regression": {
+    "tests": 669,
+    "pass": 641,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 28
+  }
+}
