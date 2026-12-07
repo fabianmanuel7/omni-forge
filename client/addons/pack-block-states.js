@@ -42,6 +42,66 @@ function loadCompactStateAtlas (text) {
   return atlas
 }
 
+// Packed atlas for a client that observes block names, not full properties.
+const BINARY_MAGIC = 'OBA1'
+const MAX_NAME_BYTES = 512
+const BINARY_CACHE = 128
+const atlasUtf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
+
+function loadBinaryStateAtlas (bytes) {
+  if (!Buffer.isBuffer(bytes) || bytes.length < 12 || bytes.length > 4 * 1024 * 1024 ||
+      bytes.toString('ascii', 0, 4) !== BINARY_MAGIC) throw new Error('Invalid binary state atlas header')
+  // Do not retain externally mutable input after validation.
+  const payload = Buffer.from(bytes)
+  const count = payload.readUInt32LE(4)
+  const runCount = payload.readUInt32LE(8)
+  if (!count || count > MAX_ATLAS || !runCount || runCount > 50000 || runCount > count ||
+      runCount > Math.floor((payload.length - 12) / 7)) throw new Error('Invalid binary state atlas size')
+  const starts = new Uint32Array(runCount)
+  const names = new Uint32Array(runCount)
+  const lengths = new Uint16Array(runCount)
+  let current = 12
+  for (let i = 0; i < runCount; i++) {
+    if (current + 6 > payload.length) throw new Error('Incomplete binary state run')
+    const start = payload.readUInt32LE(current)
+    const length = payload.readUInt16LE(current + 4)
+    current += 6
+    if ((i === 0 && start !== 0) || (i > 0 && start <= starts[i - 1]) ||
+        start >= count || !length || length > MAX_NAME_BYTES || current + length > payload.length) {
+      throw new Error('Invalid binary state run')
+    }
+    const name = atlasUtf8.decode(payload.subarray(current, current + length))
+    if (!RESOURCE.test(name) || (i === 0 && name !== 'minecraft:air')) throw new Error('Invalid binary state name')
+    starts[i] = start; names[i] = current; lengths[i] = length
+    current += length
+  }
+  if (current !== payload.length) throw new Error('Trailing binary state atlas bytes')
+  const cache = new Map()
+  const row = index => Object.freeze({ name: atlasUtf8.decode(payload.subarray(names[index], names[index] + lengths[index])) })
+  const has = id => Number.isSafeInteger(id) && id >= 0 && id < count
+  const atlas = Object.freeze({
+    size: count, has,
+    * values () { for (let i = 0; i < runCount; i++) yield row(i) },
+    get (id) {
+      if (!has(id)) return undefined
+      let left = 0; let right = starts.length - 1
+      while (left < right) {
+        const mid = (left + right + 1) >>> 1
+        if (starts[mid] <= id) left = mid
+        else right = mid - 1
+      }
+      const hit = cache.get(left)
+      if (hit !== undefined) return hit
+      const next = row(left)
+      cache.set(left, next)
+      if (cache.size > BINARY_CACHE) cache.delete(cache.keys().next().value)
+      return next
+    }
+  })
+  compactAtlases.add(atlas)
+  return atlas
+}
+
 function decodeSectionUpdates (buffer) {
   const r = new Reader(buffer)
   const signed = (bits, n) => Number(BigInt.asIntN(bits, n))
@@ -150,4 +210,4 @@ function createBlockDeltaObserver (atlas, expectedAliases = new Map()) {
   }
   return { install, get: (x, y, z) => changes.get(coordKey({ x, y, z })), count: () => changes.size }
 }
-module.exports = { REGISTRY, loadStateAtlas, loadCompactStateAtlas, decodeSectionUpdates, createBlockDeltaObserver }
+module.exports = { REGISTRY, loadStateAtlas, loadCompactStateAtlas, loadBinaryStateAtlas, decodeSectionUpdates, createBlockDeltaObserver }

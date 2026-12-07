@@ -57,6 +57,7 @@ Primero auditar los canales requeridos, luego probar cada implementación contra
 - [Citadel](../evidence/pw2-audit-citadel.md)
 - [Polymorph y Comforts](../evidence/pw2-audit-polymorph-comforts.md)
 - [GlitchCore](../evidence/pw2-audit-glitchcore.md), primer decodificador nuevo para este pack
+- [ConfigLib y Better Archeology](../evidence/pw2-audit-supermartijn.md), observador acotado sin retener configuraciones
 
 La evidencia de bytes de Java y pruebas Node valida los mensajes cubiertos,
 no que el bot negocie los 93 canales del pack ni que haya entrado.
@@ -87,3 +88,54 @@ de referencia. El arnés de Lootr verificó la proyección de su carrito
 ```sh
 node tools/pw2-check-lootr-atlas.js /ruta/resultados/pw2-status-XXXXXXXX
 ```
+
+## Cliente ligero para la EC2
+
+La ruta de entrada conserva el protocolo y la autenticación existentes, pero
+no carga la implementación de Forge ni el cliente completo durante una
+consulta de estado que no supera el inventario. Los registros de login se
+leen directamente a los mapas definitivos, con un bitmap pequeño para IDs
+densos y control separado de IDs dispersos. No se retienen mapas base ni
+valores de configuraciones ya validados cuando el cliente no los vuelve a usar.
+
+En el ensayo de estado de PW2 se usó el inventario real como fixture de
+loopback. Siete procesos frescos intercalados por versión, 14 consultas y
+cero intentos de login: pico RSS mediano de **88,4 a 80,2 MiB** (−9,2 %).
+El heap de esa consulta no bajó; la mejora observada fue en RSS. No es una
+medición del bot jugando ni de la EC2.
+
+```sh
+node tools/bench-pw2-preflight.js --base ffd19ab --runs 7
+```
+
+Antes de instalarlo junto a Navidad, falta verificar una entrada autenticada,
+carga del mundo y reconexiones con PW2. Hay que medir tanto el pico del
+cliente como el del servicio completo y observar el margen del host con
+Navidad activa. No sumar ahorros de microbenchmarks a mano ni extrapolar los
+resultados de Forged Through Time. No ejecutar el supervisor guest anterior
+para este perfil.
+
+El [atlas de nombres de bloques](../evidence/fixtures/pw2-block-name-atlas.oba.gz)
+corresponde a **1.073.665** estados del pack 9.3.0. La copia nueva reprodujo
+exactamente el SHA-256 del TSV de estados, aunque el SHA de la tabla completa
+de registros Forge cambió entre arranques. Por eso una coincidencia de
+inventario no sustituye la validación de registros de la sesión. Consulte
+[las huellas del segundo arranque](../evidence/pw2-registry-recheck.json).
+
+El [ensayo del atlas](../evidence/pw2-memory-atlas.json) comparó el loader
+JSON compacto existente con el formato binario en nueve procesos por
+variante. El binario mapeó los mismos 1.073.665 IDs, con un pico mediano
+de 50,1 MiB frente a 52,3 MiB del proceso de ensayo. Las 200.000 consultas
+sintéticas tardaron 15,3 ms frente a 9,2 ms. El archivo comprimido ocupa
+122 kB; no incluye propiedades de los estados ni modifica el modpack.
+
+Reproducción del atlas con el volcado de laboratorio correspondiente:
+```sh
+python3 tools/compact-block-states.py /ruta/resultados/pw2-block-states.tsv /tmp/pw2-blocks.json
+gzip -n -9 -c /tmp/pw2-blocks.json > /tmp/pw2-blocks.json.gz
+node tools/pw2-build-binary-atlas.js /tmp/pw2-blocks.json /tmp/pw2-blocks.oba.gz
+node tools/bench-pw2-atlas.js /tmp/pw2-blocks.json.gz /tmp/pw2-blocks.oba.gz
+```
+
+El [ensayo del parser Forge](../evidence/pw2-memory-registry.md) es otro
+microbenchmark independiente, no una medición del bot junto al atlas.

@@ -30,25 +30,33 @@ const STOCK_ENTRIES = new Set([
   'forge:fluid_container', 'forge:bucket', 'forge:is_fluid'
 ])
 
-function installBaseRegistry (name, snapshot) {
-  const ids = new Map()
-  const identifiers = new Map()
-  if (snapshot) {
-    // Actually retain the bidirectional wire mappings for core resources.
-    // Optional namespace references are limited to audited Forge entries.
-    // An addon must supply its own implementation for broader remappings.
-    if (snapshot.aliases.size || snapshot.overrides.size || snapshot.blocked.length) {
-      throw new Error('Unsupported stock registry remapping: ' + name)
+function visitStockRegistry (name, snapshot, ids, identifiers) {
+  if (!snapshot) return
+  // Optional namespace references are limited to audited Forge entries.
+  // An addon must supply its own implementation for broader remappings.
+  if (snapshot.aliases.size || snapshot.overrides.size || snapshot.blocked.length) {
+    throw new Error('Unsupported stock registry remapping: ' + name)
+  }
+  for (const [key, id] of snapshot.entries) {
+    if (!key.startsWith('minecraft:') && !STOCK_ENTRIES.has(key)) {
+      throw new Error('Unsupported entry in ' + name + ': ' + key)
     }
-    for (const [key, id] of snapshot.entries) {
-      if (!key.startsWith('minecraft:') && !STOCK_ENTRIES.has(key)) {
-        throw new Error('Unsupported entry in ' + name + ': ' + key)
-      }
+    if (ids) {
       ids.set(id, key)
       identifiers.set(key, id)
     }
   }
+}
+
+function validateBaseRegistry (name, snapshot) {
+  visitStockRegistry(name, snapshot)
+}
+
+function installBaseRegistry (name, snapshot) {
+  const ids = new Map()
+  const identifiers = new Map()
+  visitStockRegistry(name, snapshot, ids, identifiers)
   return { ids, identifiers }
 }
 
-module.exports = { TIER_CHANNEL, TIER_VERSION, decodeTierOrder, BASE_REGISTRIES, installBaseRegistry }
+module.exports = { TIER_CHANNEL, TIER_VERSION, decodeTierOrder, BASE_REGISTRIES, validateBaseRegistry, installBaseRegistry }

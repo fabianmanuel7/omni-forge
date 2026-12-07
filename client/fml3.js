@@ -4,7 +4,7 @@ const { Reader, integer, str, list, mapPairs, wrap, RESOURCE } = require('./code
 const { installCommandRegistryEntries } = require('minecraft-protocol-forge/src/client/commandRegistry')
 const { CORE, MOD, ClientFailure, fail } = require('./policy')
 const { parseForgeServerConfig } = require('./forge-config')
-const { TIER_CHANNEL, decodeTierOrder, BASE_REGISTRIES, installBaseRegistry } = require('./forge-stock')
+const { TIER_CHANNEL, decodeTierOrder, BASE_REGISTRIES, validateBaseRegistry } = require('./forge-stock')
 
 const WRAPPER = 'fml:loginwrapper'
 const HANDSHAKE = 'fml:handshake'
@@ -30,12 +30,47 @@ function parseModList (r) {
   return { mods, channels, registries, dataRegistries }
 }
 
+// Wire IDs are usually dense, but Forge also supports sparse signed-int-range
+// IDs. Use a count-bounded bitset for ordinary IDs and a lazy Set for outliers.
+const MAX_SNAPSHOT_ROWS = 50000
+const MAX_REGISTRY_ID = 0x7fffffff
+
+function readSnapshotMap (r, readValue) {
+  const size = r.count(MAX_SNAPSHOT_ROWS)
+  const values = new Map()
+  for (let i = 0; i < size; i++) {
+    const name = r.resource()
+    const value = readValue(r)
+    if (values.has(name)) throw new Error('Duplicate map key')
+    values.set(name, value)
+  }
+  return values
+}
+
 function readSnapshot (r) {
-  const entries = mapUnique(r.list(p => [p.resource(), p.count(0x7fffffff)], 50000))
-  if (new Set(entries.values()).size !== entries.size) throw new Error('Repeated registry numeric ID')
-  const aliases = mapUnique(r.list(p => [p.resource(), p.resource()], 50000))
-  const overrides = mapUnique(r.list(p => [p.resource(), p.string(256)], 50000))
-  const blocked = r.list(p => p.count(0x7fffffff), 50000)
+  const size = r.count(MAX_SNAPSHOT_ROWS)
+  const entries = new Map()
+  const denseIds = new Uint8Array(Math.ceil(size * 2 / 8)) // Two ID slots per row.
+  let sparseIds
+  for (let i = 0; i < size; i++) {
+    const name = r.resource()
+    const id = r.count(MAX_REGISTRY_ID)
+    if (entries.has(name)) throw new Error('Duplicate map key')
+    const slot = id >>> 3
+    if (slot < denseIds.length) {
+      const mask = 1 << (id & 7)
+      if (denseIds[slot] & mask) throw new Error('Repeated registry numeric ID')
+      denseIds[slot] |= mask
+    } else {
+      sparseIds ??= new Set()
+      if (sparseIds.has(id)) throw new Error('Repeated registry numeric ID')
+      sparseIds.add(id)
+    }
+    entries.set(name, id)
+  }
+  const aliases = readSnapshotMap(r, p => p.resource())
+  const overrides = readSnapshotMap(r, p => p.string(256))
+  const blocked = r.list(p => p.count(MAX_REGISTRY_ID), MAX_SNAPSHOT_ROWS)
   r.finish()
   return { entries, aliases, overrides, blocked }
 }
@@ -47,12 +82,11 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   let tierOrder
   let negotiated = new Map()
   const receivedRegistries = new Set()
-  const stockRegistries = new Map()
   let expectedRegistries = new Set()
   let expectedDatapackRegistries = []
   let installedDatapackRegistries = new Map()
   const remoteRegisteredChannels = new Set()
-  const syncedConfig = new Map()
+  const syncedConfig = new Set()
   const reply = (id, payload, channel = HANDSHAKE) => client.write('login_plugin_response', {
     messageId: id,
     data: wrap(channel, payload)
@@ -166,7 +200,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       } else if (policy.registries.has(name)) {
         policy.registries.get(name).install(snapshot, client)
       } else if (BASE_REGISTRIES.has(name)) {
-        stockRegistries.set(name, installBaseRegistry(name, snapshot))
+        validateBaseRegistry(name, snapshot)
       } else if (snapshot) {
         fail('forge_login', 'UNSUPPORTED_REGISTRY', 'No local registry decoder for ' + name)
       }
@@ -181,12 +215,13 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       r.finish()
       if (syncedConfig.has(name)) fail('forge_login', 'INVALID_FML_SEQUENCE', 'Repeated config: ' + name)
       if (name === 'forge-server.toml') {
-        syncedConfig.set(name, parseForgeServerConfig(payload))
+        parseForgeServerConfig(payload)
       } else {
         const handler = policy.configurationFiles.get(name)
         if (!handler) fail('forge_login', 'UNSUPPORTED_FORGE_CONFIGURATION', 'No local parser for ' + name)
-        syncedConfig.set(name, handler.load(payload))
+        handler.load(payload)
       }
+      syncedConfig.add(name) // Only duplicate detection uses this state.
       report('forge_configuration', { name })
       ack(messageId)
       return

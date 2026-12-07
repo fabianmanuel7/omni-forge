@@ -1,0 +1,84 @@
+{
+  "kind": "local STATUS replay, no login or active-session measurement",
+  "node": "v24.22.3",
+  "baselineCommit": "33fe5de91fde0aa049850ad10dff457c00ae82ef",
+  "baselineBlob": "364abb6babc8edf7277278b67a1ebfcb4031d4f9",
+  "currentHead": "33fe5de91fde0aa049850ad10dff457c00ae82ef",
+  "currentBlob": "da5fc67d235bddc0cd9dbadfcd457da3efaa61b2",
+  "runsPerSide": 7,
+  "alternatingOrder": true,
+  "fixture": {
+    "mods": 370,
+    "channels": 172,
+    "pings": 14,
+    "logins": 0
+  },
+  "rows": {
+    "load": {
+      "before": {
+        "peakRssMedianKiB": 68772,
+        "peakRssRangeKiB": [
+          67660,
+          69584
+        ],
+        "heapUsedMedianBytes": 21706152,
+        "externalMedianBytes": 4104817,
+        "fmlLoaded": true
+      },
+      "after": {
+        "peakRssMedianKiB": 38084,
+        "peakRssRangeKiB": [
+          37960,
+          38340
+        ],
+        "heapUsedMedianBytes": 8175656,
+        "externalMedianBytes": 3971894,
+        "fmlLoaded": false
+      }
+    },
+    "config": {
+      "before": {
+        "peakRssMedianKiB": 68980,
+        "peakRssRangeKiB": [
+          66928,
+          69044
+        ],
+        "heapUsedMedianBytes": 21748720,
+        "externalMedianBytes": 4104817,
+        "fmlLoaded": true
+      },
+      "after": {
+        "peakRssMedianKiB": 38212,
+        "peakRssRangeKiB": [
+          37956,
+          38592
+        ],
+        "heapUsedMedianBytes": 8222768,
+        "externalMedianBytes": 3971894,
+        "fmlLoaded": false
+      }
+    },
+    "wire": {
+      "before": {
+        "peakRssMedianKiB": 90508,
+        "peakRssRangeKiB": [
+          89164,
+          92360
+        ],
+        "heapUsedMedianBytes": 31980800,
+        "externalMedianBytes": 4135343,
+        "fmlLoaded": true
+      },
+      "after": {
+        "peakRssMedianKiB": 82172,
+        "peakRssRangeKiB": [
+          80120,
+          83016
+        ],
+        "heapUsedMedianBytes": 33435904,
+        "externalMedianBytes": 4028658,
+        "fmlLoaded": false
+      }
+    }
+  }
+}

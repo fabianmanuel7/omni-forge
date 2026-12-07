@@ -152,3 +152,45 @@ test('stock registry maps actual IDs and rejects unsupported custom mappings', (
   assert.throws(() => installBaseRegistry('minecraft:recipe_serializer',
     { ...basic, entries: new Map([['alpha:serializer', 7]]) }), /Unsupported entry/)
 })
+
+test('session preflight defers login and Forge dependencies until needed', () => {
+  // Test from a fresh process: other tests intentionally load the Forge path.
+  const { spawnSync } = require('node:child_process')
+  const entry = require.resolve('./session')
+  const script = `
+    const assert = require('node:assert/strict')
+    const { once } = require('node:events')
+    const net = require('node:net')
+    const { runSession } = require(${JSON.stringify(entry)})
+    const loaded = id => Boolean(require.cache[require.resolve(id)])
+    const fml = ${JSON.stringify(require.resolve('./fml3'))}
+    const ping = ${JSON.stringify(require.resolve('minecraft-protocol/src/ping'))}
+    const auth = ${JSON.stringify(require.resolve('minecraft-protocol/src/client/microsoftAuth'))}
+    const server = ${JSON.stringify(require.resolve('minecraft-protocol/src/createServer'))}
+    const input = { username: 'LocalBot', localTest: true, timeout: 2 }
+    async function check () {
+      await assert.rejects(runSession({ ...input, port: 0 }), { code: 'INVALID_LIMITS' })
+      assert.equal(loaded(ping), false)
+      await assert.rejects(runSession(input, { protocol: {
+        async ping () {
+          return { version: { protocol: 763 }, forgeData: { fmlNetworkVersion: 3,
+            channels: [{ name: 'fixture:unimplemented', version: '1', required: false }], mods: [] } }
+        },
+        createClient () { assert.fail('Rejected status cannot initialize a client') }
+      } }), { code: 'REQUIRED_CHANNEL_UNSUPPORTED' })
+      assert.equal(loaded(ping), false)
+      const peer = net.createServer(socket => { socket.on('error', () => {}); socket.end() })
+      peer.listen(0, '127.0.0.1')
+      await once(peer, 'listening')
+      try {
+        await assert.rejects(runSession({ ...input, port: peer.address().port }), { code: 'STATUS_UNAVAILABLE' })
+      } finally { peer.close() }
+      assert.equal(loaded(ping), true)
+      assert.equal(loaded(fml), false)
+      assert.equal(loaded(auth), false)
+      assert.equal(loaded(server), false)
+    }
+    check().catch(err => { console.error(err); process.exitCode = 1 })`
+  const run = spawnSync(process.execPath, ['-e', script], { timeout: 10_000, encoding: 'utf8' })
+  assert.equal(run.status, 0, run.error?.message ?? run.stderr)
+})

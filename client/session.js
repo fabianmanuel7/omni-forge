@@ -3,10 +3,16 @@
 const net = require('node:net')
 const path = require('node:path')
 const fs = require('node:fs')
-const mc = require('minecraft-protocol')
 const { decodePackedStatus } = require('../tools/status-inventory')
-const { attachFml3 } = require('./fml3')
 const { buildPolicy, checkStatus, ClientFailure, fail } = require('./policy')
+
+// The locked protocol package's top-level entry also loads its server and
+// authentication code. Use the same individual exports, but only when the
+// session actually reaches the corresponding phase. No wire logic changes.
+const bundledProtocol = {
+  ping (options) { return require('minecraft-protocol/src/ping')(options) },
+  createClient (options) { return require('minecraft-protocol/src/createClient')(options) }
+}
 
 const MC_VERSION = '1.20.1'
 const LOCAL = new Set(['127.0.0.1', '::1'])
@@ -77,7 +83,7 @@ function kickText (packet) {
 async function runSession (input, dependencies = {}) {
   const options = normalize(input)
   const policy = buildPolicy(options.profile, dependencies.handlers)
-  const protocol = dependencies.protocol || mc
+  const protocol = dependencies.protocol || bundledProtocol
   const report = options.report || (() => {})
   const decode = dependencies.decodePackedStatus || decodePackedStatus
   let status
@@ -159,6 +165,7 @@ async function runSession (input, dependencies = {}) {
     timerFor(options.timeout, () => settle(new ClientFailure(stage, 'JOIN_TIMEOUT', 'No confirmed spawn before deadline.')))
 
     try {
+      const attachFml3 = inventory ? require('./fml3').attachFml3 : null
       client = protocol.createClient({
         host: options.host, port: options.port, version: MC_VERSION,
         username: options.username, auth: options.localTest || options.guestAuth ? 'offline' : 'microsoft',

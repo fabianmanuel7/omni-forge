@@ -1,0 +1,212 @@
+{
+  "roundsPerFormat": 9,
+  "identicalStateIds": 1073665,
+  "node": "v24.22.3",
+  "workload": "200000 name lookups; no sockets or login",
+  "raw": {
+    "json": [
+      {
+        "checksum": 3278510079,
+        "states": 1073665,
+        "loadMs": 11.667648999999997,
+        "lookupMs": 7.715384999999998,
+        "rssDeltaKiB": 9832,
+        "heapDeltaKiB": 1388.4375,
+        "arrayBufferDeltaKiB": 121.40625,
+        "peakRssKiB": 53416
+      },
+      {
+        "checksum": 3278510079,
+        "states": 1073665,
+        "loadMs": 16.433526999999998,
+        "lookupMs": 8.238025000000007,
+        "rssDeltaKiB": 11976,
+        "heapDeltaKiB": 1389.8984375,
+        "arrayBufferDeltaKiB": 121.40625,
+        "peakRssKiB": 53824
+      },
+      {
+        "checksum": 3278510079,
+        "states": 1073665,
+        "loadMs": 14.076720999999992,
+        "lookupMs": 9.189915000000013,
+        "rssDeltaKiB": 11588,
+        "heapDeltaKiB": 1390.328125,
+        "arrayBufferDeltaKiB": 121.40625,
+        "peakRssKiB": 53056
+      },
+      {
+        "checksum": 3278510079,
+        "states": 1073665,
+        "loadMs": 16.494525999999993,
+        "lookupMs": 8.943933000000015,
+        "rssDeltaKiB": 9840,
+        "heapDeltaKiB": 1390.671875,
+        "arrayBufferDeltaKiB": 121.40625,
+        "peakRssKiB": 54064
+      },
+      {
+        "checksum": 3278510079,
+        "states": 1073665,
+        "loadMs": 29.552167999999995,
+        "lookupMs": 17.671726999999976,
+        "rssDeltaKiB": 10688,
+        "heapDeltaKiB": 1390.2109375,
+        "arrayBufferDeltaKiB": 121.40625,
+        "peakRssKiB": 53756
+      },
+      {
+        "checksum": 3278510079,
+        "states": 1073665,
+        "loadMs": 19.917129000000017,
+        "lookupMs": 16.795139000000006,
+        "rssDeltaKiB": 11452,
+        "heapDeltaKiB": 1390.7734375,
+        "arrayBufferDeltaKiB": 121.40625,
+        "peakRssKiB": 53508
+      },
+      {
+        "checksum": 3278510079,
+        "states": 1073665,
+        "loadMs": 33.36499600000002,
+        "lookupMs": 9.241521000000006,
+        "rssDeltaKiB": 10892,
+        "heapDeltaKiB": 1390.9609375,
+        "arrayBufferDeltaKiB": 121.40625,
+        "peakRssKiB": 53184
+      },
+      {
+        "checksum": 3278510079,
+        "states": 1073665,
+        "loadMs": 19.580859000000004,
+        "lookupMs": 13.872380000000021,
+        "rssDeltaKiB": 11088,
+        "heapDeltaKiB": 1390.9921875,
+        "arrayBufferDeltaKiB": 121.40625,
+        "peakRssKiB": 53576
+      },
+      {
+        "checksum": 3278510079,
+        "states": 1073665,
+        "loadMs": 16.98424700000001,
+        "lookupMs": 13.11279300000001,
+        "rssDeltaKiB": 10400,
+        "heapDeltaKiB": 1388.78125,
+        "arrayBufferDeltaKiB": 121.40625,
+        "peakRssKiB": 54012
+      }
+    ],
+    "binary": [
+      {
+        "checksum": 3278510079,
+        "states": 1073665,
+        "loadMs": 11.600939999999994,
+        "lookupMs": 12.696590999999998,
+        "rssDeltaKiB": 9440,
+        "heapDeltaKiB": 79.921875,
+        "arrayBufferDeltaKiB": 784.322265625,
+        "peakRssKiB": 51740
+      },
+      {
+        "checksum": 3278510079,
+        "states": 1073665,
+        "loadMs": 12.703601000000006,
+        "lookupMs": 12.040987000000001,
+        "rssDeltaKiB": 9788,
+        "heapDeltaKiB": 77.8515625,
+        "arrayBufferDeltaKiB": 784.322265625,
+        "peakRssKiB": 51708
+      },
+      {
+        "checksum": 3278510079,
+        "states": 1073665,
+        "loadMs": 11.043729999999996,
+        "lookupMs": 10.480142,
+        "rssDeltaKiB": 9216,
+        "heapDeltaKiB": 77.34375,
+        "arrayBufferDeltaKiB": 784.322265625,
+        "peakRssKiB": 51264
+      },
+      {
+        "checksum": 3278510079,
+        "states": 1073665,
+        "loadMs": 19.27917099999999,
+        "lookupMs": 10.989330999999993,
+        "rssDeltaKiB": 8792,
+        "heapDeltaKiB": 81.1875,
+        "arrayBufferDeltaKiB": 784.322265625,
+        "peakRssKiB": 51220
+      },
+      {
+        "checksum": 3278510079,
+        "states": 1073665,
+        "loadMs": 145.91746199999997,
+        "lookupMs": 21.300333999999964,
+        "rssDeltaKiB": 8800,
+        "heapDeltaKiB": 85.515625,
+        "arrayBufferDeltaKiB": 784.322265625,
+        "peakRssKiB": 51236
+      },
+      {
+        "checksum": 3278510079,
+        "states": 1073665,
+        "loadMs": 27.24678800000001,
+        "lookupMs": 26.401085000000023,
+        "rssDeltaKiB": 9008,
+        "heapDeltaKiB": 81.203125,
+        "arrayBufferDeltaKiB": 784.322265625,
+        "peakRssKiB": 51972
+      },
+      {
+        "checksum": 3278510079,
+        "states": 1073665,
+        "loadMs": 31.130629,
+        "lookupMs": 22.67850100000001,
+        "rssDeltaKiB": 9548,
+        "heapDeltaKiB": 99.5,
+        "arrayBufferDeltaKiB": 784.287109375,
+        "peakRssKiB": 50972
+      },
+      {
+        "checksum": 3278510079,
+        "states": 1073665,
+        "loadMs": 15.576987000000003,
+        "lookupMs": 15.335972999999996,
+        "rssDeltaKiB": 9808,
+        "heapDeltaKiB": 83.421875,
+        "arrayBufferDeltaKiB": 1480.146484375,
+        "peakRssKiB": 51820
+      },
+      {
+        "checksum": 3278510079,
+        "states": 1073665,
+        "loadMs": 19.943589000000003,
+        "lookupMs": 19.240094,
+        "rssDeltaKiB": 9728,
+        "heapDeltaKiB": 81.78125,
+        "arrayBufferDeltaKiB": 1480.146484375,
+        "peakRssKiB": 51140
+      }
+    ]
+  },
+  "json": {
+    "checksum": 3278510079,
+    "states": 1073665,
+    "loadMs": 16.98424700000001,
+    "lookupMs": 9.241521000000006,
+    "rssDeltaKiB": 10892,
+    "heapDeltaKiB": 1390.328125,
+    "arrayBufferDeltaKiB": 121.40625,
+    "peakRssKiB": 53576
+  },
+  "binary": {
+    "checksum": 3278510079,
+    "states": 1073665,
+    "loadMs": 19.27917099999999,
+    "lookupMs": 15.335972999999996,
+    "rssDeltaKiB": 9440,
+    "heapDeltaKiB": 81.203125,
+    "arrayBufferDeltaKiB": 784.322265625,
+    "peakRssKiB": 51264
+  }
+}
