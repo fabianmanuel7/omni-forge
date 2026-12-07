@@ -81,6 +81,13 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   let failed = false
   let tierOrder
   let negotiated = new Map()
+  // Allocated only for an explicitly opted-in policy. At most one request
+  // per configured channel, no payload or decoded state kept here.
+  const earlySeen = policy.earlyLogin?.size ? new Map() : null
+  const seenEarlyId = id => {
+    for (const used of earlySeen?.values() ?? []) if (used === id) return true
+    return false
+  }
   const receivedRegistries = new Set()
   let expectedRegistries = new Set()
   let expectedDatapackRegistries = []
@@ -124,7 +131,35 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     const inner = outer.resource()
     const payload = outer.bytes()
     outer.finish()
+    if (earlySeen && seenEarlyId(messageId)) {
+      fail('forge_login', 'INVALID_EARLY_LOGIN_SEQUENCE', 'Repeated wrapped query index after early login.')
+    }
     if (inner !== HANDSHAKE) {
+      const early = policy.earlyLogin?.get(inner)
+      if (!listed && early) {
+        if (inventory.channels.get(inner)?.version !== early.version ||
+            !Number.isInteger(messageId) || messageId < 0 || messageId > 0x7fffffff ||
+            earlySeen.has(inner)) {
+          fail('forge_login', 'INVALID_EARLY_LOGIN_SEQUENCE', 'Invalid or repeated early login query: ' + inner)
+        }
+        if (!payload.length || payload.length > early.maxBytes) {
+          fail('forge_login', 'EARLY_LOGIN_LENGTH', 'Early login query is outside its bound: ' + inner)
+        }
+        const decode = early.decode
+        const response = decode(payload)
+        if (early.reply === 'none') {
+          if (response !== undefined) throw new Error('Early login observer unexpectedly returned a response')
+        } else {
+          if (!Buffer.isBuffer(response) || !response.length || response.length > early.maxReplyBytes) {
+            throw new Error('Early login codec produced an invalid reply')
+          }
+          reply(messageId, response, inner)
+        }
+        earlySeen.set(inner, messageId)
+        report('forge_early_login', { channel: inner, bytes: payload.length, replied: early.reply === 'wrapped' })
+        return
+      }
+      if (early) fail('forge_login', 'INVALID_EARLY_LOGIN_SEQUENCE', 'Early login query arrived after ModList: ' + inner)
       const addon = policy.channels.get(inner)
       if (!addon || typeof addon.login !== 'function' || negotiated.get(inner) !== addon.version) {
         fail('forge_login', 'UNKNOWN_LOGIN_CHANNEL', 'Unsupported mod login channel ' + inner)
@@ -149,6 +184,14 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
         const status = inventory.channels.get(name)
         if ((!status && !PLATFORM_CHANNELS.has(name)) || (status && status.version !== version)) {
           fail('forge_login', 'NEGOTIATION_INVENTORY_CHANGED', 'Status and negotiated channel differ: ' + name)
+        }
+      }
+      for (const [name, early] of policy.earlyLogin ?? []) {
+        if (remote.channels.get(name) !== early.version) {
+          fail('forge_login', 'NEGOTIATION_INVENTORY_CHANGED', 'Early login channel missing from ModList: ' + name)
+        }
+        if (!earlySeen.has(name)) {
+          fail('forge_login', 'INVALID_EARLY_LOGIN_SEQUENCE', 'ModList arrived before an expected early query: ' + name)
         }
       }
       expectedDatapackRegistries = remote.dataRegistries

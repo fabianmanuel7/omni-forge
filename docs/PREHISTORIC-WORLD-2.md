@@ -83,9 +83,37 @@ OMNI_PW2_EXPORT_REGISTRIES=1 OMNI_PW2_EXPORT_LOGIN_MANIFEST=1 \
 
 En la réplica aislada, los serializadores de Forge prepararon **73 mensajes**:
 28 registros y 36 configuraciones, entre otros. TaCZ y TaCZTweaks
-aparecieron antes de la lista Forge. El primero espera respuesta y el
-segundo no; el cliente actual todavía no implementa esa fase temprana.
+aparecieron antes de la lista Forge. El primero espera respuesta y el segundo no. El motor ya tiene una ruta
+optativa para mensajes envueltos antes de la lista Forge: exige un
+decodificador local explícito y que coincida la versión en estado y en
+ModList, rechaza duplicados y limita tamaño, número de consultas y respuestas.
+No envía una respuesta vacía cuando el contrato indica silencio. El
+[control de transporte local](../tests/fml3-early-wire.integration.test.js)
+lo comprueba con la librería de protocolo fijada y canales de prueba.
+Una segunda réplica reprodujo los mensajes tempranos. El
+[candidato TaCZ](../evidence/pw2-audit-tacz-entity-sync.md) instala los nueve
+IDs de entidad en una tabla de nueve bytes, luego produce la respuesta
+original de un byte. El [candidato TaCZ Tweaks](../evidence/pw2-audit-tacz-tweaks.md)
+valida la configuración stock sin responder y sin interpretar fórmulas.
+[Las muestras](../evidence/fixtures/pw2-stock-early-login.json) se generaron
+con los escritores Java originales; un control reducido las reproduce
+juntas sin declarar un ingreso a PW2. Ambos candidatos siguen desactivados
+en producción y no implementan los canales de juego.
+
 Framework y Backpacked también prepararon mensajes que requieren respuesta.
+Para la siguiente prueba: Framework 0.8.0 registra el ID 3 para configuraciones
+TOML con clave y longitud, y responde con ID 1 solo después de aplicarlas.
+Los cuatro tamaños observados corresponden a las configuraciones candidatas
+`backpacked:backpack`, `refurbished_furniture:server`, `backpacked:server`
+y `backpacked:augments`; falta confirmar esas claves con el escritor original.
+Backpacked 3.0.9 registra el ID 28 para sincronizar el catálogo de mochilas
+y el ID 27 como respuesta después de reemplazar el registro local. Esa
+sincronización no implementa el canal de juego ni concede desbloqueos.
+La ruta temprana por sí sola no declara un canal soportado ni deja pasar
+el inventario de PW2. Solo corresponde a perfiles que esperan esas consultas
+en esa fase; Forge no garantiza este orden para todos los packs o arranques.
+Las implementaciones completas, la autenticación
+y las comprobaciones del resto de Forge siguen siendo necesarias.
 
 El [manifiesto de laboratorio](../evidence/pw2-audit-login-manifest.md)
 identifica qué implementar primero. Captura solo metadatos y no abre

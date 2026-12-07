@@ -41,7 +41,11 @@ por ensayo y mide aparte el servicio en la micro.
 
 La lista de capacidades nunca se copia del servidor. Las conexiones con canales
 obligatorios que no implementa terminan sin iniciar sesión. Se rechazan
-registros de datapack, mensajes o configuraciones que no conoce. El protocolo
+registros de datapack, mensajes o configuraciones que no conoce. Una entrada
+`earlyLogin` en un perfil solo encamina una consulta envuelta antes de ModList:
+necesita un decodificador instalado de la misma versión, con límites de
+tamaño y respuesta explícita o silencio. No anuncia canales, ni reemplaza
+una implementación de juego o la autenticación normal. El protocolo
 Forge se implementa únicamente en el alcance que se prueba aquí. Las revisiones
 experimentales de Prismarine se fijan por SHA y por integridad de tarball en
 `package-lock.json`; no constituyen una versión publicada estable.

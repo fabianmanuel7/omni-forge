@@ -20,16 +20,20 @@ const CORE = Object.freeze({
   [TIER_CHANNEL]: TIER_VERSION
 })
 const MOD = /^[a-z][a-z0-9_]{0,63}$/
+const RESERVED_LOGIN_CHANNELS = new Set(['fml:play', 'fml:loginwrapper', ...Object.keys(CORE)])
+const MAX_EARLY_LOGIN_CHANNELS = 16
+const MAX_EARLY_LOGIN_BYTES = 64 * 1024
+const boundedBytes = n => Number.isSafeInteger(n) && n > 0 && n <= MAX_EARLY_LOGIN_BYTES
 
 function buildPolicy (profile = {}, handlers = {}) {
   if (!profile || typeof profile !== 'object' || Array.isArray(profile)) fail('config', 'PROFILE_INVALID', 'Expected an object.')
-  const { identity = 'forge-core', mods = [], channels = {}, registries = {}, datapackRegistries = {}, configurationFiles = {} } = profile
+  const { identity = 'forge-core', mods = [], channels = {}, earlyLogin = {}, registries = {}, datapackRegistries = {}, configurationFiles = {} } = profile
   if (!profile || typeof profile !== 'object' || typeof identity !== 'string' || !identity || identity.length > 80 ||
       !Array.isArray(mods) || mods.length > 1024 || mods.some(mod => typeof mod !== 'string' || !MOD.test(mod))) {
     fail('config', 'PROFILE_INVALID', 'Expected a named profile and valid explicit mod IDs.')
   }
   for (const [key, value] of Object.entries(profile)) {
-    if (!['identity', 'mods', 'channels', 'registries', 'datapackRegistries', 'configurationFiles'].includes(key) || value === null) {
+    if (!['identity', 'mods', 'channels', 'earlyLogin', 'registries', 'datapackRegistries', 'configurationFiles'].includes(key) || value === null) {
       fail('config', 'PROFILE_INVALID', 'Unrecognized profile field: ' + key)
     }
   }
@@ -57,10 +61,24 @@ function buildPolicy (profile = {}, handlers = {}) {
   for (const channel of Object.keys(channels)) {
     if (Object.hasOwn(CORE, channel)) fail('config', 'PROFILE_INVALID', 'Core channels cannot be redefined.')
   }
+  const installed = verifyMaps(channels, handlers.channels ?? {}, h => typeof h.play === 'function', 'channel')
+  const early = verifyMaps(earlyLogin, handlers.earlyLogin ?? {}, h => typeof h.decode === 'function' &&
+    boundedBytes(h.maxBytes) && (h.reply === 'none' ? h.maxReplyBytes === undefined :
+      h.reply === 'wrapped' && boundedBytes(h.maxReplyBytes)), 'early login channel')
+  if (early.size > MAX_EARLY_LOGIN_CHANNELS) fail('config', 'PROFILE_INVALID', 'Too many early login channels.')
+  for (const [name, h] of early) {
+    if (RESERVED_LOGIN_CHANNELS.has(name) || (installed.has(name) && installed.get(name).version !== h.version)) {
+      fail('config', 'PROFILE_INVALID', 'Invalid early login channel: ' + name)
+    }
+    // Keep the local authorization bound to the validated version and reply mode.
+    const { version, maxBytes, reply, maxReplyBytes, decode } = h
+    early.set(name, Object.freeze({ version, maxBytes, reply, maxReplyBytes, decode }))
+  }
   return {
     identity,
     mods: [...mods],
-    channels: verifyMaps(channels, handlers.channels ?? {}, h => typeof h.play === 'function', 'channel'),
+    channels: installed,
+    earlyLogin: early,
     registries: verifyMaps(registries, handlers.registries ?? {}, h => typeof h.install === 'function', 'registry'),
     datapackRegistries: verifyMaps(datapackRegistries, handlers.datapackRegistries ?? {}, h => typeof h.decode === 'function', 'datapack registry'),
     configurationFiles: verifyMaps(configurationFiles, handlers.configurationFiles ?? {}, h => typeof h.load === 'function',
@@ -108,6 +126,11 @@ function checkStatus (status, policy, options, decodePacked) {
     // Both representations use ChannelData.required in Forge 47.4.10.
     // Its producer actually sets it to tryClientVersionOnServer(ABSENT).
     if (!entry.required && version !== entry.version) unsupported.push(entry.name + '@' + entry.version)
+  }
+  for (const [name, handler] of policy.earlyLogin ?? []) {
+    if (channels.get(name)?.version !== handler.version) {
+      fail('preflight', 'EARLY_LOGIN_STATUS_MISMATCH', 'Early login channel has no matching status entry: ' + name)
+    }
   }
   // A local diagnostic may collect the real server response after a known
   // preflight mismatch. Its FML reply still lists only implemented channels.
