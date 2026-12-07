@@ -9,7 +9,7 @@ const PW2_BLOCK_CATALOG_REGISTRY = BLOCKS
 const PW2_BLOCK_CATALOG_COUNT = 14696
 const PW2_BLOCK_CATALOG_STATE_COUNT = 1073665
 const PW2_BLOCK_CATALOG_AUTHORITY_MAX = 1024 * 1024
-const PW2_BLOCK_CATALOG_STATE_MAP_MAX = 512
+const PW2_BLOCK_CATALOG_STATE_MAP_MAX = 1024 * 1024
 const PW2_BLOCK_CATALOG_SAMPLES_MAX = 4096
 const PW2_BLOCK_CATALOG_BODY_MAX = 16
 const RUN_HASH = '5414cf0fdda5132a06be8fa04910560514ead28a6c83229ce4574b12775f4df3'
@@ -42,27 +42,18 @@ function nameDigest (names) {
   return createHash('sha256').update([...names].sort().join('\n') + '\n', 'ascii').digest('hex')
 }
 
-function verifyStockAtlas (nativeStateMap) {
-  const [header, row, ...extra] = rows(nativeStateMap, PW2_BLOCK_CATALOG_STATE_MAP_MAX, 'native state map')
-  if (extra.length || header !== 'stateCount\trunCount\torderedNameRunSha256' ||
-      row !== [PW2_BLOCK_CATALOG_STATE_COUNT, PW2_BLOCK_CATALOG_COUNT, RUN_HASH].join('\t')) {
-    invalid('native state run fingerprint')
-  }
+function stockRunLengths () {
   if (stock) return stock
   const atlas = loadPw2BlockNameAtlas()
   if (atlas.size !== PW2_BLOCK_CATALOG_STATE_COUNT) invalid('pinned atlas state count')
   const digest = createHash('sha256')
-  const seen = new Set()
+  const lengths = new Map()
   let start = 0
-  let vaultFirst
   // This is the separately pinned name-only atlas. Scan its distinct names
-  // and derive the boundary of each contiguous span via its exact get().
-  // Never equate registry block IDs to state IDs, infer properties, or copy
-  // the 1,073,665 states out of the compact storage.
+  // and verify each run length without importing its absolute offsets into
+  // a different boot or copying the 1,073,665 states out of compact storage.
   for (const { name } of atlas.values()) {
-    if (seen.has(name) || atlas.get(start)?.name !== name) invalid('pinned atlas state run bijection')
-    seen.add(name)
-    if (name === VAULT) vaultFirst = start
+    if (lengths.has(name) || atlas.get(start)?.name !== name) invalid('pinned atlas state run bijection')
     digest.update(start + '\t' + name + '\n', 'ascii')
     let lo = start + 1; let hi = atlas.size
     while (lo < hi) {
@@ -70,13 +61,62 @@ function verifyStockAtlas (nativeStateMap) {
       if (atlas.get(mid).name === name) lo = mid + 1
       else hi = mid
     }
+    lengths.set(name, lo - start)
     start = lo
   }
-  if (seen.size !== PW2_BLOCK_CATALOG_COUNT || start !== PW2_BLOCK_CATALOG_STATE_COUNT ||
-      digest.digest('hex') !== RUN_HASH || nameDigest(seen) !== NAMES_HASH ||
-      vaultFirst === undefined || atlas.get(vaultFirst + 1)?.name !== VAULT) invalid('pinned atlas does not match native run proof')
-  stock = Object.freeze({ atlas, vaultFirst })
+  if (lengths.size !== PW2_BLOCK_CATALOG_COUNT || start !== PW2_BLOCK_CATALOG_STATE_COUNT ||
+      digest.digest('hex') !== RUN_HASH || nameDigest(lengths.keys()) !== NAMES_HASH ||
+      (lengths.get(VAULT) ?? 0) < 2) invalid('pinned atlas fingerprint or run census')
+  stock = lengths
   return stock
+}
+
+function verifyNativeStateMap (nativeStateMap, names) {
+  const lines = rows(nativeStateMap, PW2_BLOCK_CATALOG_STATE_MAP_MAX, 'native state map')
+  const header = lines.shift()
+  const summary = lines.shift()?.split('\t')
+  if (header !== 'stateCount\trunCount\torderedNameRunSha256' || summary?.length !== 3 ||
+      summary[0] !== String(PW2_BLOCK_CATALOG_STATE_COUNT) || summary[1] !== String(PW2_BLOCK_CATALOG_COUNT) ||
+      !/^[0-9a-f]{64}$/.test(summary[2]) || lines.length !== PW2_BLOCK_CATALOG_COUNT) {
+    invalid('native state run summary or census')
+  }
+  const lengths = stockRunLengths()
+  const starts = new Uint32Array(lines.length)
+  const digest = createHash('sha256')
+  let expectedStart = 0
+  let vaultFirst
+  for (const [i, line] of lines.entries()) {
+    const columns = line.split('\t')
+    const [rawStart, name] = columns
+    // The direct mapper rows must correspond in order to this boot's
+    // registry authority. This rejects an otherwise genuine stale run table.
+    if (columns.length !== 2 || name !== names[i] || (i === 0 && name !== 'minecraft:air')) {
+      invalid('native state run order or name')
+    }
+    const start = decimal(rawStart, PW2_BLOCK_CATALOG_STATE_COUNT - 1, 'native state run start')
+    const length = lengths.get(name)
+    if (start !== expectedStart || !length) invalid('native state run length or continuity')
+    starts[i] = start
+    expectedStart += length
+    if (name === VAULT) vaultFirst = start
+    digest.update(line + '\n', 'ascii')
+  }
+  if (expectedStart !== PW2_BLOCK_CATALOG_STATE_COUNT || vaultFirst === undefined ||
+      digest.digest('hex') !== summary[2]) invalid('native state run fingerprint or final boundary')
+  const atlas = {
+    size: PW2_BLOCK_CATALOG_STATE_COUNT,
+    get (id) {
+      if (!Number.isSafeInteger(id) || id < 0 || id >= PW2_BLOCK_CATALOG_STATE_COUNT) return undefined
+      let lo = 0; let hi = starts.length - 1
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >>> 1
+        if (starts[mid] <= id) lo = mid
+        else hi = mid - 1
+      }
+      return names[lo]
+    }
+  }
+  return { atlas, vaultFirst, digest: summary[2] }
 }
 
 function readAuthority (snapshot, authority) {
@@ -98,12 +138,15 @@ function readAuthority (snapshot, authority) {
   const block = (id, name) => name === undefined ? undefined : Object.freeze({ id, name })
   const getByName = name => block(ids.get(name), ids.has(name) ? name : undefined)
   return {
-    registry: BLOCKS,
-    count: names.length,
-    alias,
-    getByName,
-    getById: id => Number.isSafeInteger(id) && id >= 0 && id < names.length ? block(id, names[id]) : undefined,
-    resolveName: name => getByName(name === alias.oldName ? alias.canonicalName : name)
+    names,
+    view: {
+      registry: BLOCKS,
+      count: names.length,
+      alias,
+      getByName,
+      getById: id => Number.isSafeInteger(id) && id >= 0 && id < names.length ? block(id, names[id]) : undefined,
+      resolveName: name => getByName(name === alias.oldName ? alias.canonicalName : name)
+    }
   }
 }
 
@@ -130,7 +173,7 @@ function verifySpecimens (manifest, bodies, view, { atlas, vaultFirst }) {
     const byteLength = decimal(bytes, PW2_BLOCK_CATALOG_BODY_MAX, 'specimen body size')
     const body = bodies[file]
     const block = view.getByName(name)
-    if (!block || block.id !== blockId || stateId === blockId || atlas.get(stateId)?.name !== name ||
+    if (!block || block.id !== blockId || stateId === blockId || atlas.get(stateId) !== name ||
         !Buffer.isBuffer(body) || body.length < 9 || body.length !== byteLength) invalid('specimen state/block identity or size')
     if ((file === 'block-catalog-vault-first.bin' && stateId !== vaultFirst) ||
         (file === 'block-catalog-vault-second.bin' && stateId !== vaultFirst + 1)) invalid('native Create variant ordinal')
@@ -152,15 +195,15 @@ function verifySpecimens (manifest, bodies, view, { atlas, vaultFirst }) {
 // Detached original BlockUpdate bodies only. No client observers, world
 // delta application, chunk reads, block properties, or PLAY capability.
 function makePw2BlockCatalogWitness (snapshot, authority, nativeStateMap, manifest, bodies) {
-  const view = readAuthority(snapshot, authority)
-  const proof = verifyStockAtlas(nativeStateMap)
+  const { names, view } = readAuthority(snapshot, authority)
+  const proof = verifyNativeStateMap(nativeStateMap, names)
   const observations = verifySpecimens(manifest, bodies, view, proof)
   const result = Object.freeze({
     ...view,
     behaviorApplied: false,
     stateCount: proof.atlas.size,
-    stateNameRunSha256: RUN_HASH,
-    getBlockByStateId: id => view.getByName(proof.atlas.get(id)?.name),
+    stateNameRunSha256: proof.digest,
+    getBlockByStateId: id => view.getByName(proof.atlas.get(id)),
     observations
   })
   witnesses.add(result)

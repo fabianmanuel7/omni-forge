@@ -25,7 +25,7 @@ import static java.nio.charset.StandardCharsets.US_ASCII;
 /** Exact registered blocks and detached BlockUpdate packets. Never reads a level, creates a chunk, or changes a block. */
 final class Pw2BlockCatalogProbe {
     private static final int BLOCKS = 14696, STATES = 1073665;
-    private static final String RUN_SHA256 = "5414cf0fdda5132a06be8fa04910560514ead28a6c83229ce4574b12775f4df3";
+    private static final int MAX_STATE_MAP_BYTES = 1 << 20;
     private static final ResourceLocation AIR = new ResourceLocation("minecraft", "air");
     private static final ResourceLocation STAIRS = new ResourceLocation("minecraft", "oak_stairs");
     private static final ResourceLocation VAULT = new ResourceLocation("create", "item_vault");
@@ -56,28 +56,41 @@ final class Pw2BlockCatalogProbe {
         check(blockId == BLOCKS && forge.getID(AIR) == 0 && basket != null && basket == forge.getRaw(BASKET)
             && forge.getID(LEGACY) == 0 && forge.getID(BASKET) > 0 && BASKET.equals(forge.getKey(basket)), "legacy alias");
 
-        // Hash only state-name run starts, not properties or the millions of state objects.
+        // Capture only native run boundaries; never materialize the million-entry IdMapper.
         var states = Block.f_49791_;
         check(states.m_13562_() == STATES, "state mapper size");
+        var rows = new StringBuilder(512 * 1024);
         var runs = MessageDigest.getInstance("SHA-256");
         var visited = new HashSet<ResourceLocation>(BLOCKS);
         Block last = null;
-        int stateId = 0;
+        int stateId = 0, runStart = 0;
         for (var state : states) {
             check(states.m_7447_(state) == stateId && states.m_7942_(stateId) == state, "state bijection");
             var block = state.m_60734_();
             if (block != last) {
+                if (last != null) check(stateId - runStart == last.m_49965_().m_61056_().size(), "native run length");
+                runStart = stateId;
+                int runOrdinal = visited.size();
                 var name = forge.getKey(block);
                 check(name != null && keys.contains(name) && forge.getRaw(name) == block
                     && builtin.m_7745_(name) == block && (stateId != 0 || AIR.equals(name))
                     && visited.add(name), "unique state-name run");
-                runs.update((stateId + "\t" + name + "\n").getBytes(US_ASCII));
+                // Compare the observed run ordinal, NOT the state ID, to the independent registry snapshot.
+                check(snap.ids.getInt(name) == runOrdinal && forge.getValue(runOrdinal) == block, "same-boot run order");
+                String row = stateId + "\t" + name + "\n";
+                check(row.length() <= MAX_STATE_MAP_BYTES - rows.length(), "state map byte limit");
+                rows.append(row);
+                runs.update(row.getBytes(US_ASCII));
                 last = block;
             }
             stateId++;
         }
         String runHash = HexFormat.of().formatHex(runs.digest());
-        check(stateId == STATES && visited.equals(keys) && runHash.equals(RUN_SHA256), "original state-name atlas");
+        check(last != null && stateId - runStart == last.m_49965_().m_61056_().size(), "final native run length");
+        check(stateId == STATES && visited.equals(keys), "native run census");
+        String summary = "stateCount\trunCount\torderedNameRunSha256\n"
+            + stateId + "\t" + visited.size() + "\t" + runHash + "\n";
+        check(summary.length() <= MAX_STATE_MAP_BYTES - rows.length(), "state map with summary byte limit");
 
         var samples = new StringBuilder("file\tblockName\tblockId\tstateId\tx\ty\tz\tbodyBytes\n");
         sample(out, samples, forge, "stairs", STAIRS, forge.getRaw(STAIRS).m_49966_());
@@ -88,8 +101,7 @@ final class Pw2BlockCatalogProbe {
         sample(out, samples, forge, "vault-second", VAULT, vaultStates.get(1));
         sample(out, samples, forge, "basket", BASKET, basket.m_49966_());
         Files.writeString(out.resolve("block-catalog-authority.tsv"), authority, US_ASCII, StandardOpenOption.CREATE_NEW);
-        Files.writeString(out.resolve("block-catalog-state-map.tsv"), "stateCount\trunCount\torderedNameRunSha256\n"
-            + stateId + "\t" + visited.size() + "\t" + runHash + "\n", US_ASCII, StandardOpenOption.CREATE_NEW);
+        Files.writeString(out.resolve("block-catalog-state-map.tsv"), summary + rows, US_ASCII, StandardOpenOption.CREATE_NEW);
         Files.writeString(out.resolve("block-catalog-samples.tsv"), samples, US_ASCII, StandardOpenOption.CREATE_NEW);
     }
 
@@ -119,6 +131,12 @@ final class Pw2BlockCatalogProbe {
     }
 
     private static void check(boolean condition, String label) {
-        if (!condition) throw new IllegalStateException("Unexpected PW2 block catalog " + label);
+        if (!condition) {
+            var failure = new IllegalStateException("Unexpected PW2 block catalog " + label);
+            // The driver records only the first fixture frame, not exception messages or raw data.
+            var trace = failure.getStackTrace();
+            if (trace.length > 1) failure.setStackTrace(Arrays.copyOfRange(trace, 1, trace.length));
+            throw failure;
+        }
     }
 }

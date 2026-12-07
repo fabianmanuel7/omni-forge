@@ -1,0 +1,53 @@
+{
+  "scope": "Exact stock PW2 9.3.0 Forge boot with native case and socket-free ordered replay; no PLAY or connection. No raw game data included.",
+  "blockCount": 14696,
+  "stateCount": 1073665,
+  "nativeOrderSha256": "5e450c7205c29107ce96ba663e4b63345730cc37bf85066b53ba10126beb0e3e",
+  "matchesPreviouslyRejectedOriginalFrame": true,
+  "bootArtifacts": {
+    "forge-registry-22.bin": {
+      "bytes": 546496,
+      "sha256": "24897d3d98d377be3508d00b7118af47aa5e546db4353664492e0551404d2e43"
+    },
+    "block-catalog-authority.tsv": {
+      "bytes": 594224,
+      "sha256": "24b12d35e3632a2997dbe03044d04d7d8f323666b6fcb86d12932ba0c9a97556"
+    },
+    "block-catalog-state-map.tsv": {
+      "bytes": 619452,
+      "sha256": "51634fbbd9dd1ae5459074e48e51ff51b46a0aa4759e503a3c2feaad7006e0a9"
+    },
+    "block-catalog-samples.tsv": {
+      "bytes": 344,
+      "sha256": "7d05d1d9dc90ca77397bdf1ac55c7ad5d9fc740b87d2dec68bc9545acc3b7ff4"
+    },
+    "block-catalog-stairs.bin": {
+      "bytes": 10,
+      "sha256": "d27c9868e1d05aa888a10567c0b45792eb768884c897e0d285e9dab6ff4cfce0"
+    },
+    "block-catalog-vault-first.bin": {
+      "bytes": 11,
+      "sha256": "c8e6b626220c95093b6601a1b226f0fcabe6872aec795f9fc650d089da9141f5"
+    },
+    "block-catalog-vault-second.bin": {
+      "bytes": 11,
+      "sha256": "4cb43d45c6b42a0726fa762adbe9c32f65915ba529c27d9f7a893735ac535262"
+    },
+    "block-catalog-basket.bin": {
+      "bytes": 11,
+      "sha256": "079e91bf6d0ac2430ab953c337744c725650412cf6377d89c2741aeabf4fcc62"
+    }
+  },
+  "focus": {
+    "tests": 23,
+    "pass": 22,
+    "fail": 0,
+    "skipped": 1
+  },
+  "regression": {
+    "tests": 741,
+    "pass": 712,
+    "fail": 0,
+    "skipped": 29
+  }
+}

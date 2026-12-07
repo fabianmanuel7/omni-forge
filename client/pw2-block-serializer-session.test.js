@@ -150,3 +150,41 @@ for (const [index, stage] of stages.entries()) {
     }
   })
 }
+
+// Both fixtures must come from separate stock JVMs. Compare the measured
+// ordering only after each session has independently verified its own proof.
+const secondDir = process.env.OMNI_PW2_BLOCK_SERIALIZER_SECOND_DIR
+test('two stock boots independently bind #22 and reject cross-boot block evidence when IDs differ', { skip: !dir || !secondDir }, t => {
+  const { realpathSync } = require('node:fs')
+  assert.notEqual(realpathSync(dir), realpathSync(secondDir))
+  const { makePw2BlockCatalogWitness } = require('./pw2-block-catalog')
+  function sample (folder) {
+    const h = createPw2DetachedReplayLab(folder)
+    const queue = h.frames()
+    const options = h.readBlockSerializerEvidence(0)
+    const proof = options[stages[0].option]
+    const f = h.orderedLab({
+      ...h.readEvidence(queue), ...h.readCatalogEvidence(2), ...h.readPtbpEvidence(), ...options
+    })
+    h.progress(f, queue.slice(0, 22))
+    const view = f.session.getLocalBlockCatalogRegistry()
+    const snapshot = h.frameSnapshot(queue[21])
+    assert.equal(view.stateCount, 1073665)
+    return { proof, view, snapshot }
+  }
+  const a = sample(dir)
+  const b = sample(secondDir)
+  const tryWitness = (snapshot, proof) => makePw2BlockCatalogWitness(snapshot,
+    proof.authority, proof.stateMap, proof.manifest, proof.bodies)
+  if (a.proof.authority.equals(b.proof.authority)) {
+    assert.equal(a.view.stateNameRunSha256, b.view.stateNameRunSha256)
+    t.diagnostic('Both stock boots assigned the same registry and state order')
+  } else {
+    assert.notEqual(a.view.stateNameRunSha256, b.view.stateNameRunSha256)
+    assert.throws(() => tryWitness(b.snapshot, a.proof), /authority disagrees with Forge snapshot/)
+    assert.throws(() => tryWitness(a.snapshot, b.proof), /authority disagrees with Forge snapshot/)
+    assert.throws(() => tryWitness(b.snapshot, { ...b.proof, stateMap: a.proof.stateMap }), /run.*order|ordering/i)
+    assert.throws(() => tryWitness(a.snapshot, { ...a.proof, stateMap: b.proof.stateMap }), /run.*order|ordering/i)
+    t.diagnostic('Stock boots assigned different IDs; both exact matches pass and both cross-boot swaps fail')
+  }
+})

@@ -2,6 +2,7 @@
 
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
+const { createHash } = require('node:crypto')
 const { readFileSync, statSync } = require('node:fs')
 const { join } = require('node:path')
 const { Reader, integer } = require('./codecs')
@@ -29,23 +30,51 @@ const SYNTHETIC = [
 ]
 const RUN_SHA = '5414cf0fdda5132a06be8fa04910560514ead28a6c83229ce4574b12775f4df3'
 const POSITION = Buffer.from('fffffb8000015040', 'hex')
-const names = [...loadPw2BlockNameAtlas().values()].map(row => row.name)
-const sourceStateMap = Buffer.from('stateCount\trunCount\torderedNameRunSha256\n' +
-  STATE_COUNT + '\t' + COUNT + '\t' + RUN_SHA + '\n')
+const atlas = loadPw2BlockNameAtlas()
+const names = [...atlas.values()].map(row => row.name)
+const lengths = new Map()
+let first = 0
+for (const name of names) {
+  let lo = first + 1; let hi = atlas.size
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1
+    if (atlas.get(mid).name === name) lo = mid + 1
+    else hi = mid
+  }
+  lengths.set(name, lo - first)
+  first = lo
+}
+const stateMapFrom = (rows, hash = createHash('sha256').update(rows.join('\n') + '\n', 'ascii').digest('hex')) =>
+  Buffer.from('stateCount\trunCount\torderedNameRunSha256\n' +
+    STATE_COUNT + '\t' + COUNT + '\t' + hash + '\n' + rows.join('\n') + '\n')
+function layout (orderedNames) {
+  const starts = new Map()
+  let start = 0
+  const rows = orderedNames.map(name => {
+    const line = start + '\t' + name
+    starts.set(name, start)
+    start += lengths.get(name)
+    return line
+  })
+  return { orderedNames, starts, rows }
+}
+const baseline = layout(names)
+const sourceStateMap = stateMapFrom(baseline.rows)
 const makeAuthority = entries => Buffer.from([...entries].map(([k, id]) => id + '\t' + k + '\n').join(''))
 
-function evidence (change = (i, b) => b) {
-  const entries = new Map(names.map((name, id) => [name, id]))
+function evidence (change = (i, b) => b, order = baseline) {
+  const entries = new Map(order.orderedNames.map((name, id) => [name, id]))
   const snapshot = { entries, aliases: new Map([[ALIAS, BASKET]]), overrides: new Map(), blocked: [] }
   const bodies = {}
   const lines = ['file\tblockName\tblockId\tstateId\tx\ty\tz\tbodyBytes']
-  for (const [i, [name, stateId]] of SYNTHETIC.entries()) {
+  for (const [i, [name, oldStateId]] of SYNTHETIC.entries()) {
+    const stateId = order.starts.get(name) + oldStateId - baseline.starts.get(name)
     const file = FILES[i]
     const [body, used = stateId] = change(i, [Buffer.concat([POSITION, integer(stateId)]), stateId])
     bodies[file] = body
     lines.push([file, name, entries.get(name), used, -18, 64, 21, body.length].join('\t'))
   }
-  return { snapshot, authority: makeAuthority(entries), stateMap: Buffer.from(sourceStateMap),
+  return { snapshot, authority: makeAuthority(entries), stateMap: stateMapFrom(order.rows),
     manifest: Buffer.from(lines.join('\n') + '\n'), bodies }
 }
 const prove = e => witness(e.snapshot, e.authority, e.stateMap, e.manifest, e.bodies)
@@ -101,9 +130,53 @@ test('authority, pinned atlas metadata, and the stock alias all fail closed inde
   ]) assert.throws(() => prove({ ...e, snapshot: { ...e.snapshot, ...patch } }), /PW2/)
   for (const stateMap of [
     Buffer.alloc(STATE_MAX + 1),
+    sourceStateMap.subarray(0, sourceStateMap.indexOf('\n', sourceStateMap.indexOf('\n') + 1) + 1),
+    sourceStateMap.subarray(0, -1),
     Buffer.from(sourceStateMap.toString().replace(RUN_SHA, 'a'.repeat(64))),
     Buffer.from(sourceStateMap.toString().replace(String(STATE_COUNT), String(STATE_COUNT - 1)))
   ]) assert.throws(() => prove({ ...e, stateMap }), /native state/)
+})
+
+test('direct mapper starts follow the same boot after Forge registration order changes', () => {
+  const reordered = [...names]
+  const first = reordered.indexOf('minecraft:diamond_block')
+  const second = reordered.indexOf('minecraft:oak_stairs')
+  reordered[first] = names[second]
+  reordered[second] = names[first]
+  const order = layout(reordered)
+  const original = evidence()
+  const next = evidence(undefined, order)
+  const view = prove(next)
+  const newStairs = view.observations[0].stateId
+  assert.notEqual(view.stateNameRunSha256, RUN_SHA)
+  assert.equal(newStairs, order.starts.get('minecraft:oak_stairs'))
+  assert.notEqual(newStairs, SYNTHETIC[0][1])
+  assert.equal(view.getBlockByStateId(newStairs).name, 'minecraft:oak_stairs')
+  assert.notEqual(view.getBlockByStateId(SYNTHETIC[0][1]).name, 'minecraft:oak_stairs')
+  assert.equal(view.getBlockByStateId(newStairs + lengths.get('minecraft:oak_stairs') - 1).name, 'minecraft:oak_stairs')
+  assert.notEqual(view.getBlockByStateId(newStairs + lengths.get('minecraft:oak_stairs')).name, 'minecraft:oak_stairs')
+  for (const [e, borrowed] of [[original, next], [next, original]]) {
+    assert.throws(() => prove({ ...e, stateMap: borrowed.stateMap }), /native state run order/)
+    assert.throws(() => prove({ ...e, manifest: borrowed.manifest, bodies: borrowed.bodies }), /state\/block identity/)
+  }
+})
+
+test('recomputed hashes do not excuse wrong run boundaries, lengths, or duplicate names', () => {
+  const e = evidence()
+  const bad = mutate => {
+    const rows = [...baseline.rows]
+    mutate(rows)
+    return stateMapFrom(rows)
+  }
+  for (const stateMap of [
+    bad(rows => { rows[0] = '1\tminecraft:air' }),
+    bad(rows => { rows[1] = '2\t' + names[1] }),
+    bad(rows => { rows[1] = '01\t' + names[1] }),
+    bad(rows => { rows[1] = '0\t' + names[1] }),
+    bad(rows => { rows[1] = '1\tminecraft:air' }),
+    bad(rows => { rows[rows.length - 1] = STATE_COUNT + '\t' + names[names.length - 1] }),
+    bad(rows => { rows.pop() })
+  ]) assert.throws(() => prove({ ...e, stateMap }), /native state run/)
 })
 
 test('block update specimens reject state/block conflation, variant substitution, bad position and malformed writes', () => {
@@ -140,12 +213,14 @@ test('same-boot Forge block identity table, original state mapper and four nativ
   assert.equal(r.bool(), true)
   const snapshot = readSnapshot(r)
   r.finish()
+  const stateMap = read('block-catalog-state-map.tsv', STATE_MAX)
   const got = witness(snapshot, read('block-catalog-authority.tsv', AUTH_MAX),
-    read('block-catalog-state-map.tsv', STATE_MAX), read('block-catalog-samples.tsv', MANIFEST_MAX),
+    stateMap, read('block-catalog-samples.tsv', MANIFEST_MAX),
     Object.fromEntries(FILES.map(file => [file, read(file, BODY_MAX)])))
   assert.equal(got.count, COUNT)
   assert.equal(got.stateCount, STATE_COUNT)
   assert.deepEqual(got.observations.map(row => row.type.name), SYNTHETIC.map(([name]) => name))
-  assert.deepEqual(got.observations.slice(1, 3).map(row => row.stateId), [848308, 848309])
+  const [start] = stateMap.toString('ascii').split('\n').find(row => row.endsWith('\tcreate:item_vault')).split('\t')
+  assert.deepEqual(got.observations.slice(1, 3).map(row => row.stateId), [Number(start), Number(start) + 1])
   assert.equal(got.resolveName(ALIAS).name, BASKET)
 })
