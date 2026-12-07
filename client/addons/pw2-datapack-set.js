@@ -27,11 +27,7 @@ const individual = new Map([
 ])
 const invalid = detail => { throw new Error('PW2 datapack set: ' + detail) }
 
-// Standalone laboratory composer for an already-parsed full dimension codec.
-// This does not install a policy, use a socket, or treat vanilla registry
-// contents as validated. Each mod gets its typed, existing reader exactly
-// once; only the detached projections leave this function.
-function decodePw2DatapackSet (codec, advertisedNames) {
+function assertPw2DatapackNames (advertisedNames) {
   if (modKeys.size !== 56 || !Array.isArray(advertisedNames) || advertisedNames.length !== modKeys.size) {
     invalid('expected the 56 advertised mod registries')
   }
@@ -40,6 +36,14 @@ function decodePw2DatapackSet (codec, advertisedNames) {
     if (!modKeys.has(key) || seen.has(key)) invalid('unexpected or repeated advertised registry')
     seen.add(key)
   }
+}
+
+// Standalone laboratory composer for an already-parsed full dimension codec.
+// This does not install a policy, use a socket, or treat vanilla registry
+// contents as validated. Each mod gets its typed, existing reader exactly
+// once; only the detached projections leave this function.
+function decodePw2DatapackSet (codec, advertisedNames) {
+  assertPw2DatapackNames(advertisedNames)
   const root = codec?.value
   if (codec?.type !== 'compound' || !root || typeof root !== 'object' || Array.isArray(root)) {
     invalid('expected the full dimension compound')
@@ -67,4 +71,4 @@ function decodePw2DatapackSet (codec, advertisedNames) {
   return result
 }
 
-module.exports = { decodePw2DatapackSet }
+module.exports = { decodePw2DatapackSet, assertPw2DatapackNames }

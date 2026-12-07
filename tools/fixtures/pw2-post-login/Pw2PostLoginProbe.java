@@ -96,6 +96,9 @@ public final class Pw2PostLoginProbe {
                     if ("1".equals(System.getenv("OMNI_PW2_FLUID_RELATIONS"))) {
                         sample("forge-fluid-relations", "omniforge.fixture.Pw2FluidRelationsProbe", staged);
                     }
+                    if ("1".equals(System.getenv("OMNI_PW2_COMMAND_CATALOG"))) {
+                        sample("command-argument-catalog", "omniforge.fixture.Pw2CommandCatalogProbe", staged);
+                    }
                     if ("1".equals(System.getenv("OMNI_PW2_PHASE_PROOF"))) {
                         writePhaseFrames(queue, staged);
                         sample("command-arguments-vanillabackport", "omniforge.fixture.Pw2CommandArgumentsProbe", staged);

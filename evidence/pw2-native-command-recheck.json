@@ -1,0 +1,489 @@
+{
+  "scope": "Stock native command serialization and same-boot Forge IDs. No command execution, authentication, or runtime profile.",
+  "registered": 85,
+  "catalogSha256": "612fd8bf5fdf0186ca148d7e03b3b5f7448d662a3717b44c4de9ede5881e98b7",
+  "forgeSnapshotSha256": "c3ebf4dfb455e483e950cc5745da3d8aa796c183f8b8246373cf13a6b70de5e3",
+  "matchedSameBootNameAndId": true,
+  "nativeSingletonTrees": 63,
+  "singletonFactoriesUnavailable": [],
+  "missingArgumentClassBinding": [],
+  "otherEvidenceKinds": {
+    "bookshelf:font": "metadata-only",
+    "bookshelf:item_output": "metadata-only",
+    "brigadier:double": "metadata-only",
+    "brigadier:float": "metadata-only",
+    "brigadier:integer": "metadata-only",
+    "brigadier:long": "metadata-only",
+    "brigadier:string": "metadata-only",
+    "forge:enum": "metadata-only",
+    "ftbteams:team": "metadata-only",
+    "ftbteams:team_property": "metadata-only",
+    "minecraft:entity": "metadata-only",
+    "minecraft:resource": "metadata-only",
+    "minecraft:resource_key": "metadata-only",
+    "minecraft:resource_or_tag": "metadata-only",
+    "minecraft:resource_or_tag_key": "metadata-only",
+    "minecraft:score_holder": "metadata-only",
+    "minecraft:time": "metadata-only",
+    "puffish_skills:category": "metadata-only",
+    "puffish_skills:skill": "metadata-only",
+    "quarryplus:config_argument": "metadata-only",
+    "securitycraft:lowercased_enum": "metadata-only",
+    "signpost:waystone": "metadata-only"
+  },
+  "trees": [
+    {
+      "name": "backpacked:backpack",
+      "id": 68,
+      "file": "command-singleton-68.bin",
+      "bytes": 57,
+      "sha256": "887b516df844ba68846e7951e24462b98e6e3b7871bc57eabeabd6f8369ee040"
+    },
+    {
+      "name": "brigadier:bool",
+      "id": 0,
+      "file": "command-singleton-0.bin",
+      "bytes": 57,
+      "sha256": "7f3ed545073afaaf70455bbb30edc9a3874cc8b8b2bc16978103265b5291fd41"
+    },
+    {
+      "name": "creativecore:string_array",
+      "id": 69,
+      "file": "command-singleton-69.bin",
+      "bytes": 57,
+      "sha256": "92a29cd4553c3cec9fc5ff107678dd812042acaa44fa56e917d82324c5b834e2"
+    },
+    {
+      "name": "curios:slot_type",
+      "id": 74,
+      "file": "command-singleton-74.bin",
+      "bytes": 57,
+      "sha256": "a64ec040d5cd04c1759fcfe080cbdd54c9d512d422e5e7e7388860e6a4862003"
+    },
+    {
+      "name": "exposure:color_palette_location",
+      "id": 55,
+      "file": "command-singleton-55.bin",
+      "bytes": 57,
+      "sha256": "cea15f0b6a0d1b8ba954653a0ca62aa7cc2a94276e92c272786c356786697276"
+    },
+    {
+      "name": "exposure:exposure_look",
+      "id": 52,
+      "file": "command-singleton-52.bin",
+      "bytes": 57,
+      "sha256": "3be965200d92ea3897e1ae5cbbdb69c510f8263d7b6808cda62ba0dbb8ced56a"
+    },
+    {
+      "name": "exposure:exposure_size",
+      "id": 51,
+      "file": "command-singleton-51.bin",
+      "bytes": 57,
+      "sha256": "a85e4d6e85d6ac4600a9bbc3c22c983a9c4d21cf09cf269e00aef20b6e7128f6"
+    },
+    {
+      "name": "exposure:shader_location",
+      "id": 53,
+      "file": "command-singleton-53.bin",
+      "bytes": 57,
+      "sha256": "1665069cd9f6b437ce02f255684355d370d0a29899fc7c8b254519359505e02d"
+    },
+    {
+      "name": "exposure:texture_location",
+      "id": 54,
+      "file": "command-singleton-54.bin",
+      "bytes": 57,
+      "sha256": "ba9a4ef6bf6fc8f8cdc1d72fa709fbc65ede6130a70affbf8b0bfd79ad796660"
+    },
+    {
+      "name": "forge:modid",
+      "id": 77,
+      "file": "command-singleton-77.bin",
+      "bytes": 57,
+      "sha256": "b8eb0e6e2212c6e93e14dee34a054324fe892083807eda92c4a0f1dcacefe6ac"
+    },
+    {
+      "name": "ftbteams:change_progress",
+      "id": 80,
+      "file": "command-singleton-80.bin",
+      "bytes": 57,
+      "sha256": "6e23b3904ee4dcc5e8656ac81f63c7843809189a09120b38dfd970af5f9cb4e8"
+    },
+    {
+      "name": "ftbteams:quest_object",
+      "id": 81,
+      "file": "command-singleton-81.bin",
+      "bytes": 57,
+      "sha256": "32b6569f92acdb0054445059b83171568bc78b051c3c9223c49346be02cfabf3"
+    },
+    {
+      "name": "guideme:guide_id",
+      "id": 83,
+      "file": "command-singleton-83.bin",
+      "bytes": 57,
+      "sha256": "1355b0200da0b9d9b7d60c18cc686b96b4b8f06cde0fd038ed3a105d3c39d608"
+    },
+    {
+      "name": "guideme:page_anchor",
+      "id": 84,
+      "file": "command-singleton-84.bin",
+      "bytes": 57,
+      "sha256": "7dc08c334ac533664ea07e91f75f9de3375aa169e90866f47f69b4ea6ca089c4"
+    },
+    {
+      "name": "inventorysorter:container_reslocation",
+      "id": 82,
+      "file": "command-singleton-82.bin",
+      "bytes": 57,
+      "sha256": "2e174f2ede7b8ab081ff07971441b73d7ed77f50335e2cf7c9fbcefd1213fdb6"
+    },
+    {
+      "name": "minecraft:angle",
+      "id": 26,
+      "file": "command-singleton-26.bin",
+      "bytes": 57,
+      "sha256": "d0f073a0df881a5c9c267da25bf6bce2acb12d7dbdd54936ac8bf40f8866332b"
+    },
+    {
+      "name": "minecraft:block_pos",
+      "id": 8,
+      "file": "command-singleton-8.bin",
+      "bytes": 57,
+      "sha256": "35ec9abd6b875d30bd17990c30e83b11db82331e377e99b3209cb62359c43874"
+    },
+    {
+      "name": "minecraft:block_predicate",
+      "id": 13,
+      "file": "command-singleton-13.bin",
+      "bytes": 57,
+      "sha256": "cdd5e32ced0bacc4387fc44faf91ae346791a70ab1ccc5f120237a9f82bca83f"
+    },
+    {
+      "name": "minecraft:block_state",
+      "id": 12,
+      "file": "command-singleton-12.bin",
+      "bytes": 57,
+      "sha256": "ae84796324833209c3360592f7c25f2438d2f543d6f171ba687258242299ff6a"
+    },
+    {
+      "name": "minecraft:color",
+      "id": 16,
+      "file": "command-singleton-16.bin",
+      "bytes": 57,
+      "sha256": "d923f3356856cf0209fb71029b9e0672da262dfb63484d63e3c9fcc9acdd4838"
+    },
+    {
+      "name": "minecraft:column_pos",
+      "id": 9,
+      "file": "command-singleton-9.bin",
+      "bytes": 57,
+      "sha256": "9d30f282d74d586bd7d23d2412938f2d50744d77f94e8d2c25ccb0a1d43ffa40"
+    },
+    {
+      "name": "minecraft:component",
+      "id": 17,
+      "file": "command-singleton-17.bin",
+      "bytes": 57,
+      "sha256": "7c3d1fc9070e83eb0b8701bf20de48c19295e3e6d0cd35895290f4e53ccaec26"
+    },
+    {
+      "name": "minecraft:dimension",
+      "id": 38,
+      "file": "command-singleton-38.bin",
+      "bytes": 57,
+      "sha256": "686035f67ccfa6255510aee081acebfcdcc853c8a530faa244d459bcf37c0364"
+    },
+    {
+      "name": "minecraft:entity_anchor",
+      "id": 35,
+      "file": "command-singleton-35.bin",
+      "bytes": 57,
+      "sha256": "3768dd7c9cc004948db9adc73632552bb202c689708271edaedaa5d5cfa68b54"
+    },
+    {
+      "name": "minecraft:float_range",
+      "id": 37,
+      "file": "command-singleton-37.bin",
+      "bytes": 57,
+      "sha256": "433883a097240ee405f031e0a41c21b8e04cbae1c5a6e9d3c8c5746d7646c1b4"
+    },
+    {
+      "name": "minecraft:function",
+      "id": 34,
+      "file": "command-singleton-34.bin",
+      "bytes": 57,
+      "sha256": "1f4b6b3048fdeaf19d2adc880496e2049dba461af3ec560429cfe2a266693086"
+    },
+    {
+      "name": "minecraft:game_profile",
+      "id": 7,
+      "file": "command-singleton-7.bin",
+      "bytes": 57,
+      "sha256": "4b19973dc7484e818e55f57aaf1fd8e1435313fe9d41d7d4058a7180ce339edd"
+    },
+    {
+      "name": "minecraft:gamemode",
+      "id": 39,
+      "file": "command-singleton-39.bin",
+      "bytes": 57,
+      "sha256": "1f1d588ee31e9f4bf99810142884212a0e23e5f411c9165f4f21c87439eb0d53"
+    },
+    {
+      "name": "minecraft:heightmap",
+      "id": 47,
+      "file": "command-singleton-47.bin",
+      "bytes": 57,
+      "sha256": "bb7d42b2aeb5b60dd392beac15499fac000229f0b839cf3481a50bbe74507339"
+    },
+    {
+      "name": "minecraft:hex_color",
+      "id": 73,
+      "file": "command-singleton-73.bin",
+      "bytes": 57,
+      "sha256": "58db190bd3bb56408504951117bea4fad1a19b83d4cea15f8016733e1bf867ed"
+    },
+    {
+      "name": "minecraft:int_range",
+      "id": 36,
+      "file": "command-singleton-36.bin",
+      "bytes": 57,
+      "sha256": "403972c0c62e67a037da91d5e656fc6fae68901851b36f9497a986e997f5f009"
+    },
+    {
+      "name": "minecraft:item_predicate",
+      "id": 15,
+      "file": "command-singleton-15.bin",
+      "bytes": 57,
+      "sha256": "a2455604608f490f42f8aad5f65ef2cb5c5ace76253b32a3c49fd498e880f477"
+    },
+    {
+      "name": "minecraft:item_slot",
+      "id": 32,
+      "file": "command-singleton-32.bin",
+      "bytes": 57,
+      "sha256": "2c7a6499b25fb2f621442476ef61ba57abc4b401dd22c540e8f356ce7bff4522"
+    },
+    {
+      "name": "minecraft:item_stack",
+      "id": 14,
+      "file": "command-singleton-14.bin",
+      "bytes": 57,
+      "sha256": "31ad5a13444201dc289a7f1e6eb2403b92330983ebe58ee7a557205f84b9fe99"
+    },
+    {
+      "name": "minecraft:message",
+      "id": 18,
+      "file": "command-singleton-18.bin",
+      "bytes": 57,
+      "sha256": "542952dddbf8956864911d70d4dea9c06951f020c94ca5c858166fab8308c7eb"
+    },
+    {
+      "name": "minecraft:nbt_compound_tag",
+      "id": 19,
+      "file": "command-singleton-19.bin",
+      "bytes": 57,
+      "sha256": "4884e5cb409ea45952c9356d9bcb307b0484c0b3ef510d47fc13bdea99057152"
+    },
+    {
+      "name": "minecraft:nbt_path",
+      "id": 21,
+      "file": "command-singleton-21.bin",
+      "bytes": 57,
+      "sha256": "32663c0909400dffd987d9ea4a1e46f1f0eec5430d74e6663d45d57ba1ddf1e8"
+    },
+    {
+      "name": "minecraft:nbt_tag",
+      "id": 20,
+      "file": "command-singleton-20.bin",
+      "bytes": 57,
+      "sha256": "53b2f8a58466eb991d8a6fbf10ae57c667170352d5364f0e1767ca4df5286b48"
+    },
+    {
+      "name": "minecraft:objective",
+      "id": 22,
+      "file": "command-singleton-22.bin",
+      "bytes": 57,
+      "sha256": "29ad53223d249a73dbefeba388144d097e2c9e1cbf803def72450a5f83f1d364"
+    },
+    {
+      "name": "minecraft:objective_criteria",
+      "id": 23,
+      "file": "command-singleton-23.bin",
+      "bytes": 57,
+      "sha256": "3c3dfa62730b5c4bf41d432c58efa27a9ebd422dad61bc9dd81bae45c0244939"
+    },
+    {
+      "name": "minecraft:operation",
+      "id": 24,
+      "file": "command-singleton-24.bin",
+      "bytes": 57,
+      "sha256": "1f65833fd1c1e3eaa1263e34a3752b33452598a586ddd8038279a070ab9b3f82"
+    },
+    {
+      "name": "minecraft:particle",
+      "id": 25,
+      "file": "command-singleton-25.bin",
+      "bytes": 57,
+      "sha256": "24d9aec9c56dfef8e436bac273e05dead28af145c11028b6391e17e76c63747a"
+    },
+    {
+      "name": "minecraft:resource_location",
+      "id": 33,
+      "file": "command-singleton-33.bin",
+      "bytes": 57,
+      "sha256": "ab046c34095109d50491ed5716f936111d8a54751ffb5b7d55ae9628b396ed9d"
+    },
+    {
+      "name": "minecraft:rotation",
+      "id": 27,
+      "file": "command-singleton-27.bin",
+      "bytes": 57,
+      "sha256": "ccfef0bd22c80e1848c8acfa77e2ffc9e6ad218596728449e8263059095294bd"
+    },
+    {
+      "name": "minecraft:scoreboard_slot",
+      "id": 28,
+      "file": "command-singleton-28.bin",
+      "bytes": 57,
+      "sha256": "82c2a24b69cba47157d543af5bcbb89dec196f91cab2c5cfec7d0854e0a49afd"
+    },
+    {
+      "name": "minecraft:swizzle",
+      "id": 30,
+      "file": "command-singleton-30.bin",
+      "bytes": 57,
+      "sha256": "f6408fd82b2c382eea189c775a54a214e597066c98a15a4a4dfcd825a254b836"
+    },
+    {
+      "name": "minecraft:team",
+      "id": 31,
+      "file": "command-singleton-31.bin",
+      "bytes": 57,
+      "sha256": "67fdb13ab808653dd300c3c1270f072169f660a01e99de3164c6e03582bca969"
+    },
+    {
+      "name": "minecraft:team_color",
+      "id": 72,
+      "file": "command-singleton-72.bin",
+      "bytes": 57,
+      "sha256": "5312635f0088ab77e5eb4ca59f1a360cd97eeb94d770c46a0c49f8bb5db9fcb8"
+    },
+    {
+      "name": "minecraft:template_mirror",
+      "id": 45,
+      "file": "command-singleton-45.bin",
+      "bytes": 57,
+      "sha256": "16c0cc78b4e3fe9e08f9f2c711b4772eec11d7ec43f7e120416e2c50734e0c98"
+    },
+    {
+      "name": "minecraft:template_rotation",
+      "id": 46,
+      "file": "command-singleton-46.bin",
+      "bytes": 57,
+      "sha256": "668a328dbf6fec8810eeffe8167f009c66c75488251510f67d3c310fe47054bf"
+    },
+    {
+      "name": "minecraft:test_argument",
+      "id": 49,
+      "file": "command-singleton-49.bin",
+      "bytes": 57,
+      "sha256": "a20f058de83fe076540bd2901beca1e645f52d71b86b225d81be2043b46e9143"
+    },
+    {
+      "name": "minecraft:test_class",
+      "id": 50,
+      "file": "command-singleton-50.bin",
+      "bytes": 57,
+      "sha256": "2ae258e53fa1c7e44a908908f9a9fe51319a0cdab36b3628e23654035f9d354e"
+    },
+    {
+      "name": "minecraft:uuid",
+      "id": 48,
+      "file": "command-singleton-48.bin",
+      "bytes": 57,
+      "sha256": "82c1125112aa90366a0dcc6d9a4c0d1aef8e998928defdf7fbdc857d8e1311e8"
+    },
+    {
+      "name": "minecraft:vec2",
+      "id": 11,
+      "file": "command-singleton-11.bin",
+      "bytes": 57,
+      "sha256": "7dd3f878c00f930ffb59af93f376e7d807f80a78583238cd7f44ef7a3aee0cea"
+    },
+    {
+      "name": "minecraft:vec3",
+      "id": 10,
+      "file": "command-singleton-10.bin",
+      "bytes": 57,
+      "sha256": "8636b6f26a67617156b9c26ce9c1e907903217458f46963646b1c0b6b0ee040e"
+    },
+    {
+      "name": "ponder:config_path",
+      "id": 71,
+      "file": "command-singleton-71.bin",
+      "bytes": 57,
+      "sha256": "f6ddb76247269ad61c5234fabe894ca31e3bba99eee55dc51d17500dc228dcfb"
+    },
+    {
+      "name": "securitycraft:single_game_profile",
+      "id": 58,
+      "file": "command-singleton-58.bin",
+      "bytes": 57,
+      "sha256": "35f536c17ab2ff881bae37fdd698446d60d6f62502fed8b440350cef988778fb"
+    },
+    {
+      "name": "sereneseasons:season",
+      "id": 75,
+      "file": "command-singleton-75.bin",
+      "bytes": 57,
+      "sha256": "9e6f232ec5aa8e552dcfe207d77463c148651f47e57a01784ce4ab8161ba94a3"
+    },
+    {
+      "name": "sophisticatedbackpacks:backpack_item",
+      "id": 65,
+      "file": "command-singleton-65.bin",
+      "bytes": 57,
+      "sha256": "11714118036a8ccca90a1158b815c7ffc9f7871cdb34e3bc7ed0d0a0cb165a49"
+    },
+    {
+      "name": "sophisticatedbackpacks:backpack_upgrade_item",
+      "id": 66,
+      "file": "command-singleton-66.bin",
+      "bytes": 57,
+      "sha256": "61125c6c80d2fef6dddfd76de679168ba9f030930c8f3e439eb62e9b043d46c0"
+    },
+    {
+      "name": "sophisticatedbackpacks:backpack_uuid",
+      "id": 62,
+      "file": "command-singleton-62.bin",
+      "bytes": 57,
+      "sha256": "5dcff0eb0f86572f6b300198a6dc87a18296740363715aec56f5e01cf49409d8"
+    },
+    {
+      "name": "sophisticatedbackpacks:player_name",
+      "id": 63,
+      "file": "command-singleton-63.bin",
+      "bytes": 57,
+      "sha256": "167f28d11e3cec882eebd96db5e8384dfb8771ce05646bbba4a70b7aad6aaad9"
+    },
+    {
+      "name": "sophisticatedbackpacks:template_name",
+      "id": 64,
+      "file": "command-singleton-64.bin",
+      "bytes": 57,
+      "sha256": "c3541f10a448b6b68e722913c280d64d69c09f496f28e996c15b543d29ab9423"
+    }
+  ],
+  "mixed": [
+    {
+      "file": "command-arguments-puffish.bin",
+      "bytes": 77,
+      "sha256": "2c11eafae9dd860c8e2640f504d6d759d9e32d92a1837c2d327c70db0e690f51"
+    },
+    {
+      "file": "command-arguments-puffish.tsv",
+      "bytes": 227,
+      "sha256": "3a4ebba64a477548b4123fc6cce273daf55956dff37ab292908da844e73a047f"
+    }
+  ]
+}

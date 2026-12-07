@@ -77,7 +77,15 @@ function readSnapshot (r) {
 }
 
 function attachFml3 (client, { inventory, policy, onFailure, report, localPlayObservers, localLoginExtensions,
-  localTierOrderDecoder }) {
+  localTierOrderDecoder, localDatapackBatch }) {
+  // An in-memory replay candidate, not a profile capability. Ordinary
+  // sessions neither load PW2 readers nor forward raw NBT to this path.
+  if (localDatapackBatch !== undefined &&
+    (localDatapackBatch !== require('./addons/pw2-datapack-batch').PW2_DATAPACK_BATCH ||
+     policy.datapackRegistries?.size)) {
+    throw new Error('Expected an exclusive original PW2 batch decoder')
+  }
+  let batchInstalled = false
   let listed = false
   let failed = false
   let tierOrder
@@ -240,9 +248,15 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       }
       expectedDatapackRegistries = remote.dataRegistries
       if (expectedDatapackRegistries.length) report('forge_datapack_requirements', { registryNames: [...expectedDatapackRegistries] })
-      const unsupportedRegistries = expectedDatapackRegistries.filter(name => !policy.datapackRegistries?.has(name))
-      if (unsupportedRegistries.length) fail('forge_login', 'UNSUPPORTED_DATAPACK_REGISTRY',
-        'No local data-pack registry decoder for ' + unsupportedRegistries.join(', '))
+      if (localDatapackBatch) {
+        try { localDatapackBatch.assertNames(expectedDatapackRegistries) } catch (err) {
+          fail('forge_login', 'UNSUPPORTED_DATAPACK_REGISTRY', err.message)
+        }
+      } else {
+        const unsupportedRegistries = expectedDatapackRegistries.filter(name => !policy.datapackRegistries?.has(name))
+        if (unsupportedRegistries.length) fail('forge_login', 'UNSUPPORTED_DATAPACK_REGISTRY',
+          'No local data-pack registry decoder for ' + unsupportedRegistries.join(', '))
+      }
       for (const [name, version] of remote.channels) {
         const local = capabilityVersion(policy, name)
         if (local === version) negotiated.set(name, local)
@@ -375,6 +389,20 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
         if (postSeen.get(name) !== post.messages) {
           fail('forge_login', 'INVALID_POST_LOGIN_SEQUENCE', 'Missing post-list login messages: ' + name)
         }
+      }
+      if (localDatapackBatch) {
+        if (failed || batchInstalled) fail('forge_play', 'INVALID_DATAPACK_REGISTRY', 'Closed or repeated PW2 batch')
+        try {
+          // The lab supplies the exact native NBT field, NOT a re-encoding
+          // of the JavaScript packet. Never accept a parsed-only shortcut.
+          installedDatapackRegistries = localDatapackBatch.decode(packet?.dimensionCodec, expectedDatapackRegistries)
+        } catch (err) {
+          failed = true
+          fail('forge_play', 'INVALID_DATAPACK_REGISTRY', err.message)
+        }
+        batchInstalled = true
+        for (const [name, records] of installedDatapackRegistries) report('forge_datapack_registry', { name, entries: records.byId.size })
+        return
       }
       const datapack = new Map()
       for (const name of expectedDatapackRegistries) {
