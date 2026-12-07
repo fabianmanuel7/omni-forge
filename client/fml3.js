@@ -31,11 +31,13 @@ const SOUND_EVENTS = 'minecraft:sound_event'
 const PARTICLE_TYPES = 'minecraft:particle_type'
 const TINY_BIRD_VARIANTS = 'twilightforest:tiny_bird_variant'
 const PAINTING_VARIANTS = 'minecraft:painting_variant'
+const BLOCK_CATALOG = 'minecraft:block'
+const ENTITY_DATA_SERIALIZERS = 'forge:entity_data_serializers'
 const PW2_NATIVE_CATALOG_PREFIX = Object.freeze([
   COMMANDS, MOA, PROFESSION, ITEMS, POTIONS, MELEE_TYPES, BLOCK_ENTITIES, 'forge:display_contexts',
   AUGMENT_TYPES, 'minecraft:stat_type', TF_ENFORCEMENT, MENU_TYPES, AE_KEY_TYPES, FLUIDS,
   AETHER_ADVANCEMENT_SOUNDS, RECIPE_SERIALIZERS, SOUND_EVENTS, PARTICLE_TYPES, TINY_BIRD_VARIANTS, PAINTING_VARIANTS,
-  FLUID_TYPES
+  FLUID_TYPES, BLOCK_CATALOG, ENTITY_DATA_SERIALIZERS
 ])
 const PW2_DETACHED_CATALOGS = new Set(PW2_NATIVE_CATALOG_PREFIX.slice(14))
 
@@ -425,6 +427,48 @@ function prepareLocalPaintingVariantReplay (options, policy, client) {
   }
 }
 
+function prepareLocalBlockCatalogReplay (options, policy, client) {
+  const label = 'block catalog'
+  validateLocalCatalogEvidence(options, policy, client, BLOCK_CATALOG, ['authority', 'stateMap', 'manifest', 'bodies'], label)
+  const { makePw2BlockCatalogWitness, PW2_BLOCK_CATALOG_AUTHORITY_MAX, PW2_BLOCK_CATALOG_STATE_MAP_MAX,
+    PW2_BLOCK_CATALOG_SAMPLES_MAX, PW2_BLOCK_CATALOG_BODY_MAX, PW2_BLOCK_CATALOG_SAMPLE_FILES } =
+    require('./pw2-block-catalog')
+  const authority = cloneNativeEvidenceBuffer(options.authority, PW2_BLOCK_CATALOG_AUTHORITY_MAX, label + ' authority')
+  const stateMap = cloneNativeEvidenceBuffer(options.stateMap, PW2_BLOCK_CATALOG_STATE_MAP_MAX, label + ' state map')
+  const manifest = cloneNativeEvidenceBuffer(options.manifest, PW2_BLOCK_CATALOG_SAMPLES_MAX, label + ' writer manifest')
+  const bodies = cloneLocalCatalogSamples(options.bodies, PW2_BLOCK_CATALOG_SAMPLE_FILES, PW2_BLOCK_CATALOG_BODY_MAX, label)
+  return snapshot => {
+    if (!snapshot) throw new Error('Missing full block catalog snapshot')
+    const view = makePw2BlockCatalogWitness(snapshot, authority, stateMap, manifest, bodies)
+    if (view.registry !== BLOCK_CATALOG || view.count !== 14696 || view.stateCount !== 1073665 ||
+        view.behaviorApplied !== false || view.observations?.length !== PW2_BLOCK_CATALOG_SAMPLE_FILES.length) {
+      throw new Error('Incomplete PW2 native block catalog proof')
+    }
+    return view
+  }
+}
+
+function prepareLocalEntityDataSerializerReplay (options, policy, client) {
+  const label = 'entity data serializer'
+  validateLocalCatalogEvidence(options, policy, client, ENTITY_DATA_SERIALIZERS, ['authority', 'manifest', 'bodies'], label)
+  const { makePw2EntityDataSerializerInstaller, PW2_ENTITY_DATA_SERIALIZER_MAX_AUTHORITY,
+    PW2_ENTITY_DATA_SERIALIZER_MAX_MANIFEST, PW2_ENTITY_DATA_SERIALIZER_MAX_BODIES } =
+    require('./pw2-entity-data-serializer')
+  const project = makePw2EntityDataSerializerInstaller(
+    cloneNativeEvidenceBuffer(options.authority, PW2_ENTITY_DATA_SERIALIZER_MAX_AUTHORITY, label + ' authority'),
+    cloneNativeEvidenceBuffer(options.manifest, PW2_ENTITY_DATA_SERIALIZER_MAX_MANIFEST, label + ' writer manifest'),
+    cloneNativeEvidenceBuffer(options.bodies, PW2_ENTITY_DATA_SERIALIZER_MAX_BODIES, label + ' writer bodies'))
+  return (snapshot, paintingView) => {
+    if (!snapshot || !paintingView) throw new Error('Entity data serializer requires its full snapshot and the installed painting view')
+    const view = project(snapshot, paintingView)
+    if (view.registry !== ENTITY_DATA_SERIALIZERS || view.count !== 22 ||
+        view.behaviorApplied !== false || view.observations?.length !== 10) {
+      throw new Error('Incomplete PW2 native entity data serializer proof')
+    }
+    return view
+  }
+}
+
 // Private, opt-in replay only. Take ownership of the bounded writer specimens
 // and use only the canonical codecs. Never register a network capability or
 // retain raw registry frames. The lab supplies both sources from one boot.
@@ -565,7 +609,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   localEnforcementRegistryEvidence, localMenuRegistryEvidence, localAeKeyRegistryEvidence, localFluidRegistryEvidence,
   localAetherAdvancementSoundRegistryEvidence, localRecipeSerializerRegistryEvidence, localSoundEventRegistryEvidence,
   localParticleTypeRegistryEvidence, localTinyBirdVariantRegistryEvidence, localPaintingVariantRegistryEvidence,
-  localFluidTypeRegistryReplay }) {
+  localFluidTypeRegistryReplay, localBlockCatalogRegistryEvidence, localEntityDataSerializerRegistryEvidence }) {
   // An in-memory replay candidate, not a profile capability. Ordinary
   // sessions neither load PW2 readers nor forward raw NBT to this path.
   if (localDatapackBatch !== undefined &&
@@ -609,7 +653,8 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   const hasNativeCatalogs = localAetherAdvancementSoundRegistryEvidence !== undefined ||
     localRecipeSerializerRegistryEvidence !== undefined || localSoundEventRegistryEvidence !== undefined ||
     localParticleTypeRegistryEvidence !== undefined || localTinyBirdVariantRegistryEvidence !== undefined ||
-    localPaintingVariantRegistryEvidence !== undefined || fluidTypeReplay
+    localPaintingVariantRegistryEvidence !== undefined || fluidTypeReplay ||
+    localBlockCatalogRegistryEvidence !== undefined || localEntityDataSerializerRegistryEvidence !== undefined
   const nativeCatalogs = hasNativeCatalogs ? new Map() : null
   if (localAetherAdvancementSoundRegistryEvidence !== undefined) {
     nativeCatalogs.set(AETHER_ADVANCEMENT_SOUNDS,
@@ -631,6 +676,13 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     nativeCatalogs.set(PAINTING_VARIANTS, prepareLocalPaintingVariantReplay(localPaintingVariantRegistryEvidence, policy, client))
   }
   const installedNativeCatalogs = hasNativeCatalogs ? new Map() : null
+  if (localBlockCatalogRegistryEvidence !== undefined) {
+    nativeCatalogs.set(BLOCK_CATALOG, prepareLocalBlockCatalogReplay(localBlockCatalogRegistryEvidence, policy, client))
+  }
+  if (localEntityDataSerializerRegistryEvidence !== undefined) {
+    const install = prepareLocalEntityDataSerializerReplay(localEntityDataSerializerRegistryEvidence, policy, client)
+    nativeCatalogs.set(ENTITY_DATA_SERIALIZERS, snapshot => install(snapshot, installedNativeCatalogs.get(PAINTING_VARIANTS)))
+  }
   let installedAeKeyView
   let installedFluidView
   let installedEnforcementView
@@ -1174,6 +1226,12 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     },
     getLocalFluidTypeRegistry () {
       return installedNativeCatalogs?.get(FLUID_TYPES)
+    },
+    getLocalBlockCatalogRegistry () {
+      return installedNativeCatalogs?.get(BLOCK_CATALOG)
+    },
+    getLocalEntityDataSerializerRegistry () {
+      return installedNativeCatalogs?.get(ENTITY_DATA_SERIALIZERS)
     },
     getLocalAugmentRegistry () {
       return installedAugmentTypeView

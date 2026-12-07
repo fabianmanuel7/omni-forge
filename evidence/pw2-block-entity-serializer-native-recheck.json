@@ -1,0 +1,90 @@
+{
+  "scope": "Exact stock PW2 Forge 47.4.20; detached native proof and socket-free replay, no PLAY or player.",
+  "framesVerified": 23,
+  "frameTotal": 28,
+  "registries": {
+    "minecraft:block": {
+      "sequence": 22,
+      "entries": 14696,
+      "states": 1073665,
+      "aliases": 1,
+      "detachedBlockUpdates": 4
+    },
+    "forge:entity_data_serializers": {
+      "sequence": 23,
+      "entries": 22,
+      "detachedDataValues": 10
+    }
+  },
+  "nextRefusal": {
+    "sequence": 24,
+    "registry": "minecraft:mob_effect",
+    "entries": 149
+  },
+  "bootEvidence": {
+    "block-catalog-authority.tsv": {
+      "bytes": 594224,
+      "sha256": "077bb9b8c869728809b1d7519bad1f946e9e37afee808e3f6b9be5f6041386fb"
+    },
+    "block-catalog-samples.tsv": {
+      "bytes": 344,
+      "sha256": "7d05d1d9dc90ca77397bdf1ac55c7ad5d9fc740b87d2dec68bc9545acc3b7ff4"
+    },
+    "block-catalog-state-map.tsv": {
+      "bytes": 120,
+      "sha256": "79cf41092b686e3b19e8f014f65cd6c1f4c4e4d240bb373020c9ec6d3b61ce5a"
+    },
+    "block-catalog-stairs.bin": {
+      "bytes": 10,
+      "sha256": "d27c9868e1d05aa888a10567c0b45792eb768884c897e0d285e9dab6ff4cfce0"
+    },
+    "block-catalog-vault-first.bin": {
+      "bytes": 11,
+      "sha256": "c8e6b626220c95093b6601a1b226f0fcabe6872aec795f9fc650d089da9141f5"
+    },
+    "block-catalog-vault-second.bin": {
+      "bytes": 11,
+      "sha256": "4cb43d45c6b42a0726fa762adbe9c32f65915ba529c27d9f7a893735ac535262"
+    },
+    "block-catalog-basket.bin": {
+      "bytes": 11,
+      "sha256": "079e91bf6d0ac2430ab953c337744c725650412cf6377d89c2741aeabf4fcc62"
+    },
+    "pw2-entity-serializer-authority.tsv": {
+      "bytes": 832,
+      "sha256": "7323233825cfe0938923836bdaae7e03adb6af049fed38288042caf83b0dd200"
+    },
+    "pw2-entity-serializer-samples.tsv": {
+      "bytes": 1460,
+      "sha256": "e1faea34e0e303efdbb2b318e514615291a44db79537d465c6e7ae25a6c9be3d"
+    },
+    "pw2-entity-serializer-data.bin": {
+      "bytes": 76,
+      "sha256": "d3fbc5a79c14739f99ad8238b7fabc261a760901645ce0bacf6cc5972287c1ce"
+    },
+    "forge-registry-22.bin": {
+      "bytes": 546496,
+      "sha256": "a7c9b171a86468cfd4571f0f1dedc3e9524bd595d779e4c31237e9d7fe7c8a3d"
+    },
+    "forge-registry-23.bin": {
+      "bytes": 721,
+      "sha256": "9cd7e2f67077a74004e4d259406a06025d8240ec2411bd386a26d56f0b9a39be"
+    },
+    "forge-registry-24.bin": {
+      "bytes": 3908,
+      "sha256": "8fc5a4fba93bd3101c1031a9816e68c8c19960e91d84ca01edf85978caf0f0ae"
+    }
+  },
+  "focused": {
+    "tests": 12,
+    "pass": 12,
+    "fail": 0,
+    "skipped": 0
+  },
+  "regression": {
+    "tests": 704,
+    "pass": 676,
+    "fail": 0,
+    "skipped": 28
+  }
+}

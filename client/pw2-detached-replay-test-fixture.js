@@ -70,7 +70,8 @@ function createPw2DetachedReplayLab (root) {
       recipeSerializers: session.getLocalRecipeSerializerRegistry(),
       soundEvents: session.getLocalSoundEventRegistry(),
       particleTypes: session.getLocalParticleTypeRegistry(), tinyBirdVariants: session.getLocalTinyBirdVariantRegistry(),
-      paintingVariants: session.getLocalPaintingVariantRegistry(), fluidTypes: session.getLocalFluidTypeRegistry() })
+      paintingVariants: session.getLocalPaintingVariantRegistry(), fluidTypes: session.getLocalFluidTypeRegistry(),
+      blockCatalog: session.getLocalBlockCatalogRegistry(), entityDataSerializers: session.getLocalEntityDataSerializerRegistry() })
     }
     session = attachFml3(client, { policy: buildPolicy(), inventory, onFailure: e => failures.push(e), report () {}, ...opts })
     const emit = (id, data, channel = 'fml:handshake') =>
@@ -320,7 +321,30 @@ function createPw2DetachedReplayLab (root) {
     return out
   }
 
-  return { lab, capture, orderedLab, stockStart, frames, readEvidence, readCatalogEvidence, assertNativeView,
+  function readPtbpEvidence () {
+    const p = require('./pw2-particle-type')
+    const t = require('./pw2-tf-tiny-bird-variant')
+    const w = require('./pw2-painting-variant')
+    const captureSpecimens = (files, bound) => Object.fromEntries(files.map(name => [name, capture(name, bound)]))
+    return {
+      localParticleTypeRegistryEvidence: {
+        authority: capture('particle-type-authority.tsv', p.PW2_PARTICLE_TYPE_AUTHORITY_MAX),
+        manifest: capture('particle-type-samples.tsv', p.PW2_PARTICLE_TYPE_SAMPLES_MAX),
+        bodies: captureSpecimens(p.PW2_PARTICLE_TYPE_SAMPLE_FILES, p.PW2_PARTICLE_TYPE_BODY_MAX)
+      },
+      localTinyBirdVariantRegistryEvidence: {
+        manifest: capture('tf-tiny-bird-variants.tsv', t.PW2_TF_TINY_BIRD_VARIANT_MAX_MANIFEST),
+        samples: captureSpecimens(t.PW2_TF_TINY_BIRD_VARIANT_FILES, t.PW2_TF_TINY_BIRD_VARIANT_MAX_BODY)
+      },
+      localPaintingVariantRegistryEvidence: {
+        manifest: capture('pw2-painting-variants.tsv', w.PW2_PAINTING_VARIANT_MAX_MANIFEST),
+        bodies: capture('pw2-painting-variant-data.bin', w.PW2_PAINTING_VARIANT_MAX_BODIES)
+      },
+      localFluidTypeRegistryReplay: true
+    }
+  }
+
+  return { lab, capture, orderedLab, stockStart, frames, readEvidence, readCatalogEvidence, readPtbpEvidence, assertNativeView,
     frameSnapshot, ack, progress, refused, absentSnapshot, swapFirstIds, readInventoryEvidence, menuEvidence, readAeEvidence, readFluidEvidence }
 }
 module.exports = { createPw2DetachedReplayLab, catalogLane, BLOCK, MELEE, MOA, PROFESSION, AUGMENT, ENFORCEMENT, MENU,
