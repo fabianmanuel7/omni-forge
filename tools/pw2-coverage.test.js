@@ -50,6 +50,7 @@ test('coverage classifies every stock-required channel once and never treats a p
     name: 'framework:handshake', version: '1', coverage: 'partial-reviewed', phase: 'four config frames', evidence: 'pw2-audit-framework.md'
   })
   assert.equal(scope.forgeRegistries[0].nameKnownToStockValidator, true)
+  assert.equal(scope.forgeRegistries[0].hasPassivePw2Projection, true)
 })
 
 test('committed stock ModList requirements inventory is complete for the recorded Forge queue', () => {
@@ -58,6 +59,11 @@ test('committed stock ModList requirements inventory is complete for the recorde
   assert.equal(scope.forgeRegistrySnapshots, 28)
   assert.equal(scope.forgeConfigDocs, 36)
   assert.equal(scope.syncedDatapackRegistries, 56)
+  assert.equal(scope.forgeRegistries.filter(x => x.hasPassivePw2Projection).length, 4)
+  assert.deepEqual(scope.combinedDatapackWriterEvidence, {
+    stockModRegistries: 56, stockModRows: 339, profileActivated: false,
+    evidence: 'pw2-remap-and-datapack-recheck.json'
+  })
   assert.equal(scope.datapackRegistryWriterEvidence.verified.length, 56)
   assert.deepEqual(scope.datapackRegistryWriterEvidence.pending, [])
   assert.equal(scope.datapackRegistries.filter(x => x.startsWith('naturalist:')).length, 48)

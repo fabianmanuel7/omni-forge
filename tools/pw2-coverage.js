@@ -111,6 +111,8 @@ const otherWriterVerified = new Set([
   'twilight:magic_paintings', 'twilight:restrictions'
 ])
 
+const forgeProjectionEvidence = new Set(['minecraft:block', 'minecraft:item', 'minecraft:fluid', 'forge:fluid_type'])
+
 function coverage (requirements) {
   if (fingerprint(status.inventory) !== status.statusSha256) throw new Error('STATUS inventory failed its integrity check')
   const channels = status.inventory.channels.filter(([, , allowedAbsent]) => allowedAbsent === false)
@@ -130,6 +132,12 @@ function coverage (requirements) {
     forgeRegistrySnapshots: requirements.registries.length,
     forgeConfigDocs: requirements.configs.length,
     syncedDatapackRegistries: requirements.datapackRegistries.length,
+    combinedDatapackWriterEvidence: {
+      stockModRegistries: 56,
+      stockModRows: 339,
+      profileActivated: false,
+      evidence: 'pw2-remap-and-datapack-recheck.json'
+    },
     datapackRegistryWriterEvidence: {
       // Stock registry serialization and reader tested; no live profile admission.
       verified: requirements.datapackRegistries.filter(name => naturalistWriterVerified.has(name) || otherWriterVerified.has(name)),
@@ -137,7 +145,8 @@ function coverage (requirements) {
     },
     channels,
     forgeRegistries: requirements.registries.map(row => ({
-      ...row, nameKnownToStockValidator: BASE_REGISTRIES.has(row.name)
+      ...row, nameKnownToStockValidator: BASE_REGISTRIES.has(row.name),
+      hasPassivePw2Projection: forgeProjectionEvidence.has(row.name)
     })),
     forgeConfigs: requirements.configs,
     datapackRegistries: requirements.datapackRegistries

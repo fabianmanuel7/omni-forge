@@ -84,6 +84,9 @@ public final class Pw2PostLoginProbe {
                     sample("backpacked-play", "omniforge.fixture.Pw2BackpackedPlayEncoder", staged);
                     sample("framework-play", "omniforge.fixture.Pw2FrameworkPlayEncoder", staged);
                     sample("exposure-twilight-play", "omniforge.fixture.Pw2ExposureTwilightPlayProbe", staged);
+                    if ("1".equals(System.getenv("OMNI_PW2_FLUID_RELATIONS"))) {
+                        sample("forge-fluid-relations", "omniforge.fixture.Pw2FluidRelationsProbe", staged);
+                    }
                     if ("1".equals(System.getenv("OMNI_PW2_PHASE_PROOF"))) {
                         writePhaseFrames(queue, staged);
                         sample("command-arguments-vanillabackport", "omniforge.fixture.Pw2CommandArgumentsProbe", staged);

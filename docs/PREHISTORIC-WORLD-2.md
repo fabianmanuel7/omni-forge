@@ -189,6 +189,11 @@ node tools/pw2-coverage.js --capture "$RUN/pw2-stock-post-frames/requirements.ts
   rol de login separado para dos canales exactos y dos tipos de argumento probados.
   Ningún perfil completo de PW2 se habilita con estos cambios.
 
+- [Remapeos, fluidos y lectura conjunta](../evidence/pw2-audit-remaps-and-fluid-registries.md):
+  dos arranques originales para cuatro snapshots Forge y una prueba conjunta
+  de los lectores de los 56 registros de datapack. Los lectores no habilitan
+  esos registros en el perfil activo.
+
 ## Laboratorio de adaptadores
 
 - [Create y Steam 'n' Rails](../evidence/pw2-audit-create.md)

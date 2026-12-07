@@ -1,0 +1,178 @@
+{
+  "pack": "Prehistoric World 2 9.3.0",
+  "forge": "47.4.20",
+  "source": "Two separate disposable stock boots; loopback, online mode and whitelist; no player sessions",
+  "registryBootComparison": [
+    {
+      "name": "minecraft:block",
+      "sameNames": true,
+      "commonEntries": 14696,
+      "renumbered": 0,
+      "sameRemaps": true,
+      "aliases": [
+        [
+          "farmersdelight:basket",
+          "farmersdelight:bamboo_basket"
+        ]
+      ],
+      "overrides": [],
+      "blocked": [],
+      "captures": [
+        {
+          "entries": 14696,
+          "bytes": 546496,
+          "rawSha256": "a7c9b171a86468cfd4571f0f1dedc3e9524bd595d779e4c31237e9d7fe7c8a3d"
+        },
+        {
+          "entries": 14696,
+          "bytes": 546496,
+          "rawSha256": "a7c9b171a86468cfd4571f0f1dedc3e9524bd595d779e4c31237e9d7fe7c8a3d"
+        }
+      ]
+    },
+    {
+      "name": "minecraft:item",
+      "sameNames": true,
+      "commonEntries": 17064,
+      "renumbered": 27,
+      "sameRemaps": true,
+      "aliases": [
+        [
+          "farmersdelight:basket",
+          "farmersdelight:bamboo_basket"
+        ]
+      ],
+      "overrides": [
+        [
+          "minecraft:shulker_shell",
+          "supplementaries"
+        ]
+      ],
+      "blocked": [],
+      "captures": [
+        {
+          "entries": 17064,
+          "bytes": 599527,
+          "rawSha256": "7f33ebb540b1917b63ef9e2668ecea81712e590bd10ed58fd6ce477d5779aa89"
+        },
+        {
+          "entries": 17064,
+          "bytes": 599527,
+          "rawSha256": "097cc04786ab4afeb268846c769995bd525d83d3773d92e284a29a1abb87a929"
+        }
+      ]
+    },
+    {
+      "name": "minecraft:fluid",
+      "sameNames": true,
+      "commonEntries": 52,
+      "renumbered": 0,
+      "sameRemaps": true,
+      "aliases": [],
+      "overrides": [],
+      "blocked": [],
+      "captures": [
+        {
+          "entries": 52,
+          "bytes": 1482,
+          "rawSha256": "b0b02bba9f97ef7f6b708edcad9fd3d7e654c564e1fad2787bf504658fa84ca8"
+        },
+        {
+          "entries": 52,
+          "bytes": 1482,
+          "rawSha256": "b0b02bba9f97ef7f6b708edcad9fd3d7e654c564e1fad2787bf504658fa84ca8"
+        }
+      ]
+    },
+    {
+      "name": "forge:fluid_type",
+      "sameNames": true,
+      "commonEntries": 25,
+      "renumbered": 0,
+      "sameRemaps": true,
+      "aliases": [],
+      "overrides": [],
+      "blocked": [],
+      "captures": [
+        {
+          "entries": 25,
+          "bytes": 607,
+          "rawSha256": "97b6195d774a306572278fa5e8d076e834d369e9cfeaf76c89093948d7cd9632"
+        },
+        {
+          "entries": 25,
+          "bytes": 607,
+          "rawSha256": "97b6195d774a306572278fa5e8d076e834d369e9cfeaf76c89093948d7cd9632"
+        }
+      ]
+    }
+  ],
+  "remapObjects": {
+    "minecraft:block": {
+      "aliasSameObject": true,
+      "aliasDirectLookupId": 0,
+      "canonicalId": 10794
+    },
+    "minecraft:item": {
+      "aliasSameObject": true,
+      "aliasDirectLookupId": 0,
+      "canonicalId": 13112
+    }
+  },
+  "overrideClass": "net.mehvahdjukaar.supplementaries.common.items.forge.ShulkerShellItem",
+  "remapProjections": [
+    {
+      "registry": "minecraft:block",
+      "observedEntries": 14696,
+      "alias": {
+        "oldName": "farmersdelight:basket",
+        "canonicalName": "farmersdelight:bamboo_basket",
+        "canonicalId": 10794
+      },
+      "override": null,
+      "behaviorApplied": false
+    },
+    {
+      "registry": "minecraft:item",
+      "observedEntries": 17064,
+      "alias": {
+        "oldName": "farmersdelight:basket",
+        "canonicalName": "farmersdelight:bamboo_basket",
+        "canonicalId": 13112
+      },
+      "override": {
+        "canonicalName": "minecraft:shulker_shell",
+        "canonicalId": 1118,
+        "owner": "supplementaries"
+      },
+      "behaviorApplied": false
+    }
+  ],
+  "nativeFluidRelations": {
+    "captures": [
+      {
+        "bytes": 2558,
+        "sha256": "961ad40d6dc29eb9290aeb6430f33784940a5ee675e7fed68fbe66a7b94308bc"
+      },
+      {
+        "bytes": 2558,
+        "sha256": "961ad40d6dc29eb9290aeb6430f33784940a5ee675e7fed68fbe66a7b94308bc"
+      }
+    ],
+    "rows": 52,
+    "distinctTypes": 25
+  },
+  "completeNativeDimensionCodec": {
+    "bytes": 210103,
+    "sha256": "5db78c785c060b30df1cfa791bfc16f42bf750c6cee14ead0f87b07cd25c1027",
+    "modRegistries": 56,
+    "vanillaRegistries": 6,
+    "modRows": 339
+  },
+  "tests": {
+    "pass": 488,
+    "fail": 0,
+    "skipped": 27
+  },
+  "liveJoinVerified": false
+}

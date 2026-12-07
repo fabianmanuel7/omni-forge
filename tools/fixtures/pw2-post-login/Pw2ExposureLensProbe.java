@@ -40,6 +40,9 @@ final class Pw2ExposureLensProbe {
         if (remaining) {
             writeSelected(staged, "exposure-registries.nbt", registries, "exposure:filter", "exposure:color_palette");
             writeSelected(staged, "twilight-registries.nbt", registries, "twilight:magic_paintings", "twilight:restrictions");
+            // The complete stock packet codec, without a player or a login packet.
+            // Write only in the explicitly opted-in disposable datapack laboratory.
+            writeProjection(staged, "full-dimension-codec.nbt", registries);
         }
         if (!exposure) return;
         var key = "exposure:lens";
