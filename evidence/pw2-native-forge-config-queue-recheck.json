@@ -1,0 +1,33 @@
+{
+  "scope": "Detached original Forge stock config producer and syntax/shape verification; no PLAY or login",
+  "originalQueuePositions": [
+    32,
+    67
+  ],
+  "originalConfigs": 36,
+  "framedBytes": 129787,
+  "tomlBytes": 128760,
+  "nativeFocused": {
+    "pass": 4,
+    "fail": 0,
+    "skipped": 0
+  },
+  "artifactsSummaryOnly": {
+    "forge-config-queue.tsv": {
+      "bytes": 6107,
+      "sha256": "c619921abe0b3dbb027a061719457f1d4720d7a56b8c1672beb417417bf8a86a"
+    },
+    "forge-config-queue-summary.tsv": {
+      "bytes": 129,
+      "sha256": "53e210ebf6109f8809c948ed8c0e9a9775faae35fe69444ff8ce77c362f87a30"
+    },
+    "forge-config-queue-data.bin": {
+      "bytes": 129787,
+      "sha256": "9bde05623283e927547fc87e7276663ca5784986b46c7b02ddc33c4fa632b3cb"
+    },
+    "early-fml-display.bin": {
+      "bytes": 15757,
+      "sha256": "42c823cfc489ab0d900f5f1effdd756cf5b20a251840e82834c7aba8127be79b"
+    }
+  }
+}

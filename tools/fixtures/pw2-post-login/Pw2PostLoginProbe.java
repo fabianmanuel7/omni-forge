@@ -100,6 +100,9 @@ public final class Pw2PostLoginProbe {
                     if ("1".equals(System.getenv("OMNI_PW2_STOCK_SOUND"))) {
                         sample("stock-sound", "omniforge.fixture.Pw2StockSoundProbe", staged);
                     }
+                    if ("1".equals(System.getenv("OMNI_PW2_FORGE_CONFIG_QUEUE"))) {
+                        sample("forge-config-queue", "omniforge.fixture.Pw2ForgeConfigQueueProbe", staged, null, queue);
+                    }
                     if ("1".equals(System.getenv("OMNI_PW2_ENCHANTMENT"))) {
                         sample("enchantment", "omniforge.fixture.Pw2EnchantmentProbe", staged);
                     }
@@ -242,6 +245,10 @@ public final class Pw2PostLoginProbe {
     }
 
     private static void sample(String prefix, String name, Path staged, MinecraftServer server) throws IOException {
+        sample(prefix, name, staged, server, null);
+    }
+
+    private static void sample(String prefix, String name, Path staged, MinecraftServer server, List<?> queue) throws IOException {
         Class<?> type;
         try { type = Class.forName(name); } catch (ClassNotFoundException missing) { return; }
         catch (LinkageError failure) { sampleFailure(staged, prefix, failure); return; }
@@ -249,7 +256,9 @@ public final class Pw2PostLoginProbe {
         // requirements capture or leave a half-written successful sample.
         Path scratch = Files.createTempDirectory(staged, ".sample-");
         try {
-            if (server != null) {
+            if (queue != null) {
+                type.getDeclaredMethod("capture", List.class, Path.class).invoke(null, queue, scratch);
+            } else if (server != null) {
                 type.getDeclaredMethod("capture", MinecraftServer.class, Path.class).invoke(null, server, scratch);
             } else {
                 type.getDeclaredMethod("capture", Path.class).invoke(null, scratch);
