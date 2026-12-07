@@ -91,6 +91,9 @@ public final class Pw2PostLoginProbe {
                     if ("1".equals(System.getenv("OMNI_PW2_SERENE_SEASONS_NATIVE"))) {
                         sample("serene-seasons-native", "omniforge.fixture.Pw2SereneSeasonsProbe", staged);
                     }
+                    if ("1".equals(System.getenv("OMNI_PW2_CONFIGLIB_NATIVE"))) {
+                        sample("configlib-native", "omniforge.fixture.Pw2ConfigLibProbe", staged);
+                    }
                     if ("1".equals(System.getenv("OMNI_PW2_GLITCHCORE_NATIVE"))) {
                         sample("glitchcore-native", "omniforge.fixture.Pw2GlitchCoreProbe", staged);
                     }

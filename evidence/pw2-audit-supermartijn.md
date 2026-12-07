@@ -1,8 +1,9 @@
 # PW2 9.3.0: SuperMartijn642 Config Lib
 
-**Alcance:** decodificador pasivo de un mensaje de juego; no se anunció el
-canal ni se abrió una sesión. No escribe config, no reproduce sus efectos
-y no responde al servidor.
+**Alcance:** decodificador pasivo del único mensaje de juego del canal.
+El fixture de Forge obtiene el escritor de su registro nativo y la
+proyección del cliente se prueba de forma aislada. No se anuncia el canal
+en la política normal; no hay login, efectos de gameplay ni respuestas.
 
 - El pack anuncia `supermartijn642configlib:sync_configs@1.1.8` con
   `required:false` en la representación bruta de Forge 47.4.20: **el servidor
@@ -30,11 +31,51 @@ y no responde al servidor.
   tamaño y huella. Rechaza longitudes inválidas, claves no conocidas o
   repetidas, valores fuera del esquema, trama parcial y el marcador `-1`
   de un escritor que falló. Esto no valida otros esquemas de Config Lib ni
-  la negociación real en Forge.
+  un ingreso real a Forge.
+- La prueba nativa comprueba que Forge registró exactamente el ID 0 con
+  escritor y lector, sin dirección explícita ni marcador de login. El
+  envío de Config Lib por `PacketDistributor.PLAYER` es `PLAY_TO_CLIENT`.
+  Usa el objeto de configuración de Better Archeology que cargó Forge en
+  una copia desechable del pack y ejecuta el escritor del canal.
+- El lector de paquete original de Config Lib modificaría `syncedValue`
+  de su configuración global: no se invoca. Cada escalar se decodifica,
+  valida y recodifica con su serializador original, sin mutar dicha
+  configuración. Hay 16 booleanos, seis enteros y tres dobles. El
+  manifiesto contiene el SHA-256 de la trama y otro SHA-256 de la
+  proyección, ordenada por la clave ASCII; el orden de los ajustes no
+  cambia la segunda huella. La sesión aislada guarda solo la última
+  huella válida, no los valores ni el paquete, y un paquete mal formado no
+  cambia esa huella. La trama binaria nativa queda local.
+
+## Estado de la prueba nativa
+
+La segunda captura produjo la trama original de 1.217 bytes desde la
+configuración cargada. Forge y JavaScript coincidieron en la huella de
+estado de los 25 valores. Se cruzó con el inventario nativo del mismo
+arranque y con Serene Seasons; un paquete cruzado se rechaza sin alterar
+el estado registrado. Los 16 casos enfocados pasaron (incluyen la
+comprobación separada de cuatro canales sin mensajes registrados).
+
+- SHA-256 de la trama:
+  `65095af2c87d3441904a251085fcbcfefcb4d728cb440f0cb82329e9ca94e169`.
+- SHA-256 del estado normalizado:
+  `6bdeefb634fca1450011854ee28b3f1610c3791c71fdb9aeae740bad2813e7bd`.
 
 ## Reproducción
 
-El fixture Java ejecuta la clase y el escritor originales en directorios
+En laboratorio, con el pack stock copiado por el runner y el EULA de
+prueba existente:
+
+```sh
+OMNI_PW2_CAPTURE_REQUIREMENTS=1 OMNI_PW2_CHANNEL_INVENTORY=1 \
+  OMNI_PW2_CONFIGLIB_NATIVE=1 OMNI_PW2_SERENE_SEASONS_NATIVE=1 \
+  bash tools/real-pw2-post-login.sh /ruta/pack /ruta/jdk17 /ruta/eula.txt /ruta/resultados
+OMNI_PW2_SEASON_CONFIGLIB_DIR=/ruta/resultados/pw2-post-XXXXXXXX/pw2-stock-post-frames \
+  node --test client/pw2-season-configlib-native.test.js
+```
+
+El fixture Java anterior y sus dos ejemplos publicados ejecutan la clase
+y el escritor originales en directorios
 temporales, con valores predeterminados y un archivo alternativo escrito
 para la prueba. No se copió ni leyó ningún archivo de configuración de
 producción. Las dos tramas tienen 1.217 bytes; la transcripción hexadecimal
@@ -46,6 +87,7 @@ cmp /tmp/pw2-supermartijn.hex client/addons/pw2-supermartijn-writers.hex
 node --test client/addons/pw2-supermartijn.test.js
 ```
 
-Pasaron cinco pruebas Node, incluidas todas las truncaciones del paquete
-base y una comprobación de que el observador no llama al cliente de red.
+Pasaron siete pruebas Node sin arrancar Forge, incluidas todas las
+truncaciones del paquete base, la invariancia al orden, la verificación
+de la huella y que el observador no llama al cliente de red.
 No se hizo una medición de RAM del proceso completo ni un ingreso real.

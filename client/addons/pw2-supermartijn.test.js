@@ -2,10 +2,12 @@
 
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
+const { createHash } = require('node:crypto')
 const { readFileSync } = require('node:fs')
 const path = require('node:path')
 const { Reader, str } = require('../codecs')
-const { CHANNEL, VERSION, decodePw2ConfigLib, makePw2ConfigLibObserver } = require('./pw2-supermartijn')
+const { CHANNEL, VERSION, NATIVE_FILE, MANIFEST_MAX, decodePw2ConfigLib, decodePw2ConfigLibStateDigest,
+  makePw2ConfigLibObserver, verifyPw2ConfigLibNativeCapture, createPw2ConfigLibSyncSession } = require('./pw2-supermartijn')
 
 const [GOLDEN, NONDEFAULT] = readFileSync(path.join(__dirname, 'pw2-supermartijn-writers.hex'), 'ascii').trim()
   .split('\n').map(line => Buffer.from(line, 'hex'))
@@ -48,7 +50,10 @@ test('reordered config settings and legitimate nondefault values stay valid', ()
     [x.keyPos - 4, i + 1 < rows.length ? rows[i + 1].keyPos - 4 : GOLDEN.length])
   const out = Buffer.concat([GOLDEN.subarray(0, countOffset + 4), ...lengths.reverse().map(([a, b]) => GOLDEN.subarray(a, b))])
   assert.equal(decodePw2ConfigLib(out).entries, 25)
+  assert.notEqual(decodePw2ConfigLib(out).sha256, decodePw2ConfigLib(GOLDEN).sha256)
+  assert.equal(decodePw2ConfigLibStateDigest(out), decodePw2ConfigLibStateDigest(GOLDEN))
   assert.equal(decodePw2ConfigLib(NONDEFAULT).entries, 25)
+  assert.notEqual(decodePw2ConfigLibStateDigest(NONDEFAULT), decodePw2ConfigLibStateDigest(GOLDEN))
   assert.equal(NONDEFAULT.readInt32BE(settings.get('Totems.Growth.growthTotemGrowRadius').valuePos), 50)
   assert.equal(NONDEFAULT.readDoubleBE(settings.get('Artifacts.SoaringWinds.soaringWindsBoost').valuePos), 3)
   assert.equal(NONDEFAULT[settings.get('Fossils.guardianFossilEffectsEnabled').valuePos], 0)
@@ -90,4 +95,57 @@ test('passive observer emits only frozen metadata; no channel response or config
   assert.equal(calls[0][0], 'pw2_configlib_sync_observed')
   assert.ok(Object.isFrozen(calls[0][1]))
   assert.deepEqual(Object.keys(calls[0][1]), ['config', 'entries', 'bytes', 'sha256'])
+})
+
+// Test inputs, not capture receipts. The exact native manifest is created only
+// under the gated stock Forge runner and checked by the same-boot replay test.
+const header = 'channel\tversion\tid\tregisteredDirection\tplayDirection\tfile\tconfig\tentries\tbooleans\tintegers\tdoubles\tbytes\tsha256\tstateSha256'
+function localManifest (packet, edit = () => {}) {
+  const row = [CHANNEL, VERSION, '0', 'unspecified', 'PLAY_TO_CLIENT', NATIVE_FILE,
+    'betterarcheology-common.toml', '25', '16', '6', '3', String(packet.length),
+    createHash('sha256').update(packet).digest('hex'),
+    '6bdeefb634fca1450011854ee28b3f1610c3791c71fdb9aeae740bad2813e7bd']
+  edit(row)
+  return Buffer.from(header + '\n' + row.join('\t') + '\n', 'ascii')
+}
+
+test('native receipt verification refuses manifest and specimen mismatches', () => {
+  assert.throws(() => verifyPw2ConfigLibNativeCapture(Buffer.alloc(MANIFEST_MAX + 1), GOLDEN), /encoding or size/)
+  assert.throws(() => verifyPw2ConfigLibNativeCapture(Buffer.concat([localManifest(GOLDEN), Buffer.of(10)]), GOLDEN), /census/)
+  assert.throws(() => verifyPw2ConfigLibNativeCapture(localManifest(GOLDEN, r => { r[4] = 'PLAY_TO_SERVER' }), GOLDEN), /registration/)
+  assert.throws(() => verifyPw2ConfigLibNativeCapture(localManifest(GOLDEN, r => { r[8] = '17' }), GOLDEN), /registration/)
+  assert.throws(() => verifyPw2ConfigLibNativeCapture(localManifest(GOLDEN, r => { r[5] = '../config.toml' }), GOLDEN), /registration/)
+  assert.throws(() => verifyPw2ConfigLibNativeCapture(localManifest(GOLDEN), NONDEFAULT), /length or hash/)
+  assert.throws(() => verifyPw2ConfigLibNativeCapture(localManifest(NONDEFAULT), NONDEFAULT), /scalar reader state/)
+  const malformed = modified(b => { b[0] = 1 })
+  assert.throws(() => verifyPw2ConfigLibNativeCapture(localManifest(malformed), malformed), /message ID/)
+  assert.throws(() => createPw2ConfigLibSyncSession({ channel: CHANNEL, version: VERSION }), /Expected verified/)
+})
+
+test('detached ConfigLib sync records only the last validated state digest without replying', () => {
+  const proof = verifyPw2ConfigLibNativeCapture(localManifest(GOLDEN), GOLDEN)
+  assert.deepEqual(proof.registeredIds, [0])
+  assert.equal(proof.observedDirection, 'PLAY_TO_CLIENT')
+  assert.equal(proof.responses, 0)
+  assert.ok(Object.isFrozen(proof) && Object.isFrozen(proof.observation))
+  assert.throws(() => createPw2ConfigLibSyncSession({ ...proof }), /Expected verified/)
+  const first = createPw2ConfigLibSyncSession(proof)
+  const second = createPw2ConfigLibSyncSession(proof)
+  const initial = { config: 'betterarcheology-common.toml', received: false, entries: 0, stateSha256: null }
+  assert.deepEqual(first.getState(), initial)
+  assert.deepEqual(second.getState(), initial)
+  const events = []
+  const client = new Proxy({}, { get: () => assert.fail('Observer must not access the client') })
+  const receive = packet => first.handler.play(packet, client, (...args) => events.push(args))
+  assert.equal(receive(GOLDEN), undefined)
+  const prior = first.getState()
+  assert.ok(Object.isFrozen(prior))
+  assert.deepEqual(prior, { ...initial, received: true, entries: 25, stateSha256: proof.observation.stateSha256 })
+  assert.throws(() => receive(GOLDEN.subarray(0, -1)), /packet/)
+  assert.equal(first.getState(), prior)
+  assert.equal(receive(NONDEFAULT), undefined)
+  assert.equal(first.getState().stateSha256, decodePw2ConfigLibStateDigest(NONDEFAULT))
+  assert.notEqual(first.getState().stateSha256, prior.stateSha256)
+  assert.deepEqual(second.getState(), initial)
+  assert.deepEqual(events, [GOLDEN, NONDEFAULT].map(b => ['pw2_configlib_sync_observed', decodePw2ConfigLib(b)]))
 })

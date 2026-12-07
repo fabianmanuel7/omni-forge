@@ -9,6 +9,16 @@ const CONFIG = 'betterarcheology-common.toml'
 const UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
 const MAX_PACKET = 2048
 const MAX_KEY_BYTES = 96
+const MANIFEST_MAX = 2048
+const NATIVE_FILE = 'configlib-native-betterarcheology.bin'
+const MANIFEST_HEADER = 'channel\tversion\tid\tregisteredDirection\tplayDirection\tfile\tconfig\tentries\tbooleans\tintegers\tdoubles\tbytes\tsha256\tstateSha256'
+const nativeProofs = new WeakSet()
+
+function i32 (n) {
+  const raw = Buffer.allocUnsafe(4)
+  raw.writeInt32BE(n)
+  return raw
+}
 
 // BetterArcheologyConfig 1.2.1 (PW2 9.3.0), not arbitrary ConfigLib schemas.
 // Entries are length, lower bound, upper bound; paths are not file paths.
@@ -39,9 +49,15 @@ const specs = [
   ['Fossils.wolfFossilEffectsEnabled', 1],
   ['Fossils.guardianFossilEffectsEnabled', 1]
 ]
-const schema = new Map(specs.map(([key, length, min, max], index) => [key, { length, min, max, mask: 1 << index }]))
+const schema = new Map(specs.map(([key, length, min, max], index) => [key, { length, min, max, index, mask: 1 << index }]))
+// Java and JavaScript both sort these ASCII keys by code unit, not by locale.
+const stateFields = [...specs].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
+  .map(([key, length]) => {
+    const bytes = Buffer.from(key, 'ascii')
+    return { index: schema.get(key).index, header: Buffer.concat([i32(bytes.length), bytes, i32(length)]) }
+  })
 
-function decodePw2ConfigLib (packet) {
+function validatePw2ConfigLib (packet, valueOffsets) {
   if (!Buffer.isBuffer(packet) || packet.length > MAX_PACKET) throw new Error('Invalid PW2 ConfigLib packet length')
   const r = new Reader(packet)
   if (r.byte() !== 0) throw new Error('Unexpected PW2 ConfigLib message ID')
@@ -57,6 +73,7 @@ function decodePw2ConfigLib (packet) {
     seen |= field.mask
     const len = r.take(4).readInt32BE()
     if (len !== field.length) throw new Error('Unexpected PW2 ConfigLib setting length')
+    if (valueOffsets) valueOffsets[field.index] = r.pos
     if (len === 1) r.bool()
     else {
       const bytes = r.take(len)
@@ -67,7 +84,32 @@ function decodePw2ConfigLib (packet) {
     }
   }
   r.finish()
-  return Object.freeze({ config: CONFIG, entries: count, bytes: packet.length, sha256: createHash('sha256').update(packet).digest('hex') })
+  return count
+}
+
+function metadata (packet, entries) {
+  return Object.freeze({ config: CONFIG, entries, bytes: packet.length, sha256: createHash('sha256').update(packet).digest('hex') })
+}
+
+function decodePw2ConfigLib (packet) {
+  return metadata(packet, validatePw2ConfigLib(packet))
+}
+
+// Capped transient offsets and a digest of the original scalar writer bytes.
+// Reordering a complete config has no semantic effect; no raw values escape.
+function project (packet) {
+  const offsets = new Uint16Array(schema.size)
+  const entries = validatePw2ConfigLib(packet, offsets)
+  const digest = createHash('sha256')
+  for (const { index, header } of stateFields) {
+    const offset = offsets[index]
+    digest.update(header).update(packet.subarray(offset, offset + specs[index][1]))
+  }
+  return { entries, stateSha256: digest.digest('hex') }
+}
+
+function decodePw2ConfigLibStateDigest (packet) {
+  return project(packet).stateSha256
 }
 
 function makePw2ConfigLibObserver () {
@@ -79,4 +121,57 @@ function makePw2ConfigLibObserver () {
   })
 }
 
-module.exports = { CHANNEL, VERSION, decodePw2ConfigLib, makePw2ConfigLibObserver }
+// Runtime code must explicitly opt in with same-boot evidence. A receipt is
+// local verification of a capture's consistency, not network authentication.
+function verifyPw2ConfigLibNativeCapture (manifest, packet) {
+  if (!Buffer.isBuffer(manifest) || manifest.length > MANIFEST_MAX ||
+      manifest.some(byte => byte > 0x7f || (byte < 0x20 && byte !== 9 && byte !== 10))) {
+    throw new Error('Invalid PW2 ConfigLib native manifest encoding or size')
+  }
+  const lines = manifest.toString('ascii').split('\n')
+  if (lines.length !== 3 || lines[0] !== MANIFEST_HEADER || lines[2] !== '') {
+    throw new Error('Invalid PW2 ConfigLib native manifest or specimen census')
+  }
+  const fields = lines[1].split('\t')
+  const expected = [CHANNEL, VERSION, '0', 'unspecified', 'PLAY_TO_CLIENT', NATIVE_FILE, CONFIG, '25', '16', '6', '3']
+  if (fields.length !== 14 || expected.some((value, i) => fields[i] !== value) ||
+      !/^[1-9][0-9]{0,3}$/.test(fields[11]) || !/^[a-f0-9]{64}$/.test(fields[12]) || !/^[a-f0-9]{64}$/.test(fields[13])) {
+    throw new Error('Unexpected PW2 ConfigLib native registration or specimen row')
+  }
+  if (!Buffer.isBuffer(packet) || packet.length > MAX_PACKET || String(packet.length) !== fields[11] ||
+      createHash('sha256').update(packet).digest('hex') !== fields[12]) {
+    throw new Error('PW2 ConfigLib native specimen length or hash mismatch')
+  }
+  const projected = project(packet)
+  if (projected.stateSha256 !== fields[13]) throw new Error('PW2 ConfigLib native scalar reader state mismatch')
+  const proof = Object.freeze({
+    channel: CHANNEL, version: VERSION, registeredIds: Object.freeze([0]),
+    registeredDirection: 'unspecified', observedDirection: 'PLAY_TO_CLIENT', responses: 0,
+    observation: Object.freeze({ file: NATIVE_FILE, config: CONFIG, entries: projected.entries, bytes: packet.length,
+      sha256: fields[12], stateSha256: projected.stateSha256 })
+  })
+  nativeProofs.add(proof)
+  return proof
+}
+
+// Replacement is transactional: malformed input leaves the last digest
+// untouched. This records only headless observations, not client config.
+function createPw2ConfigLibSyncSession (proof) {
+  if (!nativeProofs.has(proof)) throw new Error('Expected verified PW2 ConfigLib stock writer and scalar reader evidence')
+  let state = Object.freeze({ config: CONFIG, received: false, entries: 0, stateSha256: null })
+  const handler = Object.freeze({
+    version: VERSION,
+    play (packet, _client, report) {
+      const projected = project(packet)
+      const received = metadata(packet, projected.entries)
+      state = Object.freeze({ config: CONFIG, received: true, ...projected })
+      report('pw2_configlib_sync_observed', received)
+    }
+  })
+  return Object.freeze({ handler, getState: () => state })
+}
+
+module.exports = {
+  CHANNEL, VERSION, MANIFEST_MAX, NATIVE_FILE, decodePw2ConfigLib, decodePw2ConfigLibStateDigest, makePw2ConfigLibObserver,
+  verifyPw2ConfigLibNativeCapture, createPw2ConfigLibSyncSession
+}
