@@ -13,17 +13,33 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.MinecraftServer;
 
-/** The network registry codec, without a player or a ClientboundLoginPacket. */
+/** Small datapack projections from the network registry codec, without a player. */
 final class Pw2ExposureLensProbe {
-    static void capture(MinecraftServer server, Path staged) throws IOException {
+    static void capture(MinecraftServer server, Path staged, boolean exposure, boolean naturalist) throws IOException {
         var access = new RegistryAccess.ImmutableRegistryAccess(
             RegistrySynchronization.m_257599_(server.m_247573_())).m_203557_();
         var ops = RegistryOps.m_255058_(NbtOps.f_128958_, RegistryAccess.m_206165_(BuiltInRegistries.f_257047_));
         var encoded = RegistrySynchronization.f_244380_.encodeStart(ops, access)
             .getOrThrow(false, ignored -> {});
+        if (!(encoded instanceof CompoundTag registries)) throw new IllegalStateException("Expected compound registry root");
+        if (naturalist) {
+            var projection = new CompoundTag();
+            int count = 0;
+            for (String name : registries.m_128431_()) {
+                if (name.startsWith("naturalist:") && name.endsWith("_variant")) {
+                    if (!(registries.m_128423_(name) instanceof CompoundTag selected)) {
+                        throw new IllegalStateException("Invalid Naturalist registry compound");
+                    }
+                    projection.m_128365_(name, selected);
+                    count++;
+                }
+            }
+            if (count != 48) throw new IllegalStateException("Expected 48 Naturalist registries");
+            writeProjection(staged, "naturalist-variants.nbt", projection);
+        }
+        if (!exposure) return;
         var key = "exposure:lens";
-        if (!(encoded instanceof CompoundTag registries) ||
-            !(registries.m_128423_(key) instanceof CompoundTag lens)) {
+        if (!(registries.m_128423_(key) instanceof CompoundTag lens)) {
             throw new IllegalStateException("Exposure lens is not network-synchronized");
         }
         write(staged, "exposure-lens.nbt", key, lens);
@@ -42,6 +58,10 @@ final class Pw2ExposureLensProbe {
     private static void write(Path staged, String file, String key, CompoundTag registry) throws IOException {
         var projection = new CompoundTag();
         projection.m_128365_(key, registry);
+        writeProjection(staged, file, projection);
+    }
+
+    private static void writeProjection(Path staged, String file, CompoundTag projection) throws IOException {
         var bytes = new java.io.ByteArrayOutputStream();
         try (var out = new DataOutputStream(bytes)) { NbtIo.m_128941_(projection, out); }
         if (bytes.size() > 1048576) throw new IOException("Selected registry sample exceeds capture limit");

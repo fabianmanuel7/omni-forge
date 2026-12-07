@@ -1,0 +1,33 @@
+{
+  "packVersion": "9.3.0",
+  "forgeVersion": "47.4.20",
+  "naturalistVersion": "2.0.9",
+  "naturalistJarSha256": "b721713241003bf48ffde307a57e4c8572f48df3dcac08ffe7baacc919748fc2",
+  "scope": "Original RegistrySynchronization network NBT, only Naturalist registry subtrees; local loopback, online mode, secure profile and whitelist, no player or session",
+  "runs": [
+    {
+      "port": 25743,
+      "bytes": 21191,
+      "rawSha256": "04f7896eb15b0e244a9637f6c23e36665d995c90d9159af9409062dff0247ab1"
+    },
+    {
+      "port": 25744,
+      "bytes": 21191,
+      "rawSha256": "1a7df552b6753b3aedfc60e922a30acf129cfa9415619a9a941b7870508a5535"
+    }
+  ],
+  "comparison": {
+    "typedNbtDeepEqual": true,
+    "registries": 48,
+    "variants": 99,
+    "largestRegistry": 8,
+    "biomeReferences": 190,
+    "largestBiomeList": 24,
+    "tooltipKeys": [
+      "tooltip.naturalist.bass_large",
+      "tooltip.naturalist.bass_medium",
+      "tooltip.naturalist.bass_small"
+    ]
+  },
+  "liveJoinVerified": false
+}

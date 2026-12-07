@@ -56,6 +56,10 @@ test('committed stock ModList requirements inventory is complete for the recorde
   assert.equal(scope.forgeRegistrySnapshots, 28)
   assert.equal(scope.forgeConfigDocs, 36)
   assert.equal(scope.syncedDatapackRegistries, 56)
+  assert.equal(scope.datapackRegistryWriterEvidence.verified.length, 52)
+  assert.deepEqual([...scope.datapackRegistryWriterEvidence.pending].sort(), [
+    'exposure:color_palette', 'exposure:filter', 'twilight:magic_paintings', 'twilight:restrictions'
+  ])
   assert.equal(scope.datapackRegistries.filter(x => x.startsWith('naturalist:')).length, 48)
   assert.ok(scope.datapackRegistries.includes('exposure:lens'))
 })

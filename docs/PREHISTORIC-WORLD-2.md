@@ -172,6 +172,10 @@ node tools/pw2-coverage.js --capture "$RUN/pw2-stock-post-frames/requirements.ts
   [Framework PLAY](../evidence/pw2-audit-framework-play.md): lectores
   parciales en laboratorio, nunca anunciados.
 
+- [Naturalist 2.0.9](../evidence/pw2-audit-naturalist.md): lector candidato de
+  48 registros y 99 variantes emitidas por el serializador original. El
+  inventario distingue registros con evidencia de canales de juego.
+
 ## Laboratorio de adaptadores
 
 - [Create y Steam 'n' Rails](../evidence/pw2-audit-create.md)

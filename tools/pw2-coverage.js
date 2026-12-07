@@ -98,6 +98,10 @@ function parseRequirements (bytes) {
   }
 }
 
+const stockDatapacks = require('../evidence/fixtures/pw2-stock-login-requirements.json').datapackRegistries
+const naturalistWriterVerified = new Set(stockDatapacks.filter(name => name.startsWith('naturalist:') && name.endsWith('_variant')))
+const otherWriterVerified = new Set(['create:potato_projectile/type', 'exposure:lens', 'moonlight:map_markers', 'moonlight:soft_fluids'])
+
 function coverage (requirements) {
   if (fingerprint(status.inventory) !== status.statusSha256) throw new Error('STATUS inventory failed its integrity check')
   const channels = status.inventory.channels.filter(([, , allowedAbsent]) => allowedAbsent === false)
@@ -117,6 +121,11 @@ function coverage (requirements) {
     forgeRegistrySnapshots: requirements.registries.length,
     forgeConfigDocs: requirements.configs.length,
     syncedDatapackRegistries: requirements.datapackRegistries.length,
+    datapackRegistryWriterEvidence: {
+      // Stock registry serialization and reader tested; no live profile admission.
+      verified: requirements.datapackRegistries.filter(name => naturalistWriterVerified.has(name) || otherWriterVerified.has(name)),
+      pending: requirements.datapackRegistries.filter(name => !naturalistWriterVerified.has(name) && !otherWriterVerified.has(name))
+    },
     channels,
     forgeRegistries: requirements.registries.map(row => ({
       ...row, nameKnownToStockValidator: BASE_REGISTRIES.has(row.name)

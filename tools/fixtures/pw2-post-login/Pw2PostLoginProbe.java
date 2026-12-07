@@ -77,9 +77,11 @@ public final class Pw2PostLoginProbe {
                 if (requirements != null) {
                     sample("backpacked-play", "omniforge.fixture.Pw2BackpackedPlayEncoder", staged);
                     sample("framework-play", "omniforge.fixture.Pw2FrameworkPlayEncoder", staged);
-                    if ("1".equals(System.getenv("OMNI_PW2_EXPOSURE_LENS"))) {
-                        try { Pw2ExposureLensProbe.capture(event.getServer(), staged); }
-                        catch (Exception | LinkageError failure) { sampleFailure(staged, "exposure-lens", failure); }
+                    boolean exposure = "1".equals(System.getenv("OMNI_PW2_EXPOSURE_LENS"));
+                    boolean naturalist = "1".equals(System.getenv("OMNI_PW2_NATURALIST"));
+                    if (exposure || naturalist) {
+                        try { Pw2ExposureLensProbe.capture(event.getServer(), staged, exposure, naturalist); }
+                        catch (Exception | LinkageError failure) { sampleFailure(staged, "datapack-nbt", failure); }
                     }
                 }
                 Files.move(staged, OUTPUT, StandardCopyOption.ATOMIC_MOVE);
