@@ -1,0 +1,5 @@
+file	mode	holder	name	registryId	wireHolder	bodyBytes
+stock-sound-position-registered.bin	position	registered	create:cardboard_bonk	4237	4238	31
+stock-sound-entity-registered.bin	entity	registered	create:cardboard_bonk	4237	4238	21
+stock-sound-position-inline.bin	position	inline	omniforge:synthetic_sound	-1	0	61
+stock-sound-entity-inline.bin	entity	inline	omniforge:synthetic_sound	-1	0	51

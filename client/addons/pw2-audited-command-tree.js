@@ -116,9 +116,14 @@ function parseTemplate (reader, parser) {
 // installer or a complete command tree codec. The caller must supply the
 // registry from this same server session; a capture's IDs are not constants.
 function decodePw2AuditedCommandTree (bytes, snapshot) {
-  const names = commandRegistrations(snapshot)
+  return decodeWithCommandReaders(bytes, commandRegistrations(snapshot), parseTemplate)
+}
+
+// Both entry points share the same bounded framing parser; the offline
+// subset retains its old named-template rules.
+function decodeWithCommandReaders (bytes, names, readTemplate, maxNodes = MAX_NODES, maxRefs = MAX_CHILD_REFS) {
   const reader = new Reader(bytes)
-  const count = reader.count(MAX_NODES)
+  const count = reader.count(maxNodes)
   if (!count) throw new Error('Empty PW2 command tree')
   const nodes = []
   let edges = 0
@@ -126,7 +131,7 @@ function decodePw2AuditedCommandTree (bytes, snapshot) {
     const flags = reader.byte()
     const kind = flags & 3
     if (flags > 31 || kind === 3 || ((flags & 16) && kind !== 2)) throw new Error('Invalid PW2 command node flags')
-    const children = reader.list(r => r.count(count - 1), Math.min(count, MAX_CHILD_REFS - edges))
+    const children = reader.list(r => r.count(count - 1), Math.min(count, maxRefs - edges))
     edges += children.length
     if (children.length !== new Set(children).size || children.includes(i)) throw new Error('Invalid PW2 command children')
     const redirect = flags & 8 ? reader.count(count - 1) : undefined
@@ -135,7 +140,7 @@ function decodePw2AuditedCommandTree (bytes, snapshot) {
     if (kind === 2) {
       id = reader.count(0x7fffffff)
       parser = names.get(id)
-      properties = parseTemplate(reader, parser)
+      properties = readTemplate(reader, parser)
       if (flags & 16) {
         suggestion = text.decode(reader.bytes(512))
         if (!RESOURCE.test(suggestion) || /\s/.test(suggestion)) throw new Error('Invalid PW2 command suggestion location')
@@ -150,7 +155,16 @@ function decodePw2AuditedCommandTree (bytes, snapshot) {
 }
 
 function reencodePw2AuditedCommandTree (bytes, snapshot) {
-  const { nodes, rootIndex } = decodePw2AuditedCommandTree(bytes, snapshot)
+  return encodeWithCommandWriter(decodePw2AuditedCommandTree(bytes, snapshot), writeAuditedTemplate)
+}
+
+function writeAuditedTemplate (parser, props) {
+  if (parser === BRIGADIER_INT) return writeInteger(props)
+  if (parser === CATEGORY || parser === SKILL) return writePw2PuffishTemplate(parser, props)
+  return EMPTY_ARGUMENTS.has(parser) ? Buffer.alloc(0) : writeRemainingTemplate(parser, props, writeString)
+}
+
+function encodeWithCommandWriter ({ nodes, rootIndex }, writeTemplate) {
   const result = [integer(nodes.length)]
   for (const node of nodes) {
     result.push(integer(node.flags), list(node.children, integer))
@@ -158,12 +172,7 @@ function reencodePw2AuditedCommandTree (bytes, snapshot) {
     if (node.name !== undefined) result.push(writeString(node.name))
     if (node.parser !== undefined) {
       result.push(integer(node.id))
-      if (node.parser === BRIGADIER_INT) result.push(writeInteger(node.properties))
-      else if (node.parser === CATEGORY || node.parser === SKILL) {
-        result.push(writePw2PuffishTemplate(node.parser, node.properties))
-      } else if (!EMPTY_ARGUMENTS.has(node.parser)) {
-        result.push(writeRemainingTemplate(node.parser, node.properties, writeString))
-      }
+      result.push(writeTemplate(node.parser, node.properties))
     }
     if (node.suggestion !== undefined) result.push(str(node.suggestion))
   }
@@ -173,5 +182,7 @@ function reencodePw2AuditedCommandTree (bytes, snapshot) {
 
 module.exports = {
   PUFFISH_VERSION, PUFFISH_JAR_SHA256, CATEGORY, SKILL, EMPTY_ARGUMENT_NAMES,
+  commandRegistrations, readString, writeString, decodeWithCommandReaders, encodeWithCommandWriter,
+  readAuditedTemplate: parseTemplate, writeAuditedTemplate,
   readPw2PuffishTemplate, writePw2PuffishTemplate, decodePw2AuditedCommandTree, reencodePw2AuditedCommandTree
 }

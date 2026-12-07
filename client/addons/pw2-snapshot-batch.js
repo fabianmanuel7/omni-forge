@@ -5,6 +5,7 @@ const { readSnapshot } = require('../fml3')
 const { registries } = require('../../evidence/fixtures/pw2-stock-login-requirements.json')
 const { projectPw2BlockItemRemaps } = require('./pw2-block-item-remaps')
 const { FLUID, FLUID_TYPE, projectPw2FluidRegistry } = require('./pw2-fluid-registries')
+const { SOUND_EVENT, projectPw2SoundEvents } = require('./pw2-stock-sound')
 
 const STOCK = new Map(registries.map(row => [row.name, Object.freeze({ ...row })]))
 const STOCK_REGISTRY_COUNT = 28
@@ -82,7 +83,8 @@ function stockProjectionPlan () {
   return new Map([
     [ITEM, projectItems],
     [FLUID, snapshot => projectPw2FluidRegistry(FLUID, snapshot)],
-    [FLUID_TYPE, snapshot => projectPw2FluidRegistry(FLUID_TYPE, snapshot)]
+    [FLUID_TYPE, snapshot => projectPw2FluidRegistry(FLUID_TYPE, snapshot)],
+    [SOUND_EVENT, projectPw2SoundEvents]
   ])
 }
 

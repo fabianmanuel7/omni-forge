@@ -64,6 +64,9 @@ test('PW2 batch publishes only complete structural registries and detached typed
     assert.equal(item.behaviorApplied, false)
     assert.equal(view.getProjection('minecraft:fluid').count, 52)
     assert.equal(view.getProjection('forge:fluid_type').count, 25)
+    const sounds = view.getProjection('minecraft:sound_event')
+    assert.equal(sounds.count, 5004)
+    assert.deepEqual(sounds.getById(0), { id: 0, name: 'test:r0' })
     assert.throws(() => view.getProjection(BLOCK), /no semantic projector/)
     assert.throws(() => tx.stage(mock(order[0])), /closed/)
   }
@@ -142,6 +145,7 @@ test('all 28 exact original registry frames stage; native Bagus item writer reso
   assert.equal(result.getProjection(ITEM).getById(independentlyReadItem).name, 'create:andesite_alloy')
   assert.equal(result.getProjection('minecraft:fluid').count, 52)
   assert.equal(result.getProjection('forge:fluid_type').count, 25)
+  assert.equal(result.getProjection('minecraft:sound_event').count, 5004)
   if (process.env.OMNI_PW2_BAGUS_ITEM_DIALOG_DIR === capture) {
     const bytes = readFileSync(join(capture, 'bagus-item-dialog-mod-item.bin'))
     assert.deepEqual(decodePw2BagusItemDialog(bytes, result.getProjection(ITEM)).stack, {

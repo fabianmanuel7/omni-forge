@@ -12,6 +12,16 @@ const HANDSHAKE = 'fml:handshake'
 const PLATFORM_CHANNELS = new Set(['fml:play', HANDSHAKE, WRAPPER])
 const COMMANDS = 'minecraft:command_argument_type'
 
+// A leading UTF-8 BOM is not part of any real Forge registry key. Do not
+// normalize one into the name of an audited parser in the private replay.
+class SessionRegistryReader extends Reader {
+  resource () {
+    const n = this.bytes(512).toString('latin1')
+    if (!RESOURCE.test(n) || /\s/.test(n)) throw new Error('Invalid PW2 registry resource')
+    return n
+  }
+}
+
 function mapUnique (values) {
   const result = new Map(values)
   if (result.size !== values.length) throw new Error('Duplicate map key')
@@ -77,7 +87,7 @@ function readSnapshot (r) {
 }
 
 function attachFml3 (client, { inventory, policy, onFailure, report, localPlayObservers, localLoginExtensions,
-  localTierOrderDecoder, localDatapackBatch }) {
+  localTierOrderDecoder, localDatapackBatch, localSessionCommands }) {
   // An in-memory replay candidate, not a profile capability. Ordinary
   // sessions neither load PW2 readers nor forward raw NBT to this path.
   if (localDatapackBatch !== undefined &&
@@ -85,6 +95,16 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
      policy.datapackRegistries?.size)) {
     throw new Error('Expected an exclusive original PW2 batch decoder')
   }
+  // The ordinary Minecraft connection uses the upstream deserializer. This
+  // resolver is exclusively for an in-memory replay, not a live capability.
+  // Refuse protocol Client instances even before their socket is connected.
+  if (localSessionCommands !== undefined &&
+    (localSessionCommands !== require('./addons/pw2-session-commands').PW2_SESSION_COMMANDS ||
+     policy.registries.has(COMMANDS) || client.version !== '1.20.1' ||
+     client.socket || typeof client.setSocket === 'function')) {
+    throw new Error('Expected an exclusive original PW2 command decoder on an in-memory client')
+  }
+  let installedCommandSchema
   let batchInstalled = false
   let listed = false
   let failed = false
@@ -100,7 +120,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   const postSeen = policy.postLogin?.size ? new Map() : null
   // The PW2 post-list lane uses Forge's single wrapped queue. Bound all
   // transaction IDs when enabled, including core frames; exclude raw queries.
-  const wrappedIds = postSeen ? new Set() : null
+  const wrappedIds = postSeen || localSessionCommands ? new Set() : null
   const receivedRegistries = new Set()
   let expectedRegistries = new Set()
   let expectedDatapackRegistries = []
@@ -216,7 +236,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       reply(messageId, response, inner)
       return
     }
-    const r = new Reader(payload)
+    const r = localSessionCommands ? new SessionRegistryReader(payload) : new Reader(payload)
     const id = r.count(255)
     if (id === 5) {
       // Forge sets noResponse() for display-only metadata.
@@ -262,6 +282,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
         if (local === version) negotiated.set(name, local)
       }
       expectedRegistries = new Set(remote.registries)
+      if (localSessionCommands && !expectedRegistries.has(COMMANDS)) {
+        fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise its command argument registry')
+      }
       listed = true
       report('forge_mod_list', { mods: remote.mods.length, channels: remote.channels.size,
         implementedChannels: negotiated.size, registries: remote.registries.length })
@@ -293,7 +316,16 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
           addonNames: [...snapshot.entries.keys()].filter(id => !id.startsWith('minecraft:')).sort()
         })
       }
-      if (name === COMMANDS && snapshot && !policy.registries.has(name)) {
+      if (name === COMMANDS && localSessionCommands) {
+        if (!snapshot) fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 command registry requires a full snapshot')
+        try {
+          // Publish only after the original frame is completely parsed and
+          // its full typed schema installed. Never ACK an unknown template.
+          installedCommandSchema = localSessionCommands.install(snapshot)
+        } catch (err) {
+          fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 command registry: ' + err.message)
+        }
+      } else if (name === COMMANDS && snapshot && !policy.registries.has(name)) {
         if (snapshot.aliases.size || snapshot.overrides.size || snapshot.blocked.length) {
           fail('forge_login', 'UNSUPPORTED_REGISTRY', 'Command registry includes unsupported remappings.')
         }
@@ -421,6 +453,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     },
     getDatapackRegistry (name) {
       return installedDatapackRegistries.get(name)
+    },
+    getLocalCommandSchema () {
+      return installedCommandSchema
     }
   }
 }
