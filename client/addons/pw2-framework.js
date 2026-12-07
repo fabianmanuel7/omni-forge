@@ -39,6 +39,7 @@ function decodeFrameworkConfig (frame) {
 // apply this document to its own session consumers, including any applicable
 // config-load hooks, and explicitly confirm success. Nothing is advertised by
 // this factory and no play/gameplay implementation is implied.
+
 function createPw2FrameworkConfigSession (applyConfig) {
   if (typeof applyConfig !== 'function') throw new TypeError('Framework config requires a session-bound sink')
   let installed = 0
@@ -70,4 +71,21 @@ function createPw2FrameworkConfigSession (applyConfig) {
   })
 }
 
-module.exports = { CHANNEL, VERSION, MAX_FRAME_BYTES, decodeFrameworkConfig, createPw2FrameworkConfigSession }
+// Dedicated replay sink: copies only projected values into private memory, and
+// never invokes a caller-supplied callback or a runtime configuration loader.
+const replayLogins = new WeakSet()
+const isPw2FrameworkReplayLogin = fn => replayLogins.has(fn)
+
+function createPw2FrameworkReplayConfigSession () {
+  const projected = new Map()
+  const session = createPw2FrameworkConfigSession((key, settings) => {
+    if (projected.has(key)) return false
+    projected.set(key, settings)
+    return true
+  })
+  replayLogins.add(session.handler.login)
+  return session
+}
+
+module.exports = { CHANNEL, VERSION, MAX_FRAME_BYTES, decodeFrameworkConfig, createPw2FrameworkConfigSession,
+  createPw2FrameworkReplayConfigSession, isPw2FrameworkReplayLogin }

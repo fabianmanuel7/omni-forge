@@ -1,0 +1,143 @@
+{
+  "scope": "Two exact stock PW2 Forge 47.4.20 captures; independent socket-free full queue replays without PLAY, authentication or live connection.",
+  "originalSlots": 73,
+  "localReplies": 71,
+  "noResponseSlots": [
+    1,
+    2
+  ],
+  "verifiedRegistries": 28,
+  "verifiedForgeConfigFrames": 36,
+  "verifiedFrameworkQueries": 4,
+  "verifiedBackpackedLoginQueries": 1,
+  "blockIdsWithDifferentNamesBetweenTheseBoots": 459,
+  "boots": [
+    {
+      "nativeStateOrderSha256": "5e450c7205c29107ce96ba663e4b63345730cc37bf85066b53ba10126beb0e3e",
+      "artifacts": {
+        "forge-registry-22.bin": {
+          "bytes": 546496,
+          "sha256": "24897d3d98d377be3508d00b7118af47aa5e546db4353664492e0551404d2e43"
+        },
+        "block-catalog-authority.tsv": {
+          "bytes": 594224,
+          "sha256": "24b12d35e3632a2997dbe03044d04d7d8f323666b6fcb86d12932ba0c9a97556"
+        },
+        "block-catalog-state-map.tsv": {
+          "bytes": 619452,
+          "sha256": "51634fbbd9dd1ae5459074e48e51ff51b46a0aa4759e503a3c2feaad7006e0a9"
+        },
+        "early-fml-display.bin": {
+          "bytes": 15757,
+          "sha256": "42c823cfc489ab0d900f5f1effdd756cf5b20a251840e82834c7aba8127be79b"
+        },
+        "forge-config-queue.tsv": {
+          "bytes": 6107,
+          "sha256": "bd8a55a7de6e6ef8e6fa6ba6c9460e0faa52f92d60dd8799abd41a12c5e48c63"
+        },
+        "forge-config-queue-data.bin": {
+          "bytes": 129787,
+          "sha256": "93a2f60fcf29bcf82a57d0009210d67021d70ce5ae5e1e169ba9fdcbff78a9c3"
+        },
+        "ack.txt": {
+          "bytes": 6,
+          "sha256": "40c3a3ac2d2591caa24940ea0b3ce478e5ded5480c9f2ad81e405ea04e641946"
+        },
+        "framework-0.bin": {
+          "bytes": 26719,
+          "sha256": "c1034624049c6c870a5bbeaa62abae8825353a5e600241898a93b644a45db96a"
+        },
+        "framework-1.bin": {
+          "bytes": 8241,
+          "sha256": "27c5fda05c5c3cb7b79154e3c30c842d7931ffd3e159e265e2ac7bf89e5da16d"
+        },
+        "framework-2.bin": {
+          "bytes": 2629,
+          "sha256": "a94f5ee2d0e8fb1caf15be13585aaa866b5e6ec01d3fa21c332535a2c64b2aa0"
+        },
+        "framework-3.bin": {
+          "bytes": 1664,
+          "sha256": "7bed6e46296628d98795b01342e21ffa38a048144aa3d87f2d43b1c46f4fa4bd"
+        },
+        "backpacked.bin": {
+          "bytes": 360,
+          "sha256": "8e98680b02c00f3456c0604add7e91ca19dce3377d42f04ec0c342e1f1d60a1e"
+        }
+      }
+    },
+    {
+      "nativeStateOrderSha256": "5414cf0fdda5132a06be8fa04910560514ead28a6c83229ce4574b12775f4df3",
+      "artifacts": {
+        "forge-registry-22.bin": {
+          "bytes": 546496,
+          "sha256": "a7c9b171a86468cfd4571f0f1dedc3e9524bd595d779e4c31237e9d7fe7c8a3d"
+        },
+        "block-catalog-authority.tsv": {
+          "bytes": 594224,
+          "sha256": "077bb9b8c869728809b1d7519bad1f946e9e37afee808e3f6b9be5f6041386fb"
+        },
+        "block-catalog-state-map.tsv": {
+          "bytes": 619452,
+          "sha256": "61bddda036c43068d317031f121cb8c305c48bf91354e6d1e54b757cd676ecab"
+        },
+        "early-fml-display.bin": {
+          "bytes": 15757,
+          "sha256": "42c823cfc489ab0d900f5f1effdd756cf5b20a251840e82834c7aba8127be79b"
+        },
+        "forge-config-queue.tsv": {
+          "bytes": 6107,
+          "sha256": "d344b15cf0ee6dfda809589f8a191021984d7befdaf665ea1cec0f22d89af05a"
+        },
+        "forge-config-queue-data.bin": {
+          "bytes": 129787,
+          "sha256": "699eb7aa8e97807ac9ac1bad42ce7326dc234ee30e07159cdcede7d54a06b283"
+        },
+        "ack.txt": {
+          "bytes": 6,
+          "sha256": "40c3a3ac2d2591caa24940ea0b3ce478e5ded5480c9f2ad81e405ea04e641946"
+        },
+        "framework-0.bin": {
+          "bytes": 26719,
+          "sha256": "c1034624049c6c870a5bbeaa62abae8825353a5e600241898a93b644a45db96a"
+        },
+        "framework-1.bin": {
+          "bytes": 8241,
+          "sha256": "27c5fda05c5c3cb7b79154e3c30c842d7931ffd3e159e265e2ac7bf89e5da16d"
+        },
+        "framework-2.bin": {
+          "bytes": 2629,
+          "sha256": "a94f5ee2d0e8fb1caf15be13585aaa866b5e6ec01d3fa21c332535a2c64b2aa0"
+        },
+        "framework-3.bin": {
+          "bytes": 1664,
+          "sha256": "7bed6e46296628d98795b01342e21ffa38a048144aa3d87f2d43b1c46f4fa4bd"
+        },
+        "backpacked.bin": {
+          "bytes": 360,
+          "sha256": "8e98680b02c00f3456c0604add7e91ca19dce3377d42f04ec0c342e1f1d60a1e"
+        }
+      }
+    }
+  ],
+  "focusedCombined": {
+    "tests": 31,
+    "pass": 31,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  "regression": {
+    "tests": 745,
+    "pass": 717,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 28
+  },
+  "secondBootQueueFocused": {
+    "tests": 4,
+    "pass": 4,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0
+  }
+}

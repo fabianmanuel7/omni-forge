@@ -192,15 +192,73 @@ function prepareLocalMeleeTypeReplay (options, policy, client) {
   }
 }
 
+// Only an in-memory transcript witness, never an additional advertised
+// channel. buildPolicy normalizes handler objects, so pin the validated
+// normalized objects as well as verifying the original login function brands.
+function prepareStockQueueReplay (evidence, policy, client, augment, observers, extensions) {
+  const { isPw2StockForgeConfigQueue } = require('./pw2-stock-forge-config-queue')
+  const { createHash } = require('node:crypto')
+  const fw = require('./addons/pw2-framework')
+  const bag = require('./addons/pw2-backpacked')
+  if (!evidence || Object.getPrototypeOf(evidence) !== Object.prototype || Reflect.ownKeys(evidence).length !== 2 ||
+      !['config', 'postFrames'].every(key => Object.hasOwn(Object.getOwnPropertyDescriptor(evidence, key) ?? {}, 'value'))) {
+    throw new Error('Expected exact PW2 config and post-login transcript evidence')
+  }
+  const { config: witness, postFrames } = evidence
+  const framework = policy.postLogin?.get(fw.CHANNEL)
+  const backpacked = policy.postLogin?.get(bag.CHANNEL)
+  const valid = (handler, brand, version, count, max) => Object.isFrozen(handler) && brand(handler?.login) &&
+    handler.version === version && handler.messages === count && handler.maxBytes === max && handler.maxReplyBytes === 1
+  const exclusive = () => !policy.channels.size && !policy.earlyLogin?.size && !policy.mods.length &&
+    !policy.registries.size && !policy.datapackRegistries.size && !observers?.size && !extensions?.size &&
+    policy.postLogin?.size === 2 && policy.postLogin.get(fw.CHANNEL) === framework && policy.postLogin.get(bag.CHANNEL) === backpacked &&
+    capabilityVersion(policy, 'tacz:handshake') === '1.0.14' && capabilityVersion(policy, 'tacztweaks:handshake') === '2.15'
+  if (!isSocketFreePw2ReplayClient(client) || !augment || !isPw2StockForgeConfigQueue(witness) || !exclusive() ||
+      !valid(framework, fw.isPw2FrameworkReplayLogin, fw.VERSION, 4, fw.MAX_FRAME_BYTES) ||
+      !valid(backpacked, bag.isPw2BackpackedCatalogLogin, bag.VERSION, 1, bag.CATALOG_BYTES)) {
+    throw new Error('Expected exclusive original PW2 Forge queue evidence and post-login handlers on an in-memory client')
+  }
+  if (!Array.isArray(postFrames) || postFrames.length !== 5 || Object.getPrototypeOf(postFrames) !== Array.prototype ||
+      Reflect.ownKeys(postFrames).length !== 6) throw new Error('Expected five original PW2 post-login frames')
+  const postHashes = []
+  const frameworkKeys = new Set()
+  for (let i = 0; i < 5; i++) {
+    const frame = Object.getOwnPropertyDescriptor(postFrames, String(i))?.value
+    if (!Buffer.isBuffer(frame)) throw new Error('Expected an exact PW2 post-login frame')
+    if (i < 4) frameworkKeys.add(fw.decodeFrameworkConfig(frame).key)
+    else bag.decodePw2BackpackedCatalog(frame)
+    postHashes.push(createHash('sha256').update(frame).digest('hex'))
+  }
+  if (frameworkKeys.size !== 4) throw new Error('Expected distinct original PW2 Framework configs')
+  return {
+    checkPhase (slot, id, channel, body) {
+      const expected = slot === 0 ? ['tacz:handshake', 2] : slot === 1 ? ['tacztweaks:handshake', 0] :
+        slot === 2 ? [HANDSHAKE, 5] : slot === 3 ? [HANDSHAKE, 1] : slot < 32 ? [HANDSHAKE, 3] :
+          slot < 68 ? [HANDSHAKE, 4] : slot < 72 ? [fw.CHANNEL, 3] : [bag.CHANNEL, 28]
+      if (!exclusive() || slot > 72 || id !== slot || expected[0] !== channel || body[0] !== expected[1] ||
+          (slot >= 68 && createHash('sha256').update(body).digest('hex') !== postHashes[slot - 68])) {
+        fail('forge_login', 'INVALID_FML_SEQUENCE', 'Unexpected PW2 Forge replay slot, phase or handler')
+      }
+    },
+    checkConfig (id, name, body) {
+      const row = witness.receipts[id - 32]
+      if (!row || row.queueIndex !== id || row.name !== name || row.bodyBytes !== body.length ||
+          createHash('sha256').update(body).digest('hex') !== row.bodySha256) {
+        fail('forge_login', 'UNSUPPORTED_FORGE_CONFIGURATION', 'PW2 Forge config differs from witnessed queue slot')
+      }
+    }
+  }
+}
+
 // The typed augment witness covers only detached stock MessageSyncAugmentChange
 // bodies. It does not configure a PLAY handler or mutate any backpack.
-function prepareLocalAugmentReplay (options, policy, client, localPlayObservers, localLoginExtensions) {
+function prepareLocalAugmentReplay (options, policy, client, localPlayObservers, localLoginExtensions, stockQueue) {
   if (!options || !isSocketFreePw2ReplayClient(client) ||
       Object.getPrototypeOf(options) !== Object.prototype ||
       Object.keys(options).length !== 3 ||
       Object.keys(options).some(key => !['authority', 'manifest', 'samples'].includes(key)) ||
       policy.registries.has(AUGMENT_TYPES) || policy.channels.has(BACKPACKED_PLAY) ||
-      policy.earlyLogin?.has(BACKPACKED_PLAY) || policy.postLogin?.has(BACKPACKED_PLAY) ||
+      policy.earlyLogin?.has(BACKPACKED_PLAY) || (!stockQueue && policy.postLogin?.has(BACKPACKED_PLAY)) ||
       localPlayObservers?.has(BACKPACKED_PLAY) || localLoginExtensions?.has(BACKPACKED_PLAY)) {
     throw new Error('Expected exclusive PW2 augment type evidence on an in-memory client')
   }
@@ -708,7 +766,7 @@ function readSnapshot (r) {
 }
 
 function attachFml3 (client, { inventory, policy, onFailure, report, localPlayObservers, localLoginExtensions,
-  localTierOrderDecoder, localDatapackBatch, localSessionCommands, localMobRegistryEvidence, localInventoryRegistryEvidence,
+  localStockForgeQueueReplay, localTierOrderDecoder, localDatapackBatch, localSessionCommands, localMobRegistryEvidence, localInventoryRegistryEvidence,
   localBlockEntityRegistryEvidence, localMeleeTypeRegistryEvidence, localAugmentRegistryEvidence,
   localEnforcementRegistryEvidence, localMenuRegistryEvidence, localAeKeyRegistryEvidence, localFluidRegistryEvidence,
   localAetherAdvancementSoundRegistryEvidence, localRecipeSerializerRegistryEvidence, localSoundEventRegistryEvidence,
@@ -741,8 +799,10 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     : prepareLocalBlockEntityReplay(localBlockEntityRegistryEvidence, policy, client)
   const meleeTypeReplay = localMeleeTypeRegistryEvidence === undefined ? null
     : prepareLocalMeleeTypeReplay(localMeleeTypeRegistryEvidence, policy, client)
+  const stockQueue = localStockForgeQueueReplay === undefined ? null : prepareStockQueueReplay(localStockForgeQueueReplay,
+    policy, client, localAugmentRegistryEvidence, localPlayObservers, localLoginExtensions)
   const augmentReplay = localAugmentRegistryEvidence === undefined ? null
-    : prepareLocalAugmentReplay(localAugmentRegistryEvidence, policy, client, localPlayObservers, localLoginExtensions)
+    : prepareLocalAugmentReplay(localAugmentRegistryEvidence, policy, client, localPlayObservers, localLoginExtensions, stockQueue)
   const enforcementReplay = localEnforcementRegistryEvidence === undefined ? null
     : prepareLocalEnforcementReplay(localEnforcementRegistryEvidence, policy, client)
   const menuTypeReplay = localMenuRegistryEvidence === undefined ? null
@@ -890,6 +950,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 inventory is only available in an in-memory replay')
     }
     if (channel !== WRAPPER) {
+      if (stockQueue) fail('forge_login', 'UNKNOWN_LOGIN_CHANNEL', 'PW2 Forge queue requires wrapped requests')
       if (isLoginOnlyChannel(channel)) {
         fail('forge_login', 'UNKNOWN_LOGIN_CHANNEL', 'Expected Forge login wrapper for ' + channel)
       }
@@ -911,6 +972,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     if (!RESOURCE.test(inner)) throw new Error('Invalid wrapped login channel')
     const payload = outer.bytes()
     outer.finish()
+    if (stockQueue) stockQueue.checkPhase(wrappedIds.size, messageId, inner, payload)
     if (earlySeen && seenEarlyId(messageId)) {
       fail('forge_login', 'INVALID_EARLY_LOGIN_SEQUENCE', 'Repeated wrapped query index after early login.')
     }
@@ -952,7 +1014,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       const post = policy.postLogin?.get(inner)
       if (post) {
         const count = postSeen.get(inner) ?? 0
-        if (!listed || receivedRegistries.size !== expectedRegistries.size || count >= post.messages) {
+        if (!listed || receivedRegistries.size !== expectedRegistries.size || count >= post.messages ||
+            (stockQueue && (receivedRegistries.size !== 28 || !installedNativeCatalogs?.has(ENTITY_TYPES) ||
+            syncedConfig.size !== 36 || (inner === BACKPACKED_PLAY && postSeen.get('framework:handshake') !== 4)))) {
           fail('forge_login', 'INVALID_POST_LOGIN_SEQUENCE', 'Unexpected post-list login query: ' + inner)
         }
         if (!payload.length || payload.length > post.maxBytes) {
@@ -1074,6 +1138,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     if (!listed) fail('forge_login', 'INVALID_FML_SEQUENCE', 'Expected Forge ModList before handshake message.')
     if (id === 3) {
       const name = r.resource()
+      if (stockQueue && PW2_NATIVE_CATALOG_PREFIX[messageId - 4] !== name) {
+        fail('forge_login', 'INVALID_FML_SEQUENCE', 'Unexpected PW2 registry queue position')
+      }
       const snapshot = r.bool() ? readSnapshot(r) : (r.finish(), null)
       if (!expectedRegistries.has(name) || receivedRegistries.has(name)) {
         fail('forge_login', 'INVALID_FML_SEQUENCE', 'Unexpected registry: ' + name)
@@ -1194,15 +1261,21 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     }
     if (id === 4) {
       const name = r.string(1024)
-      const payload = r.bytes()
+      const document = r.bytes()
       r.finish()
+      if (stockQueue) {
+        if (receivedRegistries.size !== 28 || !installedNativeCatalogs?.has(ENTITY_TYPES)) {
+          fail('forge_login', 'INVALID_FML_SEQUENCE', 'PW2 config arrived before the original registry witnesses')
+        }
+        stockQueue.checkConfig(messageId, name, payload)
+      }
       if (syncedConfig.has(name)) fail('forge_login', 'INVALID_FML_SEQUENCE', 'Repeated config: ' + name)
       if (name === 'forge-server.toml') {
-        parseForgeServerConfig(payload)
-      } else {
+        parseForgeServerConfig(document)
+      } else if (!stockQueue) {
         const handler = policy.configurationFiles.get(name)
         if (!handler) fail('forge_login', 'UNSUPPORTED_FORGE_CONFIGURATION', 'No local parser for ' + name)
-        handler.load(payload)
+        handler.load(document)
       }
       syncedConfig.add(name) // Only duplicate detection uses this state.
       report('forge_configuration', { name })
@@ -1224,7 +1297,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     }))
   }
   client.on('custom_payload', guarded('forge_play', packet => {
-    if (enforcementReplay || menuTypeReplay || aeKeyReplay || fluidReplay || hasNativeCatalogs) {
+    if (stockQueue || enforcementReplay || menuTypeReplay || aeKeyReplay || fluidReplay || hasNativeCatalogs) {
       requireSocketFreeTypeReplay()
       fail('forge_play', 'UNSUPPORTED_PLAY_CHANNEL', 'PW2 catalog proofs do not permit PLAY handlers')
     }
@@ -1271,7 +1344,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       if (!listed) fail('forge_login', 'INVALID_FML_SEQUENCE', 'No Forge ModList before play.')
       const missing = [...expectedRegistries].filter(name => !receivedRegistries.has(name))
       if (missing.length) fail('forge_login', 'INVALID_FML_SEQUENCE', 'Missing registry snapshots: ' + missing.join(', '))
-      if (enforcementReplay || menuTypeReplay || aeKeyReplay || fluidReplay || hasNativeCatalogs) {
+      if (stockQueue || enforcementReplay || menuTypeReplay || aeKeyReplay || fluidReplay || hasNativeCatalogs) {
         requireSocketFreeTypeReplay()
         fail('forge_play', 'UNSUPPORTED_PLAY_CHANNEL', 'PW2 catalog proofs do not permit PLAY entry')
       }

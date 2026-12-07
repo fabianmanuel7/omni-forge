@@ -70,24 +70,28 @@ function decodePw2BackpackedCatalog (payload) {
 
 // This is an isolated login candidate only. Do not use it as a play handler,
 // in the default profile, or as proof of modpack admission.
+const catalogLogins = new WeakSet()
+const isPw2BackpackedCatalogLogin = fn => catalogLogins.has(fn)
+
 function createPw2BackpackedCatalogSession () {
   let catalog
-  return Object.freeze({
-    handler: Object.freeze({
-      version: VERSION,
-      messages: 1,
-      maxBytes: CATALOG_BYTES,
-      maxReplyBytes: 1,
-      login (payload) {
-        if (catalog !== undefined) throw new Error('Repeated PW2 Backpacked catalog')
-        const next = decodePw2BackpackedCatalog(payload)
-        const response = Buffer.from([ACK_ID])
-        catalog = next
-        return response
-      }
-    }),
+  const handler = Object.freeze({
+    version: VERSION,
+    messages: 1,
+    maxBytes: CATALOG_BYTES,
+    maxReplyBytes: 1,
+    login (payload) {
+      if (catalog !== undefined) throw new Error('Repeated PW2 Backpacked catalog')
+      const next = decodePw2BackpackedCatalog(payload)
+      const response = Buffer.from([ACK_ID])
+      catalog = next
+      return response
+    }
+  })
+  catalogLogins.add(handler.login)
+  return Object.freeze({ handler,
     getCatalog: () => catalog
   })
 }
 
-module.exports = { CHANNEL, VERSION, MOD_SHA256, CATALOG_BYTES, decodePw2BackpackedCatalog, createPw2BackpackedCatalogSession }
+module.exports = { CHANNEL, VERSION, MOD_SHA256, CATALOG_BYTES, decodePw2BackpackedCatalog, createPw2BackpackedCatalogSession, isPw2BackpackedCatalogLogin }

@@ -83,7 +83,7 @@ function createPw2DetachedReplayLab (root) {
   }
 
   function capture (name, max) {
-    assert.match(name, /^[a-z0-9_-]+\.(tsv|bin|nbt)$/)
+    if (name !== 'ack.txt') assert.match(name, /^[a-z0-9_-]+\.(tsv|bin|nbt)$/)
     const path = join(root, name); const info = statSync(path)
     assert.ok(info.isFile() && info.size > 0 && info.size <= max, name)
     const buffer = readFileSync(path)
@@ -141,11 +141,12 @@ function createPw2DetachedReplayLab (root) {
     }
   }
 
-  function stockStart (blockEvidence, options = {}) {
+  function stockStart (blockEvidence, options = {}, feedEarly = true) {
     const policy = buildPolicy({ loginOnly: { 'tacz:handshake': '1.0.14', 'tacztweaks:handshake': '2.15' } },
       { loginOnly: { 'tacz:handshake': createPw2TaCzEntityMappingSession, 'tacztweaks:handshake': createPw2TaczTweaksEarlyLogin } })
     const f = lab({ policy, localDatapackBatch: PW2_DATAPACK_BATCH,
       localBlockEntityRegistryEvidence: blockEvidence, ...options })
+    if (!feedEarly) return f
     f.emit(0, capture('early-tacz.bin', 400), 'tacz:handshake')
     f.emit(1, capture('early-tacz-tweaks.bin', 443), 'tacztweaks:handshake')
     f.emit(2, capture('early-fml-modlist.bin', 65536))
@@ -193,7 +194,7 @@ function createPw2DetachedReplayLab (root) {
     }
   }
 
-  function orderedLab (options) {
+  function orderedLab (options, feedEarly = true) {
     return stockStart(readBlockEvidence(), {
       localSessionCommands: PW2_SESSION_COMMANDS,
       localMobRegistryEvidence: readMobEvidence(),
@@ -203,7 +204,7 @@ function createPw2DetachedReplayLab (root) {
       localEnforcementRegistryEvidence: enforcementEvidence(),
       localMenuRegistryEvidence: menuEvidence(),
       ...options
-    })
+    }, feedEarly)
   }
 
   function enforcementEvidence () {
@@ -365,8 +366,48 @@ function createPw2DetachedReplayLab (root) {
     }
   }
 
+
+  function readFinalRegistryEvidence () {
+    const keys = [
+      'localMobEffectRegistryEvidence', 'localThrowableTypeRegistryEvidence', 'localDwarfRabbitVariantRegistryEvidence',
+      'localEnchantmentRegistryEvidence', 'localEntityTypeRegistryEvidence'
+    ]
+    const specimens = (files, max) => Object.fromEntries(files.map(file => [file, capture(file, max)]))
+    const out = {}
+    const m = require('./pw2-mob-effect')
+    out[keys[0]] = {
+      authority: capture('pw2-mob-effect-authority.tsv', m.PW2_MOB_EFFECT_MAX_AUTHORITY),
+      manifest: capture('pw2-mob-effect-samples.tsv', m.PW2_MOB_EFFECT_MAX_MANIFEST),
+      bodies: capture('pw2-mob-effect-data.bin', m.PW2_MOB_EFFECT_MAX_BODIES)
+    }
+    const t = require('./pw2-throwable-type')
+    out[keys[1]] = {
+      authority: capture('throwable-type-authority.tsv', t.PW2_THROWABLE_TYPE_AUTHORITY_MAX),
+      manifest: capture('throwable-type-samples.tsv', t.PW2_THROWABLE_TYPE_SAMPLES_MAX),
+      packSync: capture('throwable-type-pack-sync.bin', t.PW2_THROWABLE_TYPE_PACK_BYTES)
+    }
+    const r = require('./pw2-tf-dwarf-rabbit-variant')
+    out[keys[2]] = {
+      manifest: capture('tf-dwarf-rabbit-variants.tsv', r.PW2_TF_DWARF_RABBIT_VARIANT_MAX_MANIFEST),
+      samples: specimens(r.PW2_TF_DWARF_RABBIT_VARIANT_FILES, r.PW2_TF_DWARF_RABBIT_VARIANT_MAX_BODY)
+    }
+    const n = require('./pw2-enchantment')
+    out[keys[3]] = {
+      authority: capture('enchantment-authority.tsv', n.PW2_ENCHANTMENT_AUTHORITY_MAX),
+      manifest: capture('enchantment-samples.tsv', n.PW2_ENCHANTMENT_SAMPLES_MAX),
+      bodies: specimens(n.PW2_ENCHANTMENT_SAMPLE_FILES, n.PW2_ENCHANTMENT_BODY_MAX)
+    }
+    const e = require('./pw2-entity-type')
+    out[keys[4]] = {
+      authority: capture('pw2-entity-type-authority.tsv', e.PW2_ENTITY_TYPE_MAX_AUTHORITY),
+      manifest: capture('pw2-entity-type-samples.tsv', e.PW2_ENTITY_TYPE_MAX_MANIFEST),
+      bodies: capture('pw2-entity-type-data.bin', e.PW2_ENTITY_TYPE_MAX_BODIES)
+    }
+    return out
+  }
+
   return { lab, capture, orderedLab, stockStart, frames, readEvidence, readCatalogEvidence, readPtbpEvidence,
-    readBlockSerializerEvidence, assertNativeView,
+    readBlockSerializerEvidence, readFinalRegistryEvidence, assertNativeView,
     frameSnapshot, ack, progress, refused, absentSnapshot, swapFirstIds, readInventoryEvidence, menuEvidence, readAeEvidence, readFluidEvidence }
 }
 module.exports = { createPw2DetachedReplayLab, catalogLane, BLOCK, MELEE, MOA, PROFESSION, AUGMENT, ENFORCEMENT, MENU,
