@@ -1,0 +1,9 @@
+name	id	case	serializerClass	argumentClass	templateHex	file
+bookshelf:font	60	font	net.darkhax.bookshelf.api.commands.args.SingletonArgumentInfo	net.darkhax.bookshelf.impl.commands.args.FontArgument	-	remaining-command-font.bin
+bookshelf:item_output	61	item-output	net.darkhax.bookshelf.api.commands.args.SingletonArgumentInfo	net.darkhax.bookshelf.impl.commands.args.HandArgument	-	remaining-command-item-output.bin
+ftbteams:team	78	team	dev.ftb.mods.ftbteams.data.TeamArgument$Info	dev.ftb.mods.ftbteams.data.TeamArgument	-	remaining-command-team.bin
+ftbteams:team_property	79	team-property	dev.ftb.mods.ftbteams.api.property.TeamPropertyArgument$Info	dev.ftb.mods.ftbteams.api.property.TeamPropertyArgument	-	remaining-command-team-property.bin
+signpost:waystone	67	waystone	gollorum.signpost.minecraft.commands.WaystoneArgument$Info	gollorum.signpost.minecraft.commands.WaystoneArgument	-	remaining-command-waystone.bin
+quarryplus:config_argument	70	quarry-empty	com.yogpc.qp.utils.ConfigCommand$Info	com.yogpc.qp.utils.ConfigCommand$SelectorArgument	00	remaining-command-quarry-empty.bin
+quarryplus:config_argument	70	quarry-list	com.yogpc.qp.utils.ConfigCommand$Info	com.yogpc.qp.utils.ConfigCommand$SelectorArgument	0304666173740666c3b373696c04736c6f77	remaining-command-quarry-list.bin
+securitycraft:lowercased_enum	59	conversion-mode	net.geforcemods.securitycraft.commands.LowercasedEnumArgument$Info	net.geforcemods.securitycraft.commands.LowercasedEnumArgument	446e65742e6765666f7263656d6f64732e736563757269747963726166742e636f6d6d616e64732e436f6e76657274436f6d6d616e6424436f6e76657273696f6e4d6f6465	remaining-command-conversion-mode.bin

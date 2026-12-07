@@ -1,6 +1,7 @@
 'use strict'
 
 const { Reader, integer, str, list, RESOURCE } = require('../codecs')
+const { readRemainingTemplate, writeRemainingTemplate } = require('./pw2-remaining-command-templates')
 
 const PUFFISH_VERSION = '0.19.2'
 const PUFFISH_JAR_SHA256 = 'b5df0b2d3561486076bdfa9318cf143d05b3eab0ccb93a009b396eee1312ca8d'
@@ -108,7 +109,7 @@ function parseTemplate (reader, parser) {
   if (parser === BRIGADIER_INT) return readInteger(reader)
   if (parser === CATEGORY || parser === SKILL) return readPw2PuffishTemplate(reader, parser)
   if (EMPTY_ARGUMENTS.has(parser)) return undefined
-  throw new Error('Unaudited PW2 mixed-tree command parser')
+  return readRemainingTemplate(reader, parser, readString)
 }
 
 // Offline candidate for original command-tree fixture frames. This is not an
@@ -157,9 +158,11 @@ function reencodePw2AuditedCommandTree (bytes, snapshot) {
     if (node.name !== undefined) result.push(writeString(node.name))
     if (node.parser !== undefined) {
       result.push(integer(node.id))
-      if (!EMPTY_ARGUMENTS.has(node.parser)) {
-        result.push(node.parser === BRIGADIER_INT
-          ? writeInteger(node.properties) : writePw2PuffishTemplate(node.parser, node.properties))
+      if (node.parser === BRIGADIER_INT) result.push(writeInteger(node.properties))
+      else if (node.parser === CATEGORY || node.parser === SKILL) {
+        result.push(writePw2PuffishTemplate(node.parser, node.properties))
+      } else if (!EMPTY_ARGUMENTS.has(node.parser)) {
+        result.push(writeRemainingTemplate(node.parser, node.properties, writeString))
       }
     }
     if (node.suggestion !== undefined) result.push(str(node.suggestion))

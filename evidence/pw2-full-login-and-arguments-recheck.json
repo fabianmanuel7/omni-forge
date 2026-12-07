@@ -1,0 +1,123 @@
+{
+  "scope": "Native loopback laboratory fixture writers without a connected client, command execution, profile activation, or authentication.",
+  "dimension": {
+    "bytes": 210103,
+    "sha256": "f003a8c8089a3ff90fd4b4992ef13d2d724c0a0daa09dcaeda92d239c9c38127"
+  },
+  "nativeLayoutSha256": "9ccb73b2a835ca7b10055129614a45c577eb39ed738a3f8f04d1a2c4d295d0de",
+  "bodies": [
+    {
+      "file": "clientbound-login.bin",
+      "bytes": 210457,
+      "sha256": "a2c015cd6f50fc752b20388ff5321aaefd70966294f2315fddcc3fc16b7433a1",
+      "dimensionStart": 297,
+      "dimensionEnd": 210400,
+      "deathLocationPresent": false,
+      "dimensionCodecBytes": 210103,
+      "modRegistries": 56,
+      "rows": 339
+    },
+    {
+      "file": "clientbound-login-death.bin",
+      "bytes": 210486,
+      "sha256": "8b9a1c2dd5a6b685df2c14fc56048def5f831faa1c0e6986142c54c6dabe7b35",
+      "dimensionStart": 297,
+      "dimensionEnd": 210400,
+      "deathLocationPresent": true,
+      "dimensionCodecBytes": 210103,
+      "modRegistries": 56,
+      "rows": 339
+    }
+  ],
+  "argumentManifestSha256": "4a3870fca445778ec1c644b6e25628f699f1eaa0d026f6770b680fc943dc0d56",
+  "samples": [
+    {
+      "name": "bookshelf:font",
+      "id": 60,
+      "sample": "font",
+      "serializer": "net.darkhax.bookshelf.api.commands.args.SingletonArgumentInfo",
+      "argumentClass": "net.darkhax.bookshelf.impl.commands.args.FontArgument",
+      "templateBytes": 0,
+      "file": "remaining-command-font.bin",
+      "bytes": 57,
+      "sha256": "9e5ba18b07c5d728af14f7061e740af3256a25d5df82217fb28ae7d93c7e9209"
+    },
+    {
+      "name": "bookshelf:item_output",
+      "id": 61,
+      "sample": "item-output",
+      "serializer": "net.darkhax.bookshelf.api.commands.args.SingletonArgumentInfo",
+      "argumentClass": "net.darkhax.bookshelf.impl.commands.args.HandArgument",
+      "templateBytes": 0,
+      "file": "remaining-command-item-output.bin",
+      "bytes": 57,
+      "sha256": "9093fd940704cc879782f8f40d2555e3ee3826b473140f2b989773a9771f660f"
+    },
+    {
+      "name": "ftbteams:team",
+      "id": 78,
+      "sample": "team",
+      "serializer": "dev.ftb.mods.ftbteams.data.TeamArgument$Info",
+      "argumentClass": "dev.ftb.mods.ftbteams.data.TeamArgument",
+      "templateBytes": 0,
+      "file": "remaining-command-team.bin",
+      "bytes": 57,
+      "sha256": "465036e7471888def8655d57d40416fe65382e3e1209d422917080bfed84b468"
+    },
+    {
+      "name": "ftbteams:team_property",
+      "id": 79,
+      "sample": "team-property",
+      "serializer": "dev.ftb.mods.ftbteams.api.property.TeamPropertyArgument$Info",
+      "argumentClass": "dev.ftb.mods.ftbteams.api.property.TeamPropertyArgument",
+      "templateBytes": 0,
+      "file": "remaining-command-team-property.bin",
+      "bytes": 57,
+      "sha256": "a7c5f0a4ccdc877d705a6c9dc8216f9786d369d88ce97a76525660b9bc183dd0"
+    },
+    {
+      "name": "signpost:waystone",
+      "id": 67,
+      "sample": "waystone",
+      "serializer": "gollorum.signpost.minecraft.commands.WaystoneArgument$Info",
+      "argumentClass": "gollorum.signpost.minecraft.commands.WaystoneArgument",
+      "templateBytes": 0,
+      "file": "remaining-command-waystone.bin",
+      "bytes": 57,
+      "sha256": "7b5549cdd8e6337db0318f92e1baaf21b667306a2e8ffb6ecefc790866c6a050"
+    },
+    {
+      "name": "quarryplus:config_argument",
+      "id": 70,
+      "sample": "quarry-empty",
+      "serializer": "com.yogpc.qp.utils.ConfigCommand$Info",
+      "argumentClass": "com.yogpc.qp.utils.ConfigCommand$SelectorArgument",
+      "templateBytes": 1,
+      "file": "remaining-command-quarry-empty.bin",
+      "bytes": 58,
+      "sha256": "7efd9af82709fd8518505e4277f0305c82a4f0d8fef181e2f615d0dea0443861"
+    },
+    {
+      "name": "quarryplus:config_argument",
+      "id": 70,
+      "sample": "quarry-list",
+      "serializer": "com.yogpc.qp.utils.ConfigCommand$Info",
+      "argumentClass": "com.yogpc.qp.utils.ConfigCommand$SelectorArgument",
+      "templateBytes": 18,
+      "file": "remaining-command-quarry-list.bin",
+      "bytes": 75,
+      "sha256": "81b7bfd94ed08fa20ffb687c0444f3d6f854aa06c769f55a5d5bc31c45f17ab5"
+    },
+    {
+      "name": "securitycraft:lowercased_enum",
+      "id": 59,
+      "sample": "conversion-mode",
+      "serializer": "net.geforcemods.securitycraft.commands.LowercasedEnumArgument$Info",
+      "argumentClass": "net.geforcemods.securitycraft.commands.LowercasedEnumArgument",
+      "templateBytes": 69,
+      "file": "remaining-command-conversion-mode.bin",
+      "bytes": 126,
+      "sha256": "d96e3553765684e4b04545ff5c8b0d6ed5ac5ecfcd1e4863c80cf51ef510f412"
+    }
+  ]
+}
