@@ -70,13 +70,16 @@ comforts_native=${OMNI_PW2_COMFORTS_NATIVE:-0}
 mezz_chunks_native=${OMNI_PW2_MEZZ_CHUNKS_NATIVE:-0}
 disenchant_native=${OMNI_PW2_DISENCHANT_NATIVE:-0}
 tacz_startup_native=${OMNI_PW2_TACZ_STARTUP_NATIVE:-0}
-for native in "$tacz_startup_native" "$comforts_native" "$mezz_chunks_native" "$disenchant_native" "$glitchcore_native" "$wither_native" "$serene_seasons_native" "$configlib_native" "$moon_supp_native" "$tier_native" "$signpost_native" "$mezz_native"; do
+supp_datapack_native=${OMNI_PW2_SUPPLEMENTARIES_DATAPACK_NATIVE:-0}
+tacz_data_native=${OMNI_PW2_TACZ_DATA_NATIVE:-0}
+for native in "$tacz_data_native" "$supp_datapack_native" "$tacz_startup_native" "$comforts_native" "$mezz_chunks_native" "$disenchant_native" "$glitchcore_native" "$wither_native" "$serene_seasons_native" "$configlib_native" "$moon_supp_native" "$tier_native" "$signpost_native" "$mezz_native"; do
   [[ "$native" == 0 || ( "$native" == 1 && "$channel_inventory" == 1 ) ]] ||
     fail 'Native channel writers require the same-boot channel registration inventory'
 done
 bagus_play=${OMNI_PW2_BAGUS_PLAY:-0}
 bagus_item_dialog=${OMNI_PW2_BAGUS_ITEM_DIALOG:-0}
 [[ "$bagus_item_dialog" == 0 || ( "$bagus_item_dialog" == 1 && "$registry_frames" == 1 ) ]] || fail 'Bagus item dialog samples require same-boot registry frames'
+[[ "$tacz_data_native" == 0 || "$phase_proof" == 1 ]] || fail 'TaCZ entity samples require same-boot native login mapping'
 [[ "$channel_inventory" == 0 || ( "$channel_inventory" == 1 && "$requirements" == 1 ) ]] || fail 'Channel inventory requires the stock lab requirements capture'
 [[ "$bagus_play" == 0 || ( "$bagus_play" == 1 && "$requirements" == 1 ) ]] || fail 'Bagus samples require the stock lab requirements capture'
 [[ "$fluid_relations" == 0 || ( "$fluid_relations" == 1 && "$registry_frames" == 1 ) ]] || fail 'Fluid relations require the stock lab registry frames'
@@ -147,6 +150,8 @@ fi
 if [[ "$moon_supp_native" == 1 ]]; then sources+=("$fixture/Pw2MoonlightSupplementariesProbe.java"); fi
 if [[ "$tier_native" == 1 ]]; then sources+=("$fixture/Pw2TierSortingProbe.java"); fi
 if [[ "$signpost_native" == 1 ]]; then sources+=("$fixture/Pw2SignpostProbe.java"); fi
+if [[ "$tacz_data_native" == 1 ]]; then sources+=("$fixture/Pw2TaCzDataProbe.java"); fi
+if [[ "$supp_datapack_native" == 1 ]]; then sources+=("$fixture/Pw2SuppDataProbe.java"); fi
 if [[ "$tacz_startup_native" == 1 ]]; then sources+=("$fixture/Pw2TaCzStartupProbe.java"); fi
 if [[ "$disenchant_native" == 1 ]]; then sources+=("$fixture/Pw2DisenchantingProbe.java"); fi
 if [[ "$mezz_chunks_native" == 1 ]]; then sources+=("$fixture/Pw2MezzChunksProbe.java"); fi
@@ -248,7 +253,7 @@ sed -i -E "s/^port=.*/port=$port/; s/^bind_address=.*/bind_address=127.0.0.1/" "
 grep -Fxq "port=$port" "$voice" && grep -Fxq 'bind_address=127.0.0.1' "$voice" || fail 'Voice Chat must bind to loopback'
 mkfifo commands
 exec 3<>commands
-HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" OMNI_PW2_POST_CAPTURE=1 OMNI_PW2_CAPTURE_REQUIREMENTS="$requirements" OMNI_PW2_EXPOSURE_LENS="$exposure" OMNI_PW2_NATURALIST="$naturalist" OMNI_PW2_REMAINING_DATAPACKS="$remaining" OMNI_PW2_LIBRARY_PLAY="$libraries_play" OMNI_PW2_REGISTRY_FRAMES="$registry_frames" OMNI_PW2_PHASE_PROOF="$phase_proof" OMNI_PW2_STOCK_SOUND="$stock_sound" OMNI_PW2_FULL_COMMAND_TREE="$stock_command_tree" OMNI_PW2_FULL_LOGIN="$full_login" OMNI_PW2_MOB_TYPES="$mob_types" OMNI_PW2_ITEM_POTION="$item_potion" OMNI_PW2_LRT_MELEE="$lrt_melee" OMNI_PW2_BLOCK_ENTITIES="$block_entities" OMNI_PW2_AUGMENTS="$augments" OMNI_PW2_TF_ENFORCEMENT="$tf_enforcement" OMNI_PW2_MENU_TYPES="$menu_types" OMNI_PW2_AE_KEYS="$ae_keys" OMNI_PW2_AETHER_ADVANCEMENT_SOUND="$aether_advancement_sound" OMNI_PW2_RECIPE_SERIALIZER="$recipe_serializer" OMNI_PW2_PARTICLE_TYPE="$particle_type" OMNI_PW2_TF_TINY_BIRD_VARIANT="$tf_tiny_bird_variant" OMNI_PW2_PAINTING_VARIANT="$painting_variant" OMNI_PW2_BLOCK_CATALOG="$block_catalog" OMNI_PW2_ENTITY_DATA_SERIALIZER="$entity_data_serializer" OMNI_PW2_MOB_EFFECT="$mob_effect" OMNI_PW2_THROWABLE_TYPE="$throwable_type" OMNI_PW2_DWARF_RABBIT_VARIANT="$dwarf_rabbit_variant" OMNI_PW2_ENCHANTMENT="$enchantment" OMNI_PW2_ENTITY_TYPE="$entity_type" OMNI_PW2_FORGE_CONFIG_QUEUE="$forge_config_queue" OMNI_PW2_REMAINING_COMMANDS="$remaining_commands" OMNI_PW2_COMMAND_CATALOG="$command_catalog" OMNI_PW2_FLUID_RELATIONS="$fluid_relations" OMNI_PW2_CHANNEL_INVENTORY="$channel_inventory" OMNI_PW2_GLITCHCORE_NATIVE="$glitchcore_native" OMNI_PW2_WITHER_NATIVE="$wither_native" OMNI_PW2_SERENE_SEASONS_NATIVE="$serene_seasons_native" OMNI_PW2_CONFIGLIB_NATIVE="$configlib_native" OMNI_PW2_MOONLIGHT_SUPPLEMENTARIES_NATIVE="$moon_supp_native" OMNI_PW2_TIER_SORTING_NATIVE="$tier_native" OMNI_PW2_SIGNPOST_NATIVE="$signpost_native" OMNI_PW2_MEZZ_CONFIG_NATIVE="$mezz_native" OMNI_PW2_COMFORTS_NATIVE="$comforts_native" OMNI_PW2_MEZZ_CHUNKS_NATIVE="$mezz_chunks_native" OMNI_PW2_DISENCHANT_NATIVE="$disenchant_native" OMNI_PW2_TACZ_STARTUP_NATIVE="$tacz_startup_native" OMNI_PW2_BAGUS_PLAY="$bagus_play" OMNI_PW2_BAGUS_ITEM_DIALOG="$bagus_item_dialog" \
+HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" OMNI_PW2_POST_CAPTURE=1 OMNI_PW2_CAPTURE_REQUIREMENTS="$requirements" OMNI_PW2_EXPOSURE_LENS="$exposure" OMNI_PW2_NATURALIST="$naturalist" OMNI_PW2_REMAINING_DATAPACKS="$remaining" OMNI_PW2_LIBRARY_PLAY="$libraries_play" OMNI_PW2_REGISTRY_FRAMES="$registry_frames" OMNI_PW2_PHASE_PROOF="$phase_proof" OMNI_PW2_STOCK_SOUND="$stock_sound" OMNI_PW2_FULL_COMMAND_TREE="$stock_command_tree" OMNI_PW2_FULL_LOGIN="$full_login" OMNI_PW2_MOB_TYPES="$mob_types" OMNI_PW2_ITEM_POTION="$item_potion" OMNI_PW2_LRT_MELEE="$lrt_melee" OMNI_PW2_BLOCK_ENTITIES="$block_entities" OMNI_PW2_AUGMENTS="$augments" OMNI_PW2_TF_ENFORCEMENT="$tf_enforcement" OMNI_PW2_MENU_TYPES="$menu_types" OMNI_PW2_AE_KEYS="$ae_keys" OMNI_PW2_AETHER_ADVANCEMENT_SOUND="$aether_advancement_sound" OMNI_PW2_RECIPE_SERIALIZER="$recipe_serializer" OMNI_PW2_PARTICLE_TYPE="$particle_type" OMNI_PW2_TF_TINY_BIRD_VARIANT="$tf_tiny_bird_variant" OMNI_PW2_PAINTING_VARIANT="$painting_variant" OMNI_PW2_BLOCK_CATALOG="$block_catalog" OMNI_PW2_ENTITY_DATA_SERIALIZER="$entity_data_serializer" OMNI_PW2_MOB_EFFECT="$mob_effect" OMNI_PW2_THROWABLE_TYPE="$throwable_type" OMNI_PW2_DWARF_RABBIT_VARIANT="$dwarf_rabbit_variant" OMNI_PW2_ENCHANTMENT="$enchantment" OMNI_PW2_ENTITY_TYPE="$entity_type" OMNI_PW2_FORGE_CONFIG_QUEUE="$forge_config_queue" OMNI_PW2_REMAINING_COMMANDS="$remaining_commands" OMNI_PW2_COMMAND_CATALOG="$command_catalog" OMNI_PW2_FLUID_RELATIONS="$fluid_relations" OMNI_PW2_CHANNEL_INVENTORY="$channel_inventory" OMNI_PW2_GLITCHCORE_NATIVE="$glitchcore_native" OMNI_PW2_WITHER_NATIVE="$wither_native" OMNI_PW2_SERENE_SEASONS_NATIVE="$serene_seasons_native" OMNI_PW2_CONFIGLIB_NATIVE="$configlib_native" OMNI_PW2_MOONLIGHT_SUPPLEMENTARIES_NATIVE="$moon_supp_native" OMNI_PW2_TIER_SORTING_NATIVE="$tier_native" OMNI_PW2_SIGNPOST_NATIVE="$signpost_native" OMNI_PW2_MEZZ_CONFIG_NATIVE="$mezz_native" OMNI_PW2_COMFORTS_NATIVE="$comforts_native" OMNI_PW2_MEZZ_CHUNKS_NATIVE="$mezz_chunks_native" OMNI_PW2_DISENCHANT_NATIVE="$disenchant_native" OMNI_PW2_TACZ_STARTUP_NATIVE="$tacz_startup_native" OMNI_PW2_SUPPLEMENTARIES_DATAPACK_NATIVE="$supp_datapack_native" OMNI_PW2_TACZ_DATA_NATIVE="$tacz_data_native" OMNI_PW2_BAGUS_PLAY="$bagus_play" OMNI_PW2_BAGUS_ITEM_DIALOG="$bagus_item_dialog" \
   "$jdk/bin/java" -Xms128M -Xmx2048M -XX:ActiveProcessorCount=2 -XX:+ExitOnOutOfMemoryError \
   -Dforge.disableUpdateCheck=true "-Duser.home=$server/home" "-Djava.io.tmpdir=$server/tmp" \
   @"$forge/unix_args.txt" nogui <&3 3<&- >"$run/console.log" 2>&1 &
@@ -325,6 +330,20 @@ if [[ "$signpost_native" == 1 ]]; then
   [[ ! -f pw2-stock-post-frames/signpost-native.failed ]] ||
     fail "Signpost capture failed: $(cat pw2-stock-post-frames/signpost-native.failed) ($run)"
   [[ -s pw2-stock-post-frames/signpost-play-join-notice.bin ]] || fail "Missing native writer: Signpost ($run)"
+fi
+if [[ "$tacz_data_native" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/tacz-data-native.failed ]] ||
+    fail "TaCZ entity data capture failed: $(cat pw2-stock-post-frames/tacz-data-native.failed) ($run)"
+  for file in tacz-data-entity-{full,subset}.bin; do
+    [[ -s "pw2-stock-post-frames/$file" ]] || fail "Missing native writer: $file ($run)"
+  done
+fi
+if [[ "$supp_datapack_native" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/supplementaries-datapack-native.failed ]] ||
+    fail "Supplementaries datapack capture failed: $(cat pw2-stock-post-frames/supplementaries-datapack-native.failed) ($run)"
+  for file in supplementaries-globe-{first,second}.bin; do
+    [[ -s "pw2-stock-post-frames/$file" ]] || fail "Missing native writer: $file ($run)"
+  done
 fi
 if [[ "$tacz_startup_native" == 1 ]]; then
   [[ ! -f pw2-stock-post-frames/tacz-startup-native.failed ]] ||

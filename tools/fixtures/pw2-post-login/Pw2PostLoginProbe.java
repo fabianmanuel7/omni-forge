@@ -100,6 +100,12 @@ public final class Pw2PostLoginProbe {
                     if ("1".equals(System.getenv("OMNI_PW2_SIGNPOST_NATIVE"))) {
                         sample("signpost-native", "omniforge.fixture.Pw2SignpostProbe", staged);
                     }
+                    if ("1".equals(System.getenv("OMNI_PW2_TACZ_DATA_NATIVE"))) {
+                        sample("tacz-data-native", "omniforge.fixture.Pw2TaCzDataProbe", staged);
+                    }
+                    if ("1".equals(System.getenv("OMNI_PW2_SUPPLEMENTARIES_DATAPACK_NATIVE"))) {
+                        sample("supplementaries-datapack-native", "omniforge.fixture.Pw2SuppDataProbe", staged);
+                    }
                     if ("1".equals(System.getenv("OMNI_PW2_TACZ_STARTUP_NATIVE"))) {
                         sample("tacz-startup-native", "omniforge.fixture.Pw2TaCzStartupProbe", staged);
                     }

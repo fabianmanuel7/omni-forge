@@ -1,0 +1,31 @@
+{
+  "pack": "Prehistoric World 2 9.3.0",
+  "forge": "47.4.20",
+  "scope": "Original registered writers/readers and detached client dispatch using synthetic samples. No joined player.",
+  "syntheticFrames": {
+    "tacz-data-entity-full.bin": {
+      "bytes": 67,
+      "sha256": "b0b9cb0ea0ce85ace9b16ed8651bcf3d4ecb4ea7eba5f29f1101c4bcfbb6f4fe"
+    },
+    "tacz-data-entity-subset.bin": {
+      "bytes": 5,
+      "sha256": "8e3814d8e99402cbbd23269b929b9b258239e58cbaa99d99df873e40ec8c160a"
+    },
+    "supplementaries-globe-first.bin": {
+      "bytes": 1034,
+      "sha256": "84e4c5447c0c988866b4fe4646bafd242923c732383ac5bbbeca34546905c0ce"
+    },
+    "supplementaries-globe-second.bin": {
+      "bytes": 1034,
+      "sha256": "0c1d51444d0cdfaf51ba8f4e43fc8ffd71c1a8699ebbfcd2ebc272696a040945"
+    }
+  },
+  "taczEntityKeys": 9,
+  "taczSameBootMappingChecked": true,
+  "supplementariesGlobeRows": 32,
+  "supplementariesGlobeColumns": 16,
+  "worldSeedOrPixelsRetained": false,
+  "defaultAdmissionChanged": false,
+  "joinVerified": false,
+  "ec2RssMeasured": false
+}

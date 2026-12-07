@@ -61,6 +61,8 @@ test('coverage classifies every stock-required channel once and never treats a p
     'disenchanting_table:disenchanting_table', 'tacz:network']) {
     assert.equal(scope.channels.find(c => c.name === name).coverage, 'partial-reviewed')
   }
+  assert.match(scope.channels.find(c => c.name === 'tacz:network').phase, /22\/23\/31\/32/)
+  assert.match(scope.channels.find(c => c.name === 'supplementaries:channel').phase, /ID 1 globe/)
   assert.equal(scope.forgeRegistries[0].nameKnownToStockValidator, true)
   assert.equal(scope.forgeRegistries[0].hasPassivePw2Projection, true)
 })
