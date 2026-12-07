@@ -22,6 +22,9 @@ const AUGMENT_TYPES = 'backpacked:augment_types'
 const BACKPACKED_PLAY = 'backpacked:play'
 const TF_ENFORCEMENT = 'twilightforest:enforcement'
 const MENU_TYPES = 'minecraft:menu'
+const AE_KEY_TYPES = 'ae2:keytypes'
+const FLUIDS = 'minecraft:fluid'
+const FLUID_TYPES = 'forge:fluid_type'
 
 const BLOCK_ENTITY_SPECIMENS = Object.freeze([
   'block-entity-chest-data',
@@ -250,6 +253,47 @@ function prepareLocalMenuTypeReplay (options, policy, client) {
   }
 }
 
+// The independently captured fluid witnesses can resolve a detached AE key
+// before Forge sends the fluid snapshot. That lookup does not install either
+// fluid registry into the replay; the actual fluid frame must match in full.
+function prepareLocalFluidReplay (options, policy, client) {
+  validateLocalCatalogEvidence(options, policy, client, FLUIDS,
+    ['fluidFrame', 'fluidTypeFrame', 'relations', 'authority'], 'fluid registry')
+  const { makePw2FluidSessionWitness, PW2_FLUID_AUTHORITY_MAX_BYTES } = require('./pw2-fluid-session-witness')
+  const { MAX_FRAME_BYTES, MAX_RELATIONS_BYTES } = require('./addons/pw2-fluid-registries')
+  return makePw2FluidSessionWitness(
+    cloneNativeEvidenceBuffer(options.fluidFrame, MAX_FRAME_BYTES, 'fluid registry frame'),
+    cloneNativeEvidenceBuffer(options.fluidTypeFrame, MAX_FRAME_BYTES, 'fluid type registry frame'),
+    cloneNativeEvidenceBuffer(options.relations, MAX_RELATIONS_BYTES, 'native fluid relations'),
+    cloneNativeEvidenceBuffer(options.authority, PW2_FLUID_AUTHORITY_MAX_BYTES, 'native fluid authority'))
+}
+
+function prepareLocalAeKeyReplay (options, policy, client) {
+  validateLocalCatalogEvidence(options, policy, client, AE_KEY_TYPES, ['authority', 'manifest', 'samples'], 'AE key type')
+  const { makePw2AeKeyTypeInstaller, verifyPw2NativeAeKeys, PW2_AE_KEY_SPECIMENS,
+    PW2_AE_KEY_MAX_AUTHORITY, PW2_AE_KEY_MAX_MANIFEST, PW2_AE_KEY_MAX_BODY } = require('./pw2-ae-key-types')
+  const authority = cloneNativeEvidenceBuffer(options.authority, PW2_AE_KEY_MAX_AUTHORITY, 'AE key authority')
+  const manifest = cloneNativeEvidenceBuffer(options.manifest, PW2_AE_KEY_MAX_MANIFEST, 'AE key writer manifest')
+  const specimens = options.samples
+  if (!specimens || Object.getPrototypeOf(specimens) !== Object.prototype ||
+      Reflect.ownKeys(specimens).length !== PW2_AE_KEY_SPECIMENS.length ||
+      PW2_AE_KEY_SPECIMENS.some(name => !Object.hasOwn(Object.getOwnPropertyDescriptor(specimens, name) ?? {}, 'value'))) {
+    throw new Error('Expected all original PW2 AE key specimens')
+  }
+  const samples = Object.fromEntries(PW2_AE_KEY_SPECIMENS.map(name =>
+    [name, cloneNativeEvidenceBuffer(specimens[name], PW2_AE_KEY_MAX_BODY, 'AE key specimen ' + name)]))
+  const project = makePw2AeKeyTypeInstaller(authority)
+  return (snapshot, item, fluid) => {
+    if (!snapshot) throw new Error('Missing full AE key type snapshot')
+    if (!item || !fluid) throw new Error('AE key witness requires an installed item registry and detached fluid authority')
+    const view = project(snapshot)
+    if (view.registry !== AE_KEY_TYPES || view.count !== 2 || verifyPw2NativeAeKeys(manifest, samples, view, { item, fluid }).length !== 5) {
+      throw new Error('Incomplete PW2 native AE key proof')
+    }
+    return view
+  }
+}
+
 // Private, opt-in replay only. Take ownership of the bounded writer specimens
 // and use only the canonical codecs. Never register a network capability or
 // retain raw registry frames. The lab supplies both sources from one boot.
@@ -387,7 +431,7 @@ function readSnapshot (r) {
 function attachFml3 (client, { inventory, policy, onFailure, report, localPlayObservers, localLoginExtensions,
   localTierOrderDecoder, localDatapackBatch, localSessionCommands, localMobRegistryEvidence, localInventoryRegistryEvidence,
   localBlockEntityRegistryEvidence, localMeleeTypeRegistryEvidence, localAugmentRegistryEvidence,
-  localEnforcementRegistryEvidence, localMenuRegistryEvidence }) {
+  localEnforcementRegistryEvidence, localMenuRegistryEvidence, localAeKeyRegistryEvidence, localFluidRegistryEvidence }) {
   // An in-memory replay candidate, not a profile capability. Ordinary
   // sessions neither load PW2 readers nor forward raw NBT to this path.
   if (localDatapackBatch !== undefined &&
@@ -419,6 +463,12 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     : prepareLocalEnforcementReplay(localEnforcementRegistryEvidence, policy, client)
   const menuTypeReplay = localMenuRegistryEvidence === undefined ? null
     : prepareLocalMenuTypeReplay(localMenuRegistryEvidence, policy, client)
+  const fluidReplay = localFluidRegistryEvidence === undefined ? null
+    : prepareLocalFluidReplay(localFluidRegistryEvidence, policy, client)
+  const aeKeyReplay = localAeKeyRegistryEvidence === undefined ? null
+    : prepareLocalAeKeyReplay(localAeKeyRegistryEvidence, policy, client)
+  let installedAeKeyView
+  let installedFluidView
   let installedEnforcementView
   let installedMenuTypeView
   let installedAugmentTypeView
@@ -440,7 +490,8 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   const postSeen = policy.postLogin?.size ? new Map() : null
   // The PW2 post-list lane uses Forge's single wrapped queue. Bound all
   // transaction IDs when enabled, including core frames; exclude raw queries.
-  const registryTypeReplay = blockEntityReplay || meleeTypeReplay || augmentReplay || enforcementReplay || menuTypeReplay
+  const registryTypeReplay = blockEntityReplay || meleeTypeReplay || augmentReplay || enforcementReplay || menuTypeReplay ||
+    aeKeyReplay || fluidReplay
   const wrappedIds = postSeen || localSessionCommands || mobReplay || inventoryReplay || registryTypeReplay ? new Set() : null
   const receivedRegistries = new Set()
   let expectedRegistries = new Set()
@@ -455,6 +506,8 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       installedAugmentTypeView = undefined
       installedEnforcementView = undefined
       installedMenuTypeView = undefined
+      installedAeKeyView = undefined
+      installedFluidView = undefined
       fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 registry type proofs are only available in an in-memory replay')
     }
   }
@@ -643,6 +696,12 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       if (menuTypeReplay && !expectedRegistries.has(MENU_TYPES)) {
         fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + MENU_TYPES)
       }
+      if (aeKeyReplay && !expectedRegistries.has(AE_KEY_TYPES)) {
+        fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + AE_KEY_TYPES)
+      }
+      if (fluidReplay && !expectedRegistries.has(FLUIDS)) {
+        fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + FLUIDS)
+      }
       listed = true
       report('forge_mod_list', { mods: remote.mods.length, channels: remote.channels.size,
         implementedChannels: negotiated.size, registries: remote.registries.length })
@@ -729,8 +788,22 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
         } catch (err) {
           fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
         }
+      } else if (aeKeyReplay && name === AE_KEY_TYPES) {
+        try {
+          installedAeKeyView = aeKeyReplay(snapshot, installedInventoryViews?.get(ITEMS), fluidReplay)
+        } catch (err) {
+          fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
+        }
+      } else if (fluidReplay && name === FLUIDS) {
+        try {
+          if (aeKeyReplay && !installedAeKeyView) throw new Error('Expected the verified AE key registry before fluids')
+          installedFluidView = fluidReplay.install(snapshot)
+        } catch (err) {
+          fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
+        }
       } else if (registryTypeReplay && (name === BLOCK_ENTITIES || name === MELEE_TYPES || name === AUGMENT_TYPES ||
-          name === TF_ENFORCEMENT || name === MENU_TYPES)) {
+          name === TF_ENFORCEMENT || name === MENU_TYPES || name === AE_KEY_TYPES || name === FLUIDS ||
+          (fluidReplay && name === FLUID_TYPES))) {
         // One typed proof cannot cover another registry even when a
         // snapshot is missing, empty, or lists a plausible vanilla subset.
         fail('forge_login', 'UNSUPPORTED_REGISTRY', 'No local registry decoder for ' + name)
@@ -783,7 +856,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     }))
   }
   client.on('custom_payload', guarded('forge_play', packet => {
-    if (enforcementReplay || menuTypeReplay) {
+    if (enforcementReplay || menuTypeReplay || aeKeyReplay || fluidReplay) {
       requireSocketFreeTypeReplay()
       fail('forge_play', 'UNSUPPORTED_PLAY_CHANNEL', 'PW2 catalog proofs do not permit PLAY handlers')
     }
@@ -830,7 +903,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       if (!listed) fail('forge_login', 'INVALID_FML_SEQUENCE', 'No Forge ModList before play.')
       const missing = [...expectedRegistries].filter(name => !receivedRegistries.has(name))
       if (missing.length) fail('forge_login', 'INVALID_FML_SEQUENCE', 'Missing registry snapshots: ' + missing.join(', '))
-      if (enforcementReplay || menuTypeReplay) {
+      if (enforcementReplay || menuTypeReplay || aeKeyReplay || fluidReplay) {
         requireSocketFreeTypeReplay()
         fail('forge_play', 'UNSUPPORTED_PLAY_CHANNEL', 'PW2 catalog proofs do not permit PLAY entry')
       }
@@ -882,6 +955,12 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     },
     getLocalMenuRegistry () {
       return installedMenuTypeView
+    },
+    getLocalAeKeyRegistry () {
+      return installedAeKeyView
+    },
+    getLocalFluidRegistry () {
+      return installedFluidView
     },
     getLocalAugmentRegistry () {
       return installedAugmentTypeView

@@ -106,6 +106,9 @@ public final class Pw2PostLoginProbe {
                     if ("1".equals(System.getenv("OMNI_PW2_TF_ENFORCEMENT"))) {
                         sample("tf-enforcement", "omniforge.fixture.Pw2TfEnforcementFixtures", staged, event.getServer());
                     }
+                    if ("1".equals(System.getenv("OMNI_PW2_AE_KEYS"))) {
+                        sample("ae-keys", "omniforge.fixture.Pw2AeKeyFixtures", staged);
+                    }
                     if ("1".equals(System.getenv("OMNI_PW2_MENU_TYPES"))) {
                         sample("menu-types", "omniforge.fixture.Pw2MenuTypeFixtures", staged);
                     }

@@ -24,7 +24,8 @@ block_entities=${OMNI_PW2_BLOCK_ENTITIES:-0}
 augments=${OMNI_PW2_AUGMENTS:-0}
 tf_enforcement=${OMNI_PW2_TF_ENFORCEMENT:-0}
 menu_types=${OMNI_PW2_MENU_TYPES:-0}
-for capture in "$lrt_melee" "$block_entities" "$augments" "$tf_enforcement" "$menu_types"; do
+ae_keys=${OMNI_PW2_AE_KEYS:-0}
+for capture in "$lrt_melee" "$block_entities" "$augments" "$tf_enforcement" "$menu_types" "$ae_keys"; do
   [[ "$capture" == 0 || ( "$capture" == 1 && "$registry_frames" == 1 ) ]] ||
     fail 'Detached registry samples require same-boot registry frames'
 done
@@ -122,6 +123,10 @@ if [[ "$tf_enforcement" == 1 ]]; then
   sources+=("$fixture/Pw2TfEnforcementFixtures.java")
   classpath="$classpath:mods/twilightforest-1.20.1-4.3.2508-universal.jar"
 fi
+if [[ "$ae_keys" == 1 ]]; then
+  sources+=("$fixture/Pw2AeKeyFixtures.java")
+  classpath="$classpath:mods/appliedenergistics2-forge-15.4.12.jar"
+fi
 if [[ "$menu_types" == 1 ]]; then sources+=("$fixture/Pw2MenuTypeFixtures.java"); fi
 if [[ "$augments" == 1 ]]; then
   sources+=("$fixture/Pw2AugmentFixtures.java")
@@ -166,7 +171,7 @@ sed -i -E "s/^port=.*/port=$port/; s/^bind_address=.*/bind_address=127.0.0.1/" "
 grep -Fxq "port=$port" "$voice" && grep -Fxq 'bind_address=127.0.0.1' "$voice" || fail 'Voice Chat must bind to loopback'
 mkfifo commands
 exec 3<>commands
-HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" OMNI_PW2_POST_CAPTURE=1 OMNI_PW2_CAPTURE_REQUIREMENTS="$requirements" OMNI_PW2_EXPOSURE_LENS="$exposure" OMNI_PW2_NATURALIST="$naturalist" OMNI_PW2_REMAINING_DATAPACKS="$remaining" OMNI_PW2_LIBRARY_PLAY="$libraries_play" OMNI_PW2_REGISTRY_FRAMES="$registry_frames" OMNI_PW2_PHASE_PROOF="$phase_proof" OMNI_PW2_STOCK_SOUND="$stock_sound" OMNI_PW2_FULL_COMMAND_TREE="$stock_command_tree" OMNI_PW2_FULL_LOGIN="$full_login" OMNI_PW2_MOB_TYPES="$mob_types" OMNI_PW2_ITEM_POTION="$item_potion" OMNI_PW2_LRT_MELEE="$lrt_melee" OMNI_PW2_BLOCK_ENTITIES="$block_entities" OMNI_PW2_AUGMENTS="$augments" OMNI_PW2_TF_ENFORCEMENT="$tf_enforcement" OMNI_PW2_MENU_TYPES="$menu_types" OMNI_PW2_REMAINING_COMMANDS="$remaining_commands" OMNI_PW2_COMMAND_CATALOG="$command_catalog" OMNI_PW2_FLUID_RELATIONS="$fluid_relations" OMNI_PW2_CHANNEL_INVENTORY="$channel_inventory" OMNI_PW2_BAGUS_PLAY="$bagus_play" OMNI_PW2_BAGUS_ITEM_DIALOG="$bagus_item_dialog" \
+HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" OMNI_PW2_POST_CAPTURE=1 OMNI_PW2_CAPTURE_REQUIREMENTS="$requirements" OMNI_PW2_EXPOSURE_LENS="$exposure" OMNI_PW2_NATURALIST="$naturalist" OMNI_PW2_REMAINING_DATAPACKS="$remaining" OMNI_PW2_LIBRARY_PLAY="$libraries_play" OMNI_PW2_REGISTRY_FRAMES="$registry_frames" OMNI_PW2_PHASE_PROOF="$phase_proof" OMNI_PW2_STOCK_SOUND="$stock_sound" OMNI_PW2_FULL_COMMAND_TREE="$stock_command_tree" OMNI_PW2_FULL_LOGIN="$full_login" OMNI_PW2_MOB_TYPES="$mob_types" OMNI_PW2_ITEM_POTION="$item_potion" OMNI_PW2_LRT_MELEE="$lrt_melee" OMNI_PW2_BLOCK_ENTITIES="$block_entities" OMNI_PW2_AUGMENTS="$augments" OMNI_PW2_TF_ENFORCEMENT="$tf_enforcement" OMNI_PW2_MENU_TYPES="$menu_types" OMNI_PW2_AE_KEYS="$ae_keys" OMNI_PW2_REMAINING_COMMANDS="$remaining_commands" OMNI_PW2_COMMAND_CATALOG="$command_catalog" OMNI_PW2_FLUID_RELATIONS="$fluid_relations" OMNI_PW2_CHANNEL_INVENTORY="$channel_inventory" OMNI_PW2_BAGUS_PLAY="$bagus_play" OMNI_PW2_BAGUS_ITEM_DIALOG="$bagus_item_dialog" \
   "$jdk/bin/java" -Xms128M -Xmx2048M -XX:ActiveProcessorCount=2 -XX:+ExitOnOutOfMemoryError \
   -Dforge.disableUpdateCheck=true "-Duser.home=$server/home" "-Djava.io.tmpdir=$server/tmp" \
   @"$forge/unix_args.txt" nogui <&3 3<&- >"$run/console.log" 2>&1 &
@@ -209,8 +214,10 @@ if [[ "$phase_proof" == 1 ]]; then
     [[ -s "pw2-stock-post-frames/$file" ]] || fail "Phase proof missing $file: $run"
   done
 fi
-if [[ "$fluid_relations" == 1 && ! -s pw2-stock-post-frames/forge-fluid-relations.tsv ]]; then
-  fail "Native fluid relations missing: $run"
+if [[ "$fluid_relations" == 1 ]]; then
+  for file in forge-fluid-relations.tsv forge-fluid-authority.tsv; do
+    [[ -s "pw2-stock-post-frames/$file" ]] || fail "Missing native fluid evidence $file: $run"
+  done
 fi
 if [[ "$channel_inventory" == 1 ]]; then
   [[ ! -f pw2-stock-post-frames/channel-inventory.failed ]] || fail "Channel inventory failed: $(cat pw2-stock-post-frames/channel-inventory.failed) ($run)"
@@ -249,6 +256,12 @@ if [[ "$lrt_melee" == 1 ]]; then
   [[ ! -f pw2-stock-post-frames/lrt-melee.failed ]] || fail "Native LR Tactical sample failed: $(cat pw2-stock-post-frames/lrt-melee.failed) ($run)"
   for file in lrt-melee-authority.tsv lrt-pack-sync.bin lrt-melee-summary.tsv; do
     [[ -s "pw2-stock-post-frames/$file" ]] || fail "Missing LR Tactical evidence: $file ($run)"
+  done
+fi
+if [[ "$ae_keys" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/ae-keys.failed ]] || fail "Native AE2 keys sample failed: $(cat pw2-stock-post-frames/ae-keys.failed) ($run)"
+  for file in ae-key-authority.tsv ae-key-samples.tsv ae-key-{item,fluid}.bin ae-stack-{item,fluid,empty}.bin; do
+    [[ -s "pw2-stock-post-frames/$file" ]] || fail "Missing AE2 key evidence: $file ($run)"
   done
 fi
 if [[ "$tf_enforcement" == 1 ]]; then
