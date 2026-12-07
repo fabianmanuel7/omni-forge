@@ -16,6 +16,7 @@ const tmName = /^[a-zA-Z0-9_.\/-]{1,128}$/
 // Explicit reviews against PW2 JARs; phase tests do not declare usable
 // channels. Matching channels in a profile for a different pack do not count.
 const reviewed = Object.freeze({
+  'blueprint:net': ['BP1', 'three passive play sample IDs', 'pw2-audit-library-play.md'],
   'backpacked:play': ['1', 'catalog and play samples', 'pw2-audit-backpacked-play.md'],
   'citadel:main_channel': ['1', 'play samples', 'pw2-audit-citadel.md'],
   'comforts:main': ['1', 'play samples', 'pw2-audit-polymorph-comforts.md'],
@@ -24,6 +25,7 @@ const reviewed = Object.freeze({
   'exposure:packets': ['1', 'three passive play samples', 'pw2-audit-exposure-twilight.md'],
   'framework:play': ['1', 'play samples', 'pw2-audit-framework-play.md'],
   'framework:handshake': ['1', 'four config frames', 'pw2-audit-framework.md'],
+  'geckolib:main': ['2', 'twelve passive animation sample IDs', 'pw2-audit-library-play.md'],
   'glitchcore:config_sync': ['1', 'play samples', 'pw2-audit-glitchcore.md'],
   'lootr:main_network_channel': ['2', 'play samples', 'pw2-audit-lootr.md'],
   'polymorph:main': ['1', 'play samples', 'pw2-audit-polymorph-comforts.md'],

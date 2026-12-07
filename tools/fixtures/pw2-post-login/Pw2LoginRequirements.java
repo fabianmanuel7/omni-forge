@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Set;
 import net.minecraftforge.network.NetworkRegistry;
 
-/** Stock Forge queue inventory: names/counts only, never raw registry or configuration data. */
+/** Stock Forge queue inventory, with opt-in raw registry frames for the disposable lab only. */
 final class Pw2LoginRequirements {
     private final List<String> rows = new ArrayList<>();
     private final Set<String> advertised = new HashSet<>();
@@ -81,6 +81,22 @@ final class Pw2LoginRequirements {
         lines.add("kind\tname\tvalue\taux");
         lines.addAll(rows);
         Files.write(staged.resolve("requirements.tsv"), lines, StandardCharsets.US_ASCII);
+    }
+
+    static void writeRegistryFrames(List<?> queue, Path staged) throws IOException {
+        int written = 0, total = 0;
+        for (Object item : queue) {
+            if (!(item instanceof NetworkRegistry.LoginPayload payload) ||
+                !payload.getChannelName().toString().equals("fml:handshake")) continue;
+            ByteBuf buf = payload.getData();
+            int start = buf.readerIndex(), size = buf.readableBytes();
+            if (size < 1 || buf.getUnsignedByte(start) != 3) continue;
+            if (size > 1048576 || (total += size) > 4194304 || ++written > 28) fail();
+            byte[] bytes = new byte[size];
+            buf.getBytes(start, bytes);
+            Files.write(staged.resolve("forge-registry-" + written + ".bin"), bytes);
+        }
+        if (written != 28) fail();
     }
 
     private static String resource(ByteBuf b) {

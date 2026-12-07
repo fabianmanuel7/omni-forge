@@ -142,8 +142,8 @@ node tools/pw2-coverage.js
 ```
 
 El reporte recorre los **93 canales obligatorios** del STATUS de stock:
-1 coincide en versión con el núcleo, 17 tienen revisión parcial del pack y
-75 no figuran con revisión específica. El reporte enlaza
+1 coincide en versión con el núcleo, 19 tienen revisión parcial del pack y
+73 no figuran con revisión específica. El reporte enlaza
 las revisiones parciales contra los JAR originales. «Revisado» significa
 que se verificaron los mensajes indicados, no que el cliente pueda anunciar
 el canal. Una versión que coincida con el núcleo tampoco prueba un ingreso.
@@ -180,6 +180,10 @@ node tools/pw2-coverage.js --capture "$RUN/pw2-stock-post-frames/requirements.ts
   últimos cuatro registros de datapack y seis vectores parciales de PLAY.
   El inventario de stock ya tiene evidencia de lector para los 56 registros
   de datapack, sin activarlos en Prehistoric World 2.
+
+- [Blueprint y GeckoLib](../evidence/pw2-audit-library-play.md): lectores
+  parciales de PLAY y auditoría estructural de los 28 snapshots de Forge.
+  Esto no cambia la política de negociación ni activa el perfil de PW2.
 
 ## Laboratorio de adaptadores
 

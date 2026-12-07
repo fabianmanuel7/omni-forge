@@ -44,7 +44,8 @@ public final class Pw2PostLoginProbe {
             byte[] catalog = null;
             var requirements = "1".equals(System.getenv("OMNI_PW2_CAPTURE_REQUIREMENTS"))
                 ? new Pw2LoginRequirements() : null;
-            for (Object item : (List<?>) gather.invoke(null, NetworkDirection.LOGIN_TO_CLIENT, false)) {
+            List<?> queue = (List<?>) gather.invoke(null, NetworkDirection.LOGIN_TO_CLIENT, false);
+            for (Object item : queue) {
                 if (!(item instanceof NetworkRegistry.LoginPayload payload)) throw new IllegalStateException("Unexpected queue");
                 if (requirements != null) requirements.accept(payload);
                 var buf = payload.getData();
@@ -73,11 +74,20 @@ public final class Pw2PostLoginProbe {
                 Files.write(staged.resolve("backpacked.bin"), catalog);
                 Files.writeString(staged.resolve("ack.txt"), HexFormat.of().formatHex(frameworkAck) + "\n" +
                     HexFormat.of().formatHex(backpackedAck) + "\n");
-                if (requirements != null) requirements.write(staged);
+                if (requirements != null) {
+                    requirements.write(staged);
+                    if ("1".equals(System.getenv("OMNI_PW2_REGISTRY_FRAMES"))) {
+                        Pw2LoginRequirements.writeRegistryFrames(queue, staged);
+                    }
+                }
                 if (requirements != null) {
                     sample("backpacked-play", "omniforge.fixture.Pw2BackpackedPlayEncoder", staged);
                     sample("framework-play", "omniforge.fixture.Pw2FrameworkPlayEncoder", staged);
                     sample("exposure-twilight-play", "omniforge.fixture.Pw2ExposureTwilightPlayProbe", staged);
+                    if ("1".equals(System.getenv("OMNI_PW2_LIBRARY_PLAY"))) {
+                        sample("blueprint-play", "omniforge.fixture.Pw2BlueprintPlayProbe", staged);
+                        sample("geckolib-play", "omniforge.fixture.Pw2GeckoLibPlayProbe", staged);
+                    }
                     boolean exposure = "1".equals(System.getenv("OMNI_PW2_EXPOSURE_LENS"));
                     boolean naturalist = "1".equals(System.getenv("OMNI_PW2_NATURALIST"));
                     boolean remaining = "1".equals(System.getenv("OMNI_PW2_REMAINING_DATAPACKS"));

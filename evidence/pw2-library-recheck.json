@@ -1,0 +1,369 @@
+{
+  "pack": "Prehistoric World 2 9.3.0",
+  "forge": "47.4.20",
+  "stockJarsSha256": {
+    "blueprint-1.20.1-7.1.5.jar": "ab6782901ffb7b08b86325897fb3a2194e0fb1a346af316d74707101c36afb9f",
+    "geckolib-forge-1.20.1-4.8.6.jar": "6a7b96faf47ff6f925a0934795a3a61fca098fb82881f5be5b48bb6e18ab4019"
+  },
+  "scope": "Local copy with authentication and whitelist enabled, original writers only, no player session",
+  "originalPlayVectors": {
+    "blueprint-play-endimation.bin": {
+      "bytes": 9,
+      "sha256": "5e5237d8247866efe5f024a2a12414931c7af233cf9d73eb0a730fe009b09c83"
+    },
+    "blueprint-play-particle.bin": {
+      "bytes": 65,
+      "sha256": "1f6b3720a309f5a11385a8ee9c138f2879e47fabb647e85a424c175770d1b501"
+    },
+    "blueprint-play-teleport.bin": {
+      "bytes": 29,
+      "sha256": "51b45518065886472f538874866f1039eadd209aa3d5a29f4af8cabaa63ed14c"
+    },
+    "geckolib-play-01.bin": {
+      "bytes": 46,
+      "sha256": "0ed45eaaf0767b010c583b9b9f5ef0151a3ff614a2b8d2ac603df2879af06f1c"
+    },
+    "geckolib-play-02.bin": {
+      "bytes": 31,
+      "sha256": "76aa038834632c2c1552ab296fccc3c05950ede9cc96cef9df2285236f1d4b37"
+    },
+    "geckolib-play-04.bin": {
+      "bytes": 23,
+      "sha256": "e0adb583c729a31292a82b98f9adbe317746e7a0a6060123c9b46b9f4bc48080"
+    },
+    "geckolib-play-05.bin": {
+      "bytes": 6,
+      "sha256": "3677f25b99868d1181af79e292c9841ff10f32a0a4ca03ba186a81891abe7463"
+    },
+    "geckolib-play-07.bin": {
+      "bytes": 29,
+      "sha256": "4fa6c4957c45fa4a61024d934820187c48a5396700d057c150f6f2457b017a00"
+    },
+    "geckolib-play-08.bin": {
+      "bytes": 11,
+      "sha256": "c61a8f0e42025cba0c9f2ca18e624c1af2ad205bd255bdbb550fd0e1eeb25fb6"
+    },
+    "geckolib-play-09.bin": {
+      "bytes": 124,
+      "sha256": "8bf5f90a947c1d09f8429754942018f53d620042e943105ee06e7f3bc4b4e0ae"
+    },
+    "geckolib-play-10.bin": {
+      "bytes": 33,
+      "sha256": "5084e80d6fbfe0d720b667cfabcc002f8c224242ec0e3d366a8c54c8ca055a17"
+    },
+    "geckolib-play-11.bin": {
+      "bytes": 101,
+      "sha256": "ba8ffd12918b62e0725a274dcbcc9c081b1756235d9a971cd90303e9d1ac75ae"
+    },
+    "geckolib-play-12.bin": {
+      "bytes": 17,
+      "sha256": "acde4d9a5d5d76fc26d1f4fe883b709dd7172ceb0eefa550d43ba149aee13656"
+    },
+    "geckolib-play-13.bin": {
+      "bytes": 106,
+      "sha256": "8cf1e6d6da3627f697922f0c9e2318de4d63ba490ccf653f9217ad29c59b87b0"
+    },
+    "geckolib-play-14.bin": {
+      "bytes": 22,
+      "sha256": "795952fb79ced4f5d32ae160568669f3ca013be193a652ced9b1cf8b56b96ef2"
+    }
+  },
+  "forgeSnapshotAudit": {
+    "structural": 28,
+    "bytes": 1443680,
+    "baseValidator": {
+      "not-a-base-registry": 10,
+      "accepted": 2,
+      "rejects-mod-entries": 14,
+      "rejects-remapping": 2
+    },
+    "registries": [
+      {
+        "name": "ae2:keytypes",
+        "bytes": 33,
+        "entries": 2,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 2,
+        "baseValidator": "not-a-base-registry"
+      },
+      {
+        "name": "aether:advancement_sound_override",
+        "bytes": 137,
+        "entries": 5,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 5,
+        "baseValidator": "not-a-base-registry"
+      },
+      {
+        "name": "aether:moa_type",
+        "bytes": 118,
+        "entries": 5,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 5,
+        "baseValidator": "not-a-base-registry"
+      },
+      {
+        "name": "backpacked:augment_types",
+        "bytes": 311,
+        "entries": 13,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 13,
+        "baseValidator": "not-a-base-registry"
+      },
+      {
+        "name": "forge:display_contexts",
+        "bytes": 241,
+        "entries": 9,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 0,
+        "baseValidator": "accepted"
+      },
+      {
+        "name": "forge:entity_data_serializers",
+        "bytes": 721,
+        "entries": 22,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 18,
+        "baseValidator": "rejects-mod-entries"
+      },
+      {
+        "name": "forge:fluid_type",
+        "bytes": 607,
+        "entries": 25,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 21,
+        "baseValidator": "rejects-mod-entries"
+      },
+      {
+        "name": "lrtactical:melee_type",
+        "bytes": 47,
+        "entries": 1,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 1,
+        "baseValidator": "not-a-base-registry"
+      },
+      {
+        "name": "lrtactical:throwable_type",
+        "bytes": 131,
+        "entries": 5,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 5,
+        "baseValidator": "not-a-base-registry"
+      },
+      {
+        "name": "minecraft:block",
+        "bytes": 546496,
+        "entries": 14696,
+        "aliases": 1,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 13418,
+        "baseValidator": "rejects-remapping"
+      },
+      {
+        "name": "minecraft:block_entity_type",
+        "bytes": 18245,
+        "entries": 667,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 621,
+        "baseValidator": "rejects-mod-entries"
+      },
+      {
+        "name": "minecraft:command_argument_type",
+        "bytes": 2005,
+        "entries": 85,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 38,
+        "baseValidator": "not-a-base-registry"
+      },
+      {
+        "name": "minecraft:enchantment",
+        "bytes": 3565,
+        "entries": 140,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 98,
+        "baseValidator": "rejects-mod-entries"
+      },
+      {
+        "name": "minecraft:entity_type",
+        "bytes": 35339,
+        "entries": 1216,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 1080,
+        "baseValidator": "rejects-mod-entries"
+      },
+      {
+        "name": "minecraft:fluid",
+        "bytes": 1482,
+        "entries": 52,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 45,
+        "baseValidator": "rejects-mod-entries"
+      },
+      {
+        "name": "minecraft:item",
+        "bytes": 599527,
+        "entries": 17064,
+        "aliases": 1,
+        "overrides": 1,
+        "blocked": 0,
+        "nonVanillaEntries": 15449,
+        "baseValidator": "rejects-remapping"
+      },
+      {
+        "name": "minecraft:menu",
+        "bytes": 7183,
+        "entries": 257,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 233,
+        "baseValidator": "rejects-mod-entries"
+      },
+      {
+        "name": "minecraft:mob_effect",
+        "bytes": 3908,
+        "entries": 149,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 115,
+        "baseValidator": "rejects-mod-entries"
+      },
+      {
+        "name": "minecraft:painting_variant",
+        "bytes": 3926,
+        "entries": 160,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 129,
+        "baseValidator": "rejects-mod-entries"
+      },
+      {
+        "name": "minecraft:particle_type",
+        "bytes": 22290,
+        "entries": 731,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 618,
+        "baseValidator": "rejects-mod-entries"
+      },
+      {
+        "name": "minecraft:potion",
+        "bytes": 2853,
+        "entries": 104,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 61,
+        "baseValidator": "rejects-mod-entries"
+      },
+      {
+        "name": "minecraft:recipe_serializer",
+        "bytes": 5663,
+        "entries": 177,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 153,
+        "baseValidator": "rejects-mod-entries"
+      },
+      {
+        "name": "minecraft:sound_event",
+        "bytes": 187854,
+        "entries": 5004,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 3184,
+        "baseValidator": "rejects-mod-entries"
+      },
+      {
+        "name": "minecraft:stat_type",
+        "bytes": 193,
+        "entries": 9,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 0,
+        "baseValidator": "accepted"
+      },
+      {
+        "name": "minecraft:villager_profession",
+        "bytes": 424,
+        "entries": 18,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 3,
+        "baseValidator": "rejects-mod-entries"
+      },
+      {
+        "name": "twilightforest:dwarf_rabbit_variant",
+        "bytes": 108,
+        "entries": 3,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 3,
+        "baseValidator": "not-a-base-registry"
+      },
+      {
+        "name": "twilightforest:enforcement",
+        "bytes": 150,
+        "entries": 5,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 5,
+        "baseValidator": "not-a-base-registry"
+      },
+      {
+        "name": "twilightforest:tiny_bird_variant",
+        "bytes": 123,
+        "entries": 4,
+        "aliases": 0,
+        "overrides": 0,
+        "blocked": 0,
+        "nonVanillaEntries": 4,
+        "baseValidator": "not-a-base-registry"
+      }
+    ]
+  },
+  "tests": {
+    "passed": 457,
+    "skipped": 27,
+    "failed": 0
+  },
+  "liveJoinVerified": false
+}

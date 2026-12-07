@@ -42,8 +42,8 @@ test('coverage classifies every stock-required channel once and never treats a p
   assert.equal(scope.completeProfile, false)
   assert.equal(scope.requiredStatusChannels, 93)
   assert.equal(scope.matchingCoreChannelVersions, 1)
-  assert.equal(scope.partiallyReviewedChannels, 17)
-  assert.equal(scope.otherChannels, 75)
+  assert.equal(scope.partiallyReviewedChannels, 19)
+  assert.equal(scope.otherChannels, 73)
   assert.equal(scope.channels.length, new Set(scope.channels.map(c => c.name)).size)
   assert.equal(scope.partiallyReviewedChannels + scope.matchingCoreChannelVersions + scope.otherChannels, 93)
   assert.deepEqual(scope.channels.find(c => c.name === 'framework:handshake'), {
