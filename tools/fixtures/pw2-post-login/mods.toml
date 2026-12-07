@@ -1,0 +1,7 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+[[mods]]
+modId="omni_pw2_post_login_probe"
+version="1"
+displayName="Local PW2 Post-List Probe"

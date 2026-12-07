@@ -45,7 +45,9 @@ registros de datapack, mensajes o configuraciones que no conoce. Una entrada
 `earlyLogin` en un perfil solo encamina una consulta envuelta antes de ModList:
 necesita un decodificador instalado de la misma versión, con límites de
 tamaño y respuesta explícita o silencio. No anuncia canales, ni reemplaza
-una implementación de juego o la autenticación normal. El protocolo
+una implementación de juego o la autenticación normal. `postLogin` proporciona
+un carril separado para perfiles que esperan consultas después de ModList y
+de los registros Forge. Una declaración separada no anuncia capacidades. El protocolo
 Forge se implementa únicamente en el alcance que se prueba aquí. Las revisiones
 experimentales de Prismarine se fijan por SHA y por integridad de tarball en
 `package-lock.json`; no constituyen una versión publicada estable.

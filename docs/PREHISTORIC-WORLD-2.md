@@ -100,15 +100,30 @@ con los escritores Java originales; un control reducido las reproduce
 juntas sin declarar un ingreso a PW2. Ambos candidatos siguen desactivados
 en producción y no implementan los canales de juego.
 
-Framework y Backpacked también prepararon mensajes que requieren respuesta.
-Para la siguiente prueba: Framework 0.8.0 registra el ID 3 para configuraciones
-TOML con clave y longitud, y responde con ID 1 solo después de aplicarlas.
-Los cuatro tamaños observados corresponden a las configuraciones candidatas
-`backpacked:backpack`, `refurbished_furniture:server`, `backpacked:server`
-y `backpacked:augments`; falta confirmar esas claves con el escritor original.
-Backpacked 3.0.9 registra el ID 28 para sincronizar el catálogo de mochilas
-y el ID 27 como respuesta después de reemplazar el registro local. Esa
-sincronización no implementa el canal de juego ni concede desbloqueos.
+La ronda posterior verificó [Framework](../evidence/pw2-audit-framework.md)
+y [Backpacked](../evidence/pw2-audit-backpacked.md) con sus escritores Java.
+Framework entrega cuatro configuraciones stock; el cliente puede usar
+proyecciones tipadas sin guardar los TOML ni parsearlos en cada conexión.
+Backpacked entrega un catálogo de 15 mochilas; el cliente conserva la marca
+de desafío, que no equivale a un desbloqueo del jugador. La ruta optativa
+`postLogin` exige ModList, los registros anunciados, versiones exactas y
+una cantidad acotada de mensajes. Las respuestas se prueban contra los
+encoders originales. Los candidatos no se anuncian ni se cargan por defecto.
+
+El arnés de [captura local](../tools/real-pw2-post-login.sh) usa una copia
+desechable de los JAR y configuraciones stock, en loopback y con autenticación
+y whitelist intactas. No inicia sesiones. El [resumen de la captura](../evidence/fixtures/pw2-stock-post-login.json)
+solo guarda las huellas de las configuraciones, los bytes del catálogo de
+stock y ambas respuestas originales. El control con las tramas reales se
+puede repetir así:
+
+```sh
+RUN=$(bash tools/real-pw2-post-login.sh /ruta/pack /ruta/jdk17 /ruta/eula.txt /ruta/resultados)
+node tools/pw2-post-login-evidence.js "$RUN/pw2-stock-post-frames" /ruta/pack/config
+OMNI_PW2_POST_FRAMES="$RUN/pw2-stock-post-frames" OMNI_PW2_STOCK_CONFIGS=/ruta/pack/config \
+  node --test tests/pw2-post-writer.integration.test.js
+```
+
 La ruta temprana por sí sola no declara un canal soportado ni deja pasar
 el inventario de PW2. Solo corresponde a perfiles que esperan esas consultas
 en esa fase; Forge no garantiza este orden para todos los packs o arranques.

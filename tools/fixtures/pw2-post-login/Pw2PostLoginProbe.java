@@ -1,0 +1,102 @@
+package omniforge.fixture;
+
+import io.netty.buffer.Unpooled;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Properties;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.simple.SimpleChannel;
+
+/** Run once in a disposable stock pack. Never issues a connection, query or reply. */
+@Mod("omni_pw2_post_login_probe")
+public final class Pw2PostLoginProbe {
+    private static final Path OUTPUT = Path.of("pw2-stock-post-frames");
+
+    public Pw2PostLoginProbe() { MinecraftForge.EVENT_BUS.addListener(this::capture); }
+
+    private void capture(ServerStartedEvent event) {
+        try {
+            Properties p = new Properties();
+            try (var input = Files.newInputStream(Path.of("server.properties"))) { p.load(input); }
+            if (!"1".equals(System.getenv("OMNI_PW2_POST_CAPTURE")) ||
+                !"127.0.0.1".equals(p.getProperty("server-ip")) ||
+                !"pw2-post-login-probe".equals(p.getProperty("level-name")) ||
+                !"true".equals(p.getProperty("online-mode")) ||
+                !"true".equals(p.getProperty("enforce-secure-profile")) ||
+                !"true".equals(p.getProperty("white-list")) ||
+                !"true".equals(p.getProperty("enforce-whitelist")) ||
+                !"false".equals(p.getProperty("enable-rcon")) || Files.exists(OUTPUT)) {
+                throw new IllegalStateException("Expected fresh stock loopback fixture");
+            }
+            var gather = NetworkRegistry.class.getDeclaredMethod("gatherLoginPayloads", NetworkDirection.class, boolean.class);
+            if (!gather.trySetAccessible()) throw new IllegalAccessException();
+            List<byte[]> configs = new ArrayList<>();
+            byte[] catalog = null;
+            for (Object item : (List<?>) gather.invoke(null, NetworkDirection.LOGIN_TO_CLIENT, false)) {
+                if (!(item instanceof NetworkRegistry.LoginPayload payload)) throw new IllegalStateException("Unexpected queue");
+                var buf = payload.getData();
+                String key = payload.getChannelName().toString();
+                int length = buf.readableBytes(), start = buf.readerIndex();
+                if (key.equals("framework:handshake")) {
+                    if (!payload.needsResponse() || configs.size() >= 4 || length < 5 ||
+                        length > 32768 || buf.getUnsignedByte(start) != 3) throw new IllegalStateException("Unexpected config frame");
+                    byte[] bytes = new byte[length];
+                    buf.getBytes(start, bytes);
+                    configs.add(bytes);
+                } else if (key.equals("backpacked:play")) {
+                    if (!payload.needsResponse() || catalog != null || length != 360 ||
+                        buf.getUnsignedByte(start) != 28) throw new IllegalStateException("Unexpected catalog frame");
+                    catalog = new byte[length];
+                    buf.getBytes(start, catalog);
+                }
+            }
+            if (configs.size() != 4 || catalog == null) throw new IllegalStateException("Incomplete fixture");
+            var frameworkAck = ack("com.mrcrayfish.framework.network.Network", "getHandshakeChannel", 1);
+            var backpackedAck = ack("com.mrcrayfish.backpacked.network.Network", "getPlay", 27);
+
+            Path staged = Files.createTempDirectory(Path.of("."), ".pw2-post-login-");
+            try {
+                for (int i = 0; i < configs.size(); i++) Files.write(staged.resolve("framework-" + i + ".bin"), configs.get(i));
+                Files.write(staged.resolve("backpacked.bin"), catalog);
+                Files.writeString(staged.resolve("ack.txt"), HexFormat.of().formatHex(frameworkAck) + "\n" +
+                    HexFormat.of().formatHex(backpackedAck) + "\n");
+                Files.move(staged, OUTPUT, StandardCopyOption.ATOMIC_MOVE);
+            } finally {
+                if (Files.exists(staged)) {
+                    try (var rows = Files.list(staged)) { for (Path path : rows.toList()) Files.delete(path); }
+                    Files.delete(staged);
+                }
+            }
+        } catch (Exception | LinkageError error) {
+            // Never print arbitrary mod payload or config text.
+            try { Files.writeString(Path.of("pw2-stock-post.failed"), error.getClass().getSimpleName() + "\n"); }
+            catch (IOException ignored) { System.err.println("PW2 post-login codec fixture failed"); }
+        }
+    }
+
+    private static byte[] ack(String networkClass, String getter, int expected) throws Exception {
+        Object network = Class.forName(networkClass).getMethod(getter).invoke(null);
+        var field = Class.forName("com.mrcrayfish.framework.platform.network.ForgeNetwork").getDeclaredField("channel");
+        if (!field.trySetAccessible()) throw new IllegalAccessException();
+        SimpleChannel channel = (SimpleChannel) field.get(network);
+        Object message = Class.forName("com.mrcrayfish.framework.api.network.message.HandshakeMessage$Acknowledge")
+            .getConstructor().newInstance();
+        FriendlyByteBuf out = new FriendlyByteBuf(Unpooled.buffer(8, 8));
+        try {
+            channel.encodeMessage(message, out);
+            if (out.readableBytes() != 1 || out.getUnsignedByte(out.readerIndex()) != expected)
+                throw new IllegalStateException("Unexpected ACK encoder");
+            return new byte[] { out.getByte(out.readerIndex()) };
+        } finally { out.release(); }
+    }
+}

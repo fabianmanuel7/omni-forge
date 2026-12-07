@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+# Stock Forge serialization only: no client connections or player login.
+usage='Usage: bash tools/real-pw2-post-login.sh PACK_DIR JDK17_DIR APPROVED_TEST_EULA RESULTS_DIR [PORT=25743]'
+fail() { printf '%s\n' "$*" >&2; exit 1; }
+[[ $# -ge 4 && $# -le 5 ]] || fail "$usage"
+pack=$(realpath -e -- "$1"); jdk=$(realpath -e -- "$2")
+eula=$(realpath -e -- "$3"); results=$(realpath -e -- "$4")
+port=${5:-25743}
+[[ "$port" =~ ^[1-9][0-9]{0,4}$ ]] && (( port >= 1024 && port <= 65535 )) || fail 'Invalid port'
+[[ -d "$pack" && -d "$results" && "$results" != "$pack" && "$results" != "$pack/"* && -f "$eula" ]] || fail "$usage"
+for tool in java javac jar; do [[ -x "$jdk/bin/$tool" ]] || fail 'Use a complete Java 17 JDK'; done
+unset JAVA_TOOL_OPTIONS JDK_JAVA_OPTIONS _JAVA_OPTIONS
+"$jdk/bin/java" -version 2>&1 | grep -E 'version "17(\.|")' >/dev/null || fail 'Expected Java 17'
+grep -Eq '^eula=true[[:space:]]*$' "$eula" || fail 'Use an existing approved local test EULA'
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+run=$(mktemp -d "$results/pw2-post-XXXXXXXX")
+server=$(mktemp -d "$results/.pw2-post-server-XXXXXXXX")
+pid=''
+cleanup() {
+  if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+    printf 'stop\n' >&3 || true
+    for (( n=0; n<15; n++ )); do
+      kill -0 "$pid" 2>/dev/null || break
+      sleep 1
+    done
+    if kill -0 "$pid" 2>/dev/null; then kill "$pid" 2>/dev/null || true; fi
+    wait "$pid" 2>/dev/null || true
+  fi
+  rm -rf -- "$server"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+for p in mods config libraries kubejs mod_data; do
+  [[ -d "$pack/$p" ]] || fail "Missing stock pack part: $p"
+  cp -a --reflink=auto -- "$pack/$p" "$server/"
+done
+cd "$server"
+# Pins the exact original pack and only accepts the stock local configs.
+actual=$(cd mods; find . -maxdepth 1 -type f -name '*.jar' -printf '%f\0' |
+  LC_ALL=C sort -z | xargs -0 sha256sum -- | sha256sum | cut -d' ' -f1)
+[[ "$actual" == '40233469be757481479b3167f53f4a1ab14c0148fdf772d76aea7efbf22360b5' ]] || fail 'Server JARs differ from stock PW2 9.3.0'
+sha256sum --check --status <<'SHAS'
+cbfbabfb7f7cd59a553ebb4b40aef768dc13a65d96d60919aecc8236360ff05d  config/backpacked.backpack.toml
+efdaadf971793469e24dde4124018966058b13720d7e397570c877fefe437c2c  config/refurbished_furniture.server.toml
+6c6652cb17c0319eb38a48e4362bda7a7f81ad45140407ddd8f2403433bbb447  config/backpacked.server.toml
+ec666d5d094b6cb94ba803fa5ad6b6c9f61e6a2633af698ad27b54e7fde02b87  config/backpacked.augments.toml
+SHAS
+fixture="$here/fixtures/pw2-post-login"
+forge="libraries/net/minecraftforge/forge/1.20.1-47.4.20"
+cp -- "$eula" eula.txt
+mkdir -p probe/META-INF home tmp
+cp -- "$fixture/mods.toml" probe/META-INF/
+classpath="$forge/forge-1.20.1-47.4.20-server.jar:$(find libraries -type f -name '*.jar' | LC_ALL=C sort | paste -sd:)"
+"$jdk/bin/javac" --release 17 -proc:none -cp "$classpath" -d probe "$fixture/Pw2PostLoginProbe.java"
+"$jdk/bin/jar" --create --file mods/omni-pw2-local-post-probe.jar -C probe .
+cat > server.properties <<PROPS
+server-ip=127.0.0.1
+server-port=$port
+enable-status=false
+enable-query=false
+enable-rcon=false
+online-mode=true
+enforce-secure-profile=true
+white-list=true
+enforce-whitelist=true
+level-name=pw2-post-login-probe
+level-seed=20261205
+view-distance=6
+simulation-distance=6
+PROPS
+voice=config/voicechat/voicechat-server.properties
+sed -i -E "s/^port=.*/port=$port/; s/^bind_address=.*/bind_address=127.0.0.1/" "$voice"
+grep -Fxq "port=$port" "$voice" && grep -Fxq 'bind_address=127.0.0.1' "$voice" || fail 'Voice Chat must bind to loopback'
+mkfifo commands
+exec 3<>commands
+HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" OMNI_PW2_POST_CAPTURE=1 \
+  "$jdk/bin/java" -Xms128M -Xmx2048M -XX:ActiveProcessorCount=2 -XX:+ExitOnOutOfMemoryError \
+  -Dforge.disableUpdateCheck=true "-Duser.home=$server/home" "-Djava.io.tmpdir=$server/tmp" \
+  @"$forge/unix_args.txt" nogui <&3 3<&- >"$run/console.log" 2>&1 &
+pid=$!
+deadline=$((SECONDS + 300))
+until [[ -d pw2-stock-post-frames ]]; do
+  if [[ -f pw2-stock-post.failed ]]; then fail "Stock writer fixture failed: $(cat pw2-stock-post.failed) ($run)"; fi
+  kill -0 "$pid" 2>/dev/null || fail "Forge exited early: $run"
+  (( SECONDS < deadline )) || fail "Stock writer fixture timed out: $run"
+  sleep 1
+done
+grep -Fq "Starting Minecraft server on 127.0.0.1:$port" "$run/console.log" || fail "Expected loopback: $run"
+printf 'stop\n' >&3
+deadline=$((SECONDS + 40))
+while kill -0 "$pid" 2>/dev/null; do
+  (( SECONDS < deadline )) || fail "Forge did not stop cleanly: $run"
+  sleep 1
+done
+wait "$pid" || fail "Forge shutdown failed: $run"
+pid=''
+grep -Fq 'Stopping server' "$run/console.log" || fail "Forge did not stop cleanly: $run"
+if grep -Eq 'logged in with entity id|joined the game' "$run/console.log"; then fail "Unexpected player connection: $run"; fi
+cp -a -- pw2-stock-post-frames "$run/"
+printf '%s\n' "$run"

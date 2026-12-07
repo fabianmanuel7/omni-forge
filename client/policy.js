@@ -21,19 +21,19 @@ const CORE = Object.freeze({
 })
 const MOD = /^[a-z][a-z0-9_]{0,63}$/
 const RESERVED_LOGIN_CHANNELS = new Set(['fml:play', 'fml:loginwrapper', ...Object.keys(CORE)])
-const MAX_EARLY_LOGIN_CHANNELS = 16
+const MAX_PHASE_CHANNELS = 16
 const MAX_EARLY_LOGIN_BYTES = 64 * 1024
 const boundedBytes = n => Number.isSafeInteger(n) && n > 0 && n <= MAX_EARLY_LOGIN_BYTES
 
 function buildPolicy (profile = {}, handlers = {}) {
   if (!profile || typeof profile !== 'object' || Array.isArray(profile)) fail('config', 'PROFILE_INVALID', 'Expected an object.')
-  const { identity = 'forge-core', mods = [], channels = {}, earlyLogin = {}, registries = {}, datapackRegistries = {}, configurationFiles = {} } = profile
+  const { identity = 'forge-core', mods = [], channels = {}, earlyLogin = {}, postLogin = {}, registries = {}, datapackRegistries = {}, configurationFiles = {} } = profile
   if (!profile || typeof profile !== 'object' || typeof identity !== 'string' || !identity || identity.length > 80 ||
       !Array.isArray(mods) || mods.length > 1024 || mods.some(mod => typeof mod !== 'string' || !MOD.test(mod))) {
     fail('config', 'PROFILE_INVALID', 'Expected a named profile and valid explicit mod IDs.')
   }
   for (const [key, value] of Object.entries(profile)) {
-    if (!['identity', 'mods', 'channels', 'earlyLogin', 'registries', 'datapackRegistries', 'configurationFiles'].includes(key) || value === null) {
+    if (!['identity', 'mods', 'channels', 'earlyLogin', 'postLogin', 'registries', 'datapackRegistries', 'configurationFiles'].includes(key) || value === null) {
       fail('config', 'PROFILE_INVALID', 'Unrecognized profile field: ' + key)
     }
   }
@@ -65,7 +65,7 @@ function buildPolicy (profile = {}, handlers = {}) {
   const early = verifyMaps(earlyLogin, handlers.earlyLogin ?? {}, h => typeof h.decode === 'function' &&
     boundedBytes(h.maxBytes) && (h.reply === 'none' ? h.maxReplyBytes === undefined :
       h.reply === 'wrapped' && boundedBytes(h.maxReplyBytes)), 'early login channel')
-  if (early.size > MAX_EARLY_LOGIN_CHANNELS) fail('config', 'PROFILE_INVALID', 'Too many early login channels.')
+  if (early.size > MAX_PHASE_CHANNELS) fail('config', 'PROFILE_INVALID', 'Too many early login channels.')
   for (const [name, h] of early) {
     if (RESERVED_LOGIN_CHANNELS.has(name) || (installed.has(name) && installed.get(name).version !== h.version)) {
       fail('config', 'PROFILE_INVALID', 'Invalid early login channel: ' + name)
@@ -74,11 +74,24 @@ function buildPolicy (profile = {}, handlers = {}) {
     const { version, maxBytes, reply, maxReplyBytes, decode } = h
     early.set(name, Object.freeze({ version, maxBytes, reply, maxReplyBytes, decode }))
   }
+  const post = verifyMaps(postLogin, handlers.postLogin ?? {}, h => typeof h.login === 'function' &&
+    boundedBytes(h.maxBytes) && boundedBytes(h.maxReplyBytes) &&
+    Number.isSafeInteger(h.messages) && h.messages >= 1 && h.messages <= 8, 'post-list login channel')
+  if (post.size > MAX_PHASE_CHANNELS) fail('config', 'PROFILE_INVALID', 'Too many post-list login channels.')
+  for (const [name, h] of post) {
+    if (RESERVED_LOGIN_CHANNELS.has(name) || early.has(name) ||
+        (installed.has(name) && installed.get(name).version !== h.version)) {
+      fail('config', 'PROFILE_INVALID', 'Invalid post-list login channel: ' + name)
+    }
+    const { version, maxBytes, maxReplyBytes, messages, login } = h
+    post.set(name, Object.freeze({ version, maxBytes, maxReplyBytes, messages, login }))
+  }
   return {
     identity,
     mods: [...mods],
     channels: installed,
     earlyLogin: early,
+    postLogin: post,
     registries: verifyMaps(registries, handlers.registries ?? {}, h => typeof h.install === 'function', 'registry'),
     datapackRegistries: verifyMaps(datapackRegistries, handlers.datapackRegistries ?? {}, h => typeof h.decode === 'function', 'datapack registry'),
     configurationFiles: verifyMaps(configurationFiles, handlers.configurationFiles ?? {}, h => typeof h.load === 'function',
@@ -130,6 +143,11 @@ function checkStatus (status, policy, options, decodePacked) {
   for (const [name, handler] of policy.earlyLogin ?? []) {
     if (channels.get(name)?.version !== handler.version) {
       fail('preflight', 'EARLY_LOGIN_STATUS_MISMATCH', 'Early login channel has no matching status entry: ' + name)
+    }
+  }
+  for (const [name, handler] of policy.postLogin ?? []) {
+    if (channels.get(name)?.version !== handler.version) {
+      fail('preflight', 'POST_LOGIN_STATUS_MISMATCH', 'Post-list login channel has no matching status entry: ' + name)
     }
   }
   // A local diagnostic may collect the real server response after a known

@@ -88,6 +88,10 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     for (const used of earlySeen?.values() ?? []) if (used === id) return true
     return false
   }
+  const postSeen = policy.postLogin?.size ? new Map() : null
+  // The PW2 post-list lane uses Forge's single wrapped queue. Bound all
+  // transaction IDs when enabled, including core frames; exclude raw queries.
+  const wrappedIds = postSeen ? new Set() : null
   const receivedRegistries = new Set()
   let expectedRegistries = new Set()
   let expectedDatapackRegistries = []
@@ -128,11 +132,21 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       return
     }
     const outer = new Reader(data)
-    const inner = outer.resource()
+    // ResourceLocation is ASCII. Do not normalize a leading UTF-8 BOM
+    // into the name of an installed login handler.
+    const inner = outer.bytes(512).toString('latin1')
+    if (!RESOURCE.test(inner)) throw new Error('Invalid wrapped login channel')
     const payload = outer.bytes()
     outer.finish()
     if (earlySeen && seenEarlyId(messageId)) {
       fail('forge_login', 'INVALID_EARLY_LOGIN_SEQUENCE', 'Repeated wrapped query index after early login.')
+    }
+    if (wrappedIds) {
+      if (!Number.isInteger(messageId) || messageId < 0 || messageId > 0x7fffffff ||
+          wrappedIds.size >= 512 || wrappedIds.has(messageId)) {
+        fail('forge_login', 'INVALID_POST_LOGIN_SEQUENCE', 'Invalid, repeated or excessive wrapped query index.')
+      }
+      wrappedIds.add(messageId)
     }
     if (inner !== HANDSHAKE) {
       const early = policy.earlyLogin?.get(inner)
@@ -160,6 +174,25 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
         return
       }
       if (early) fail('forge_login', 'INVALID_EARLY_LOGIN_SEQUENCE', 'Early login query arrived after ModList: ' + inner)
+      const post = policy.postLogin?.get(inner)
+      if (post) {
+        const count = postSeen.get(inner) ?? 0
+        if (!listed || receivedRegistries.size !== expectedRegistries.size || count >= post.messages) {
+          fail('forge_login', 'INVALID_POST_LOGIN_SEQUENCE', 'Unexpected post-list login query: ' + inner)
+        }
+        if (!payload.length || payload.length > post.maxBytes) {
+          fail('forge_login', 'POST_LOGIN_LENGTH', 'Post-list login query is outside its bound: ' + inner)
+        }
+        const login = post.login
+        const response = login(payload)
+        if (!Buffer.isBuffer(response) || !response.length || response.length > post.maxReplyBytes) {
+          throw new Error('Post-list login codec produced an invalid reply')
+        }
+        postSeen.set(inner, count + 1)
+        reply(messageId, response, inner)
+        report('forge_post_login', { channel: inner, bytes: payload.length })
+        return
+      }
       const addon = policy.channels.get(inner)
       if (!addon || typeof addon.login !== 'function' || negotiated.get(inner) !== addon.version) {
         fail('forge_login', 'UNKNOWN_LOGIN_CHANNEL', 'Unsupported mod login channel ' + inner)
@@ -192,6 +225,11 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
         }
         if (!earlySeen.has(name)) {
           fail('forge_login', 'INVALID_EARLY_LOGIN_SEQUENCE', 'ModList arrived before an expected early query: ' + name)
+        }
+      }
+      for (const [name, post] of policy.postLogin ?? []) {
+        if (remote.channels.get(name) !== post.version) {
+          fail('forge_login', 'NEGOTIATION_INVENTORY_CHANGED', 'Post-list login channel missing from ModList: ' + name)
         }
       }
       expectedDatapackRegistries = remote.dataRegistries
@@ -324,6 +362,11 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       if (!listed) fail('forge_login', 'INVALID_FML_SEQUENCE', 'No Forge ModList before play.')
       const missing = [...expectedRegistries].filter(name => !receivedRegistries.has(name))
       if (missing.length) fail('forge_login', 'INVALID_FML_SEQUENCE', 'Missing registry snapshots: ' + missing.join(', '))
+      for (const [name, post] of policy.postLogin ?? []) {
+        if (postSeen.get(name) !== post.messages) {
+          fail('forge_login', 'INVALID_POST_LOGIN_SEQUENCE', 'Missing post-list login messages: ' + name)
+        }
+      }
       const datapack = new Map()
       for (const name of expectedDatapackRegistries) {
         try {
