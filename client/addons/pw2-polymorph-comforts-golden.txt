@@ -1,0 +1,10 @@
+OMNI_PW2_CODEC comforts-auto-sleep 0000000539ffffecc000351fec
+OMNI_PW2_CODEC comforts-place-bag 010000053901c2998000c19c00004454480005ffffecc000351fec01
+OMNI_PW2_CODEC polymorph-empty-list 00
+OMNI_PW2_CODEC polymorph-highlight 010f6d696e6563726166743a737469636b
+OMNI_PW2_CODEC polymorph-empty-sync 02
+OMNI_PW2_CODEC polymorph-block-sync 03fffffb0000026fcb0f6d696e6563726166743a6170706c65
+OMNI_PW2_CODEC polymorph-player-request 040f6d696e6563726166743a6170706c65
+OMNI_PW2_CODEC polymorph-persistent-request 050f6d696e6563726166743a6170706c65
+OMNI_PW2_CODEC polymorph-stack-request 060f6d696e6563726166743a6170706c65
+OMNI_PW2_CODEC polymorph-listener-request 0701

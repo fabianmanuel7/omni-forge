@@ -47,5 +47,13 @@ final class PackCuriosEncoder {
         emit(15, b -> SPacketSyncData.encode(new SPacketSyncData(list, new ListTag()), b));
         emit(16, b -> SPacketPage.encode(new SPacketPage(4, 2), b));
         emit(17, b -> SPacketQuickMove.encode(new SPacketQuickMove(4, -1), b));
+        if (args.length == 1 && args[0].equals("--pw2-edges")) {
+            emit(7, b -> SPacketSyncStack.encode(new SPacketSyncStack(19, "ring", 2,
+                ItemStack.f_41583_, SPacketSyncStack.HandlerType.EQUIPMENT, null), b));
+            emit(9, b -> SPacketSyncCurios.encode(new SPacketSyncCurios(Map.of(), 19), b));
+            emit(11, b -> SPacketGrabbedItem.encode(new SPacketGrabbedItem(ItemStack.f_41583_), b));
+            emit(13, b -> SPacketSyncRender.encode(new SPacketSyncRender(19, "ring", 2, false), b));
+            emit(15, b -> SPacketSyncData.encode(new SPacketSyncData(new ListTag(), list), b));
+        }
     }
 }

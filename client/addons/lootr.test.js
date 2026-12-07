@@ -127,3 +127,41 @@ test('full modpack cart lookup validates every modded registry ID against its pi
     ['minecraft:pig', 55], ['alexsmobs:grizzly_bear', 201], [CART_TYPE, 386]
   ]), atlas), /differs/)
 })
+
+test('PW2 9.3.0 Lootr Java encoder vectors cover both signed extremes and section boundaries', () => {
+  // Generated with the exact 0.7.35.94 JAR and the pack's official Forge
+  // 47.4.20 FriendlyByteBuf. See fixtures/Pw2LootrWire.java.
+  const openMin = fixture('0080000000')
+  const closeMax = fixture('017fffffff')
+  const maxModel = fixture('027fffffe0000007ff')
+  const boundaryModel = fixture('02fffffc3ffffeffff')
+  assert.deepEqual(decodeLootrClientbound(openMin), { kind: 'open', entityId: -2147483648 })
+  assert.deepEqual(decodeLootrClientbound(closeMax), { kind: 'close', entityId: 2147483647 })
+  assert.deepEqual(decodeLootrClientbound(maxModel), {
+    kind: 'model', pos: { x: 33554431, y: 2047, z: -33554432 }
+  })
+  assert.deepEqual(decodeLootrClientbound(boundaryModel), {
+    kind: 'model', pos: { x: -16, y: -1, z: -17 }
+  })
+  const view = createLootrAdapter()
+  const client = { write () { assert.fail('Lootr clientbound updates never require a reply') } }
+  for (const packet of [openMin, closeMax, maxModel, boundaryModel]) view.handler.play(packet, client)
+  assert.equal(view.state().carts.size, 0)
+  assert.deepEqual([...view.state().dirtySections.keys()], ['2097151,127,-2097152', '-1,-1,-2'])
+})
+
+test('a reused Lootr entity ID cannot inherit the previous cart state', () => {
+  const model = createLootrCartProjection(registry(), { maxEntries: 1 })
+  model.receiveForgeCartSpawn(spawn())
+  model.lootrHandler.play(OPEN)
+  assert.equal(model.state().carts.get(733), true)
+  const nextCart = spawn()
+  // Different entity UUID while retaining the same session-local entity ID.
+  nextCart[6] = 0x80
+  assert.notEqual(model.receiveForgeCartSpawn(nextCart).uuid, '00112233-4455-6677-8899-aabbccddeeff')
+  assert.equal(model.state().carts.has(733), false)
+  model.lootrHandler.play(CLOSE)
+  assert.equal(model.state().carts.get(733), false)
+  assert.throws(() => model.receiveForgeCartSpawn(nextCart.subarray(0, -1)), /end of packet/)
+  assert.equal(model.state().carts.get(733), false)
+})

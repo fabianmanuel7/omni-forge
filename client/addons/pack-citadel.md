@@ -21,6 +21,8 @@ does not register or advertise the channel, select an animation from a modded
 entity's animation table, apply tick rates to game state, or claim a full-pack
 join. In local tick scopes it preserves `encodedDimension` as sent; Citadel
 writes `Dimension` but its matching reader looks up lowercase `dimension`.
+Property keys preserve an initial U+FEFF as an ordinary character, so a key
+with that prefix does not match either exact update key.
 Properties may contain arbitrary typed values or private entity state; avoid
 unfiltered logging of that tag. For NBT, JS numbers/BigInt are scalars; compound
 fields are Maps; NBT byte/int/long array contents are raw Buffer bytes.
@@ -33,6 +35,6 @@ world. It uses real global/celestial modifier `toTag()`; local position/entity
 scope keys come from exact-JAR bytecode and are supplied through the real NBT
 and network encoders without initializing a Forge game registry. The Java
 output is committed as `pack-citadel-writers.hex` (SHA-256:
-`a4bc133e1734f9ba4de7022f482936427d8aa2d7ce8d11a88943f45e2ddc5ea4`).
+`40b9cc2b7623163b237d6244a4b00079a405a3f48e40eff72f32571b1255d8ea`).
 Re-run `node --test client/addons/pack-citadel.test.js` from project root, or set
 `OMNI_CITADEL_WRITERS` to a freshly generated transcript.

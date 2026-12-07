@@ -1,0 +1,7 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="MIT"
+[[mods]]
+modId="omni_pw2_registry_probe"
+version="1"
+displayName="OmniForge PW2 Local Registry Probe"

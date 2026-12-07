@@ -42,6 +42,34 @@ test('all 11 exact clientbound Curios Java goldens retain the intended fields', 
   ])
 })
 
+test('exact PW2 Curios writers preserve clear/empty updates and nonempty entity definitions', () => {
+  // Produced by pack-curios-encoder.java --pw2-edges against the exact PW2 JAR.
+  const blank = [
+    '07000000130472696e6700000002000000000000',
+    '090000001300000000',
+    '0b00',
+    '0d000000130472696e670000000200',
+    '0f0a0000090008536c6f7444617461000000000009000a456e74697479446174610a0000000103000453697a65000000020000'
+  ].map(hex => Buffer.from(hex, 'hex'))
+  assert.deepEqual(blank.map(decodeCuriosClientbound), [
+    { kind: 'stack', ...slot, stack: null, handlerType: 'equipment', curioNbt: null },
+    { kind: 'curios_snapshot', entityId: 19, slots: [] },
+    { kind: 'grabbed_item', stack: null },
+    { kind: 'render', ...slot, visible: false },
+    { kind: 'definition_data', slotCount: 0, entityCount: 1, nbt: blank[4].subarray(1) }
+  ])
+  const adapter = createCuriosAdapter()
+  const client = new EventEmitter()
+  client.write = () => assert.fail('passive observation must not send')
+  adapter.handler.play(goldens[0], client)
+  adapter.handler.play(blank[0], client)
+  adapter.handler.play(blank[1], client)
+  assert.deepEqual(adapter.state().observed, [{ kind: 'curios_snapshot', entityId: 19, slots: [] }])
+  adapter.handler.play(goldens[4], client)
+  adapter.handler.play(blank[2], client)
+  assert.deepEqual(adapter.state().last, { kind: 'grabbed_item', stack: null })
+})
+
 test('observer bounds state and drops stale entity/menu/session observations without requests', () => {
   const client = new EventEmitter()
   const adapter = createCuriosAdapter()

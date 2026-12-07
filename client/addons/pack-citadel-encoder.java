@@ -63,5 +63,7 @@ final class PackCitadelEncoder {
         emit(5, new MessageSyncPathReached(Set.of(b))::write);
         emit(2, buffer -> SyncClientTickRateMessage.write(new SyncClientTickRateMessage(new CompoundTag()), buffer));
         emit(0, buffer -> PropertiesMessage.write(new PropertiesMessage("unknown", null, 1009), buffer));
+        // A UTF-8 BOM at the start of the value is a literal character in Citadel.
+        emit(0, buffer -> PropertiesMessage.write(new PropertiesMessage("\uFEFFCitadelTagUpdate", entityTag, 1009), buffer));
     }
 }

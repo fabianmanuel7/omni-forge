@@ -47,6 +47,48 @@ test("Steam 'n' Rails exact native join messages verify independent raw protocol
   assert.deepEqual(decodeRailwaysStartup(frame('0305312e372e33')), { kind: 'railways_mod_version', version: '1.7.3' })
   assert.throws(() => decodeRailwaysStartup(frame('000e')), /network version/)
   assert.throws(() => decodeRailwaysStartup(frame('0305312e372e34')), /mod version/)
-  assert.throws(() => decodeRailwaysStartup(frame('0505312e372e33')), /Unimplemented/)
+  assert.throws(() => decodeRailwaysStartup(frame('0205312e372e33')), /Unimplemented/)
   assert.throws(() => decodeRailwaysStartup(frame('0305312e372e3300')), /trailing/)
+})
+
+const pw2Golden = require('node:fs').readFileSync(require('node:path').join(__dirname, 'create-startup-pw2.golden.txt'), 'utf8')
+  .trim().split('\n').map(line => line.split('\t'))
+const trainId = '00112233-4455-6677-8899-aabbccddeeff'
+const backTrainId = 'ffeeddcc-bbaa-9988-7766-554433221100'
+
+test('PW2 original Forge 47.4.20 Java writers match every Create and Railways fixture', () => {
+  const origin = { x: -32, y: -64, z: 33 }
+  const expected = [
+    { kind: 'railways_network_version', version: 13 },
+    { kind: 'railways_mod_version', version: '1.7.3' },
+    { kind: 'railways_carriage_update', entityId: 733, carriageIndex: 2, trainId },
+    { kind: 'railways_train_end_chopped', trainId, numberOfCarriages: 3, doubleEnded: true },
+    { kind: 'railways_train_end_added', trainId, backTrainId, middleSpacing: 17, doubleEnded: false },
+    { kind: 'railways_signal_override', blockPos: origin, signalPos: null, signalState: 'invalid', ticks: 0, distantSignal: false },
+    { kind: 'railways_signal_override', blockPos: origin, signalPos: { x: 128, y: 300, z: -127 }, signalState: 'green', ticks: 60, distantSignal: true },
+    { kind: 'railways_switch_data', clear: true },
+    { kind: 'railways_switch_data', clear: false, state: 'reverse_right', automatic: true, wrong: false, locked: true },
+    { kind: 'railways_dev_cape', uuid: trainId, useDevCape: true },
+    { kind: 'railways_dev_cape', uuid: backTrainId, useDevCape: false }
+  ]
+  assert.deepEqual(pw2Golden.filter(([name]) => name === 'create:main').map(([, hex]) => frame(hex)), [empty, populated])
+  const observed = pw2Golden.filter(([name]) => name === 'railways:s2c').map(([, hex]) => decodeRailwaysStartup(frame(hex)))
+  assert.deepEqual(observed, expected)
+  observed.forEach(event => assert(Object.isFrozen(event)))
+  assert(Object.isFrozen(observed[5].blockPos))
+  assert(Object.isFrozen(observed[6].signalPos))
+})
+
+test('PW2 Railways recognized frames reject truncations, trailing data, wrong enums and flags', () => {
+  for (const [name, hex] of pw2Golden) {
+    if (name !== 'railways:s2c') continue
+    const buffer = frame(hex)
+    for (let end = 0; end < buffer.length; end++) assert.throws(() => decodeRailwaysStartup(buffer.subarray(0, end)))
+    assert.throws(() => decodeRailwaysStartup(Buffer.concat([buffer, frame('00')])), /trailing/)
+  }
+  assert.throws(() => decodeRailwaysStartup(frame('090000000003010001')), /state ordinal/)
+  assert.throws(() => decodeRailwaysStartup(frame('08fffff80000021fc000000000040000000000')), /state ordinal/)
+  assert.throws(() => decodeRailwaysStartup(frame('090000000002020001')), /boolean/i)
+  assert.throws(() => decodeRailwaysStartup(frame('0c00112233445566778899aabbccddeeff02')), /boolean/i)
+  assert.throws(() => decodeRailwaysStartup(frame('0bdeadbeef')), err => /Unimplemented.*bytes=5/.test(err.message) && !err.message.includes('deadbeef'))
 })

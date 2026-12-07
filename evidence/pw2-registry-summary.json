@@ -1,0 +1,61 @@
+{
+  "source": "Prehistoric World 2 9.3.0 dedicated loopback fixture; no login",
+  "registries": {
+    "ae2:keytypes": 2,
+    "aether:advancement_sound_override": 5,
+    "aether:moa_type": 5,
+    "backpacked:augment_types": 13,
+    "forge:display_contexts": 9,
+    "forge:entity_data_serializers": 22,
+    "forge:fluid_type": 25,
+    "lrtactical:melee_type": 1,
+    "lrtactical:throwable_type": 5,
+    "minecraft:block": 14696,
+    "minecraft:block_entity_type": 667,
+    "minecraft:command_argument_type": 85,
+    "minecraft:enchantment": 140,
+    "minecraft:entity_type": 1216,
+    "minecraft:fluid": 52,
+    "minecraft:item": 17064,
+    "minecraft:menu": 257,
+    "minecraft:mob_effect": 149,
+    "minecraft:painting_variant": 160,
+    "minecraft:particle_type": 731,
+    "minecraft:potion": 104,
+    "minecraft:recipe_serializer": 177,
+    "minecraft:sound_event": 5004,
+    "minecraft:stat_type": 9,
+    "minecraft:villager_profession": 18,
+    "twilightforest:dwarf_rabbit_variant": 3,
+    "twilightforest:enforcement": 5,
+    "twilightforest:tiny_bird_variant": 4
+  },
+  "blockStates": {
+    "count": 1073665,
+    "maxId": 1073664,
+    "distinctBlocks": 14696
+  },
+  "metadata": {
+    "alias": 2,
+    "override": 1,
+    "blocked": 0
+  },
+  "sha256": {
+    "pw2-forge-registries.tsv": "97d075bf2aa98771566db0e8b658cb5609a7d20524a4e4e07c8ca43c87e41a09",
+    "pw2-forge-registry-metadata.tsv": "198ed5627b339612c4a94272dac7b26ed7bc525674d18b97ebb21f1387e3f3d5",
+    "pw2-block-states.tsv": "f03ddcb16a8d76c9267eb714e93e0bcefd58e853463920e238e9fce1e28190f1",
+    "pw2-registry-counts.tsv": "588506fc63a8869163a2b9f84464015991d1b69dc7bd411367b0b9636c1dba81"
+  },
+  "status": {
+    "advertisedMods": 371,
+    "originalAdvertisedMods": 370,
+    "channels": 172,
+    "originalInventoryMatches": true
+  },
+  "lootr": {
+    "entityTypes": 1216,
+    "cartTypeId": 259,
+    "projectionVerified": true,
+    "joinVerified": false
+  }
+}

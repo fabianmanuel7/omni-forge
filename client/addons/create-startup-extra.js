@@ -1,10 +1,13 @@
 'use strict'
 
 const { Reader } = require('../codecs')
+const { blockPos, freezeRecord, i32, uuid } = require('./create-rail-wire')
 const RAIL_CHANNEL = 'railways:s2c'
 const MINECART_OPCODE = 75
 const RAIL_NETWORK_VERSION = 13
 const RAIL_MOD_VERSION = '1.7.3'
+const SIGNAL_STATES = ['red', 'yellow', 'green', 'invalid']
+const SWITCH_STATES = ['normal', 'reverse_left', 'reverse_right']
 
 function finite (n) {
   if (!Number.isFinite(n)) throw new Error('Invalid Create minecart number')
@@ -91,16 +94,42 @@ function decodeRailwaysStartup (payload) {
     if (version !== RAIL_MOD_VERSION) throw new Error('Unexpected Steam n Rails mod version')
     return Object.freeze({ kind: 'railways_mod_version', version })
   }
-  if (id === 12) {
-    // Steam 'n' Rails 1.7.3: UUID + boolean (dev cape sync). Verified against
-    // real payloads 0c<16 bytes uuid>01 from the live server.
-    const h = r.take(16).toString('hex')
-    const uuid = [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-')
-    const useDevCape = r.bool()
-    r.finish()
-    return Object.freeze({ kind: 'railways_dev_cape', uuid, useDevCape })
+  function enumState (states) {
+    const state = states[i32(r)]
+    if (state === undefined) throw new Error('Unknown Steam n Rails state ordinal')
+    return state
   }
-  throw new Error('Unimplemented Steam n Rails clientbound discriminator ' + id + ' payload=' + r.buffer.toString('hex'))
+  // Passive decoding only. No world state mutations, login capabilities, or
+  // client-side actions are inferred from these clientbound notifications.
+  let event
+  switch (id) {
+    case 4:
+      event = { kind: 'railways_carriage_update', entityId: i32(r), carriageIndex: i32(r), trainId: uuid(r) }
+      break
+    case 5:
+      event = { kind: 'railways_train_end_chopped', trainId: uuid(r), numberOfCarriages: i32(r), doubleEnded: r.bool() }
+      break
+    case 6:
+      event = { kind: 'railways_train_end_added', trainId: uuid(r), backTrainId: uuid(r), middleSpacing: i32(r), doubleEnded: r.bool() }
+      break
+    case 8:
+      event = { kind: 'railways_signal_override', blockPos: blockPos(r), signalPos: r.bool() ? blockPos(r) : null,
+        signalState: enumState(SIGNAL_STATES), ticks: i32(r), distantSignal: r.bool() }
+      break
+    case 9:
+      event = { kind: 'railways_switch_data', clear: r.bool() }
+      if (!event.clear) Object.assign(event, {
+        state: enumState(SWITCH_STATES), automatic: r.bool(), wrong: r.bool(), locked: r.bool()
+      })
+      break
+    case 12:
+      event = { kind: 'railways_dev_cape', uuid: uuid(r), useDevCape: r.bool() }
+      break
+    default:
+      throw new Error('Unimplemented Steam n Rails clientbound discriminator ' + id + ' bytes=' + r.buffer.length)
+  }
+  r.finish()
+  return freezeRecord(event)
 }
 
 module.exports = { MINECART_OPCODE, RAIL_CHANNEL, decodeCreateMinecartUpdate, createCreateMinecartObserver, decodeRailwaysStartup }

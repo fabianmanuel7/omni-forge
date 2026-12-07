@@ -6,6 +6,8 @@ const CITADEL_CHANNEL = 'citadel:main_channel'
 const CITADEL_VERSION = '1'
 const CITADEL_JAR_SHA256 = '56c7ab87348a5292583aac787b6cf11b5193e77f02af1d17ea75a96f8640b3ce'
 const LIMIT = 8192
+// Java's explicit StandardCharsets.UTF_8 keeps a leading U+FEFF in the value.
+const PROPERTY_UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
 const TYPES = ['global', 'celestial', 'local_position', 'local_entity']
 const i32 = r => r.take(4).readInt32BE()
 const finite = n => {
@@ -151,11 +153,11 @@ function tickRateModifiers (tag) {
 // mutation, renderer, or UI behavior is implied by wire decoding.
 function decodePackCitadelPlay (payload) {
   const r = new Reader(payload)
-  const id = r.byte() // Forge 47.4.10 IndexedMessageCodec uses an unsigned byte.
+  const id = r.byte() // Forge 47.4.10 and 47.4.20 IndexedMessageCodec use an unsigned byte.
   let event
   switch (id) {
     case 0: {
-      const property = r.string(16383)
+      const property = PROPERTY_UTF8.decode(r.bytes(16383))
       const tag = compound(r)
       const entityId = i32(r)
       event = { kind: 'properties', entityId, property, tag,

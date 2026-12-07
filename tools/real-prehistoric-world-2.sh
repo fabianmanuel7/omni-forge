@@ -3,7 +3,8 @@ set -euo pipefail
 
 # Linux-only, read-only Minecraft STATUS probe (no login), against a fresh copy
 # of the official dedicated-server fixture. Pass a disk-backed results folder
-# with at least 1.6 GiB free. Keep the resulting console log/inventory only.
+# with at least 1.6 GiB free. OMNI_PW2_EXPORT_REGISTRIES=1 adds a test-only
+# read-only Java probe and retains registry evidence as well.
 usage='Usage: real-prehistoric-world-2.sh PACK_DIR JAVA_17 APPROVED_TEST_EULA RESULTS_DIR [PORT=25704] [STARTUP_SECONDS=300]'
 die() { printf '%s\n' "$*" >&2; exit 1; }
 if [[ "${1:-}" == --help ]]; then printf '%s\n' "$usage"; exit 0; fi
@@ -14,6 +15,8 @@ eula=$(realpath -e -- "$3") || die 'Missing approved test EULA file'
 results=$(realpath -e -- "$4") || die 'Missing results folder'
 port=${5:-25704}
 seconds=${6:-300}
+export_registries=${OMNI_PW2_EXPORT_REGISTRIES:-0}
+[[ "$export_registries" == 0 || "$export_registries" == 1 ]] || die "OMNI_PW2_EXPORT_REGISTRIES must be 0 or 1"
 [[ -d "$pack" && -x "$java" && -f "$eula" && -d "$results" ]] || die "$usage"
 [[ "$port" =~ ^[1-9][0-9]{0,4}$ ]] && (( port >= 1024 && port <= 65535 )) || die 'Invalid local port'
 [[ "$seconds" =~ ^[1-9][0-9]{0,2}$ ]] && (( seconds >= 20 && seconds <= 900 )) || die 'Startup timeout must be 20–900 seconds'
@@ -84,6 +87,26 @@ mkdir -p -- "$server"/{home,tmp}
 cd "$server"
 for part in "${parts[@]}"; do cp -a --reflink=auto -- "$pack/$part" "$server/"; done
 cp -- "$eula" eula.txt
+if [[ "$export_registries" == 1 ]]; then
+  # Pin the exact original server mod set before adding a local diagnostics JAR.
+  expected=$(node -p 'require(process.argv[1]).activeServerJarsSha256' "$here/../evidence/prehistoric-world-2-9.3.0.json")
+  actual=$(cd mods; find . -maxdepth 1 -type f -name '*.jar' -printf '%f\0' |
+    LC_ALL=C sort -z | xargs -0 sha256sum -- | sha256sum | cut -d' ' -f1)
+  [[ "$actual" == "$expected" ]] || die 'The original PW2 server JAR set differs from stock 9.3.0'
+  fixture="$here/fixtures/pw2-registry"
+  classes="$server/pw2-registry-classes"
+  javac="$(dirname "$java")/javac"
+  jar="$(dirname "$java")/jar"
+  [[ -x "$javac" && -x "$jar" ]] || die 'Registry export requires a Java 17 JDK (javac and jar)'
+  mkdir -p "$classes/META-INF"
+  cp -- "$fixture/mods.toml" "$classes/META-INF/"
+  java_cp="$server/libraries/net/minecraftforge/forge/1.20.1-47.4.20/forge-1.20.1-47.4.20-server.jar"
+  java_cp="$java_cp:$(find "$server/libraries" -type f -name '*.jar' | LC_ALL=C sort | paste -sd:)"
+  env -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JAVA_OPTIONS \
+    "$javac" --release 17 -proc:none -cp "$java_cp" -d "$classes" "$fixture/Pw2RegistryProbe.java"
+  env -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JAVA_OPTIONS \
+    "$jar" --create --file mods/omni-pw2-local-registry-probe.jar -C "$classes" .
+fi
 cat > server.properties <<PROPS
 server-ip=127.0.0.1
 server-port=$port
@@ -119,9 +142,31 @@ until grep -Fq 'For help, type "help"' "$console"; do
   sleep 1
 done
 grep -Fq "Starting Minecraft server on 127.0.0.1:$port" "$console" || die "Expected a loopback listener. See $console"
-timeout 15s node "$here/local-inventory.js" "$port" --include-mods >"$run/inventory.partial.json"
-node -e 'const a = require(process.argv[1]); if (a.protocol !== 763 || a.fml !== 3 || !a.mods?.some(m => m.id === "unusual_prehistory")) process.exit(1)' \
-  "$run/inventory.partial.json" || die "STATUS is not the expected Minecraft/Forge/Prehistory fixture. See $run/inventory.partial.json"
+if [[ "$export_registries" == 1 ]]; then
+  until grep -Fxq complete pw2-registries.ready 2>/dev/null; do
+    kill -0 "$server_pid" 2>/dev/null || die "Forge exited before its registry export. See $console"
+    (( SECONDS < deadline )) || die "Registry export timed out. See $console"
+    sleep 1
+  done
+  for evidence in pw2-forge-registries.tsv pw2-forge-registry-metadata.tsv pw2-block-states.tsv pw2-registry-counts.tsv; do
+    cp -- "$evidence" "$run/"
+  done
+  (cd "$run"; sha256sum pw2-*.tsv > pw2-registry-sha256.txt)
+fi
+# Forge can answer before it installs the full status cache after startup.
+# Retry only on this disposable loopback process, never a remote server.
+valid_status=0
+for (( attempt=0; attempt<5; attempt++ )); do
+  if timeout 8s node "$here/local-inventory.js" "$port" --include-mods >"$run/inventory.partial.json" 2>"$run/status-error.txt" &&
+     node -e 'const a = require(process.argv[1]); if (a.protocol !== 763 || a.fml !== 3 || !a.mods?.some(m => m.id === "unusual_prehistory")) process.exit(1)' "$run/inventory.partial.json"; then
+    valid_status=1
+    break
+  fi
+  kill -0 "$server_pid" 2>/dev/null || break
+  sleep 2
+done
+(( valid_status == 1 )) || die "No complete Forge status in the loopback run. See $console and $run/status-error.txt"
+rm -f -- "$run/status-error.txt"
 stop_server || die "Forge did not shut down cleanly. See $console"
 mv -- "$run/inventory.partial.json" "$run/inventory.json"
 cat -- "$run/inventory.json"

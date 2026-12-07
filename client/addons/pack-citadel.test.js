@@ -2,8 +2,10 @@
 
 const { readFileSync } = require('node:fs')
 const assert = require('node:assert/strict')
+const { EventEmitter } = require('node:events')
 const { test } = require('node:test')
 const { decodePackCitadelPlay: decode } = require('./pack-citadel')
+const { createCitadelObserver } = require('./pack-citadel-observer')
 const fixture = readFileSync(process.env.OMNI_CITADEL_WRITERS ?? __dirname + '/pack-citadel-writers.hex', 'utf8')
   .trim().split(/\r?\n/).map(hex => {
     assert.match(hex, /^(?:[0-9a-f]{2})+$/)
@@ -59,4 +61,32 @@ test('rejects unknown discriminators, malformed or truncated messages and oversi
   const unknownType = Buffer.from(fixture[2])
   unknownType.writeInt32BE(7, unknownType.indexOf('TickRateType') + 'TickRateType'.length)
   assert.throws(() => decode(unknownType), /Unknown Citadel tick-rate modifier/)
+})
+
+test('Java writer preserves leading U+FEFF in a property key, so it cannot match a literal update ID', () => {
+  const { property, appliesToLiving, tag } = decode(fixture[8])
+  assert.equal(property, '\uFEFFCitadelTagUpdate')
+  assert.equal(appliesToLiving, false)
+  assert.equal(tag.get('Example'), 'a\0🐈')
+})
+
+test('Citadel observer reports only event family and count, and clears state on respawn', () => {
+  const { handler, state } = createCitadelObserver()
+  const client = new EventEmitter()
+  client.write = () => assert.fail('Citadel receive-only observer must not send')
+  const events = []
+  const report = (event, data) => events.push([event, data])
+  handler.play(fixture[0], client, report)
+  handler.play(fixture[8], client, report)
+  handler.play(fixture[1], client, report)
+  assert.deepEqual(events, [
+    ['citadel_observer_event', { kind: 'properties', received: 1 }],
+    ['citadel_observer_event', { kind: 'properties', received: 2 }],
+    ['citadel_observer_event', { kind: 'animation', received: 3 }]
+  ])
+  assert.equal(state().recent.size, 2)
+  assert.equal(state().recent.get('properties').appliesToLiving, false)
+  assert.equal(client.listenerCount('respawn'), 1)
+  client.emit('respawn')
+  assert.deepEqual(state(), { received: 3, recent: new Map() })
 })

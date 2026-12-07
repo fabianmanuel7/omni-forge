@@ -4,8 +4,17 @@ import com.simibubi.create.content.contraptions.minecart.capability.MinecartCont
 import com.railwayteam.railways.multiloader.PacketSet;
 import com.railwayteam.railways.multiloader.S2CPacket;
 import com.railwayteam.railways.registry.CRPackets;
+import com.railwayteam.railways.content.switches.TrackSwitchBlock.SwitchState;
+import com.railwayteam.railways.util.packet.AddTrainEndPacket;
+import com.railwayteam.railways.util.packet.CarriageContraptionEntityUpdatePacket;
+import com.railwayteam.railways.util.packet.ChopTrainEndPacket;
+import com.railwayteam.railways.util.packet.ConfigureDevCapeS2CPacket;
 import com.railwayteam.railways.util.packet.ModVersionPacket;
+import com.railwayteam.railways.util.packet.OverridableSignalPacket;
+import com.railwayteam.railways.util.packet.SwitchDataUpdatePacket;
+import com.simibubi.create.content.trains.signal.SignalBlockEntity.SignalState;
 import io.netty.buffer.Unpooled;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.phys.Vec3;
@@ -39,7 +48,26 @@ final class CreateStartupExtraProbe {
             var idsField = PacketSet.class.getDeclaredField("s2cTypes");
             idsField.setAccessible(true);
             var ids = (java.util.Map<?, ?>) idsField.get(registry);
-            for (var message : new S2CPacket[] {new PacketSet.CheckVersionPacket(registry.version), new ModVersionPacket("1.7.3")}) {
+            UUID a = UUID.fromString("00112233-4455-6677-8899-aabbccddeeff");
+            UUID b = UUID.fromString("ffeeddcc-bbaa-9988-7766-554433221100");
+            BlockPos origin = new BlockPos(-32, -64, 33);
+            for (var message : new S2CPacket[] {
+                    new PacketSet.CheckVersionPacket(registry.version), new ModVersionPacket("1.7.3"),
+                    fromWire(CarriageContraptionEntityUpdatePacket.class, buf -> {
+                        buf.writeInt(733).writeInt(2); buf.m_130077_(a);
+                    }),
+                    fromWire(ChopTrainEndPacket.class, buf -> {
+                        buf.m_130077_(a); buf.writeInt(3).writeBoolean(true);
+                    }),
+                    fromWire(AddTrainEndPacket.class, buf -> {
+                        buf.m_130077_(a); buf.m_130077_(b); buf.writeInt(17).writeBoolean(false);
+                    }),
+                    new OverridableSignalPacket(origin, null, SignalState.INVALID, 0, false),
+                    new OverridableSignalPacket(origin, new BlockPos(128, 300, -127), SignalState.GREEN, 60, true),
+                    SwitchDataUpdatePacket.clear(),
+                    new SwitchDataUpdatePacket(SwitchState.REVERSE_RIGHT, true, false, true),
+                    new ConfigureDevCapeS2CPacket(a, true), new ConfigureDevCapeS2CPacket(b, false)
+            }) {
                 var buffer = new FriendlyByteBuf(Unpooled.buffer());
                 try {
                     buffer.m_130130_((Integer) ids.get(message.getClass()));
@@ -49,6 +77,17 @@ final class CreateStartupExtraProbe {
                     buffer.release();
                 }
             }
+        }
+    }
+    private static <T extends S2CPacket> T fromWire(Class<T> type, java.util.function.Consumer<FriendlyByteBuf> input) throws Exception {
+        var buf = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            input.accept(buf);
+            T packet = type.getConstructor(FriendlyByteBuf.class).newInstance(buf);
+            if (buf.isReadable()) throw new AssertionError("Original reader left bytes: " + type.getName());
+            return packet;
+        } finally {
+            buf.release();
         }
     }
     private static void set(Object object, String field, Object value) throws Exception {

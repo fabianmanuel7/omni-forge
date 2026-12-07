@@ -48,3 +48,42 @@ este pack; las del perfil anterior son específicas de su propio inventario.
 ## Criterio de aceptación para una sesión de verdad
 
 Primero auditar los canales requeridos, luego probar cada implementación contra el pack oficial. La aceptación final requiere una cuenta legítima en la whitelist, entrada comprobada, confirmación de posición, keepalives y reconexión en una instancia de prueba. El ping y la coincidencia de inventario no cuentan como entrada.
+
+## Laboratorio de adaptadores
+
+- [Create y Steam 'n' Rails](../evidence/pw2-audit-create.md)
+- [Curios](../evidence/pw2-audit-curios.md)
+- [Lootr](../evidence/pw2-audit-lootr.md)
+- [Citadel](../evidence/pw2-audit-citadel.md)
+- [Polymorph y Comforts](../evidence/pw2-audit-polymorph-comforts.md)
+- [GlitchCore](../evidence/pw2-audit-glitchcore.md), primer decodificador nuevo para este pack
+
+La evidencia de bytes de Java y pruebas Node valida los mensajes cubiertos,
+no que el bot negocie los 93 canales del pack ni que haya entrado.
+Los addons no se activan para este pack con estos cambios.
+
+Para extraer IDs y metadatos reales, ejecuta el mismo arnés con un JDK
+Java 17 y `OMNI_PW2_EXPORT_REGISTRIES=1`:
+
+```sh
+OMNI_PW2_EXPORT_REGISTRIES=1 bash tools/real-prehistoric-world-2.sh \
+  /ruta/pack /ruta/jdk17/bin/java /ruta/eula-de-prueba.txt /ruta/resultados
+node tools/pw2-verify-registry-export.js /ruta/resultados/pw2-status-XXXXXXXX
+```
+
+Este modo valida la huella de los 303 JAR originales y agrega **solo a la copia
+desechable** un mod de diagnóstico sin canales de red. Su inventario de estado
+incluye ese mod y no sustituye la referencia de stock. El volcado contiene
+IDs de registros y estados de bloques, no datos de jugadores. El servidor de
+prueba sigue con autenticación y whitelist. Los archivos de resultados se
+conservan localmente; no se redistribuyen los JAR del modpack.
+
+El [resultado del volcado](../evidence/pw2-registry-summary.json) verificó
+28 registros Forge, 1.216 tipos de entidades y 1.073.665 estados de bloques.
+Quitando el ID explícito de la sonda, el inventario de estado es idéntico al
+de referencia. El arnés de Lootr verificó la proyección de su carrito
+(ID 259) con ese registro y una trama sintética: no fue un ingreso de partida.
+
+```sh
+node tools/pw2-check-lootr-atlas.js /ruta/resultados/pw2-status-XXXXXXXX
+```
