@@ -1,0 +1,60 @@
+{
+  "pack": "Prehistoric World 2 9.3.0",
+  "forge": "47.4.20",
+  "activeJarsSha256": {
+    "tacz-forge-1.20.1-1.2.0-hotfix.jar": "6b26506e73cfbc8ad56c39d4da09b9463dfa7e23b8b13389b80354e526548f5d",
+    "tacz-tweaks-2.15.0-all.jar": "74897daf7b8b8e3a585eaf3b41e17165e4a510c84418ec513235c9cebe1b0ec3",
+    "VanillaBackport-forge-1.20.1-1.2.2.jar": "d009a371a86a2d0cd48a64739035213ab24e35ad67e0fa0b7b46550b930bffb5"
+  },
+  "scope": "Original Forge queue and command serializers in a local authenticated/whitelisted stock server with no player; replay in memory only",
+  "originalFrames": {
+    "early-tacz.bin": {
+      "bytes": 400,
+      "sha256": "39aeba34ae4504d9f544e3922b2900617d2353d6c2259ad15f391bbd536542eb"
+    },
+    "early-tacz-tweaks.bin": {
+      "bytes": 443,
+      "sha256": "4e7b251931d0486e2839c4cb004dd13fc83b9f2a0a548b71d715ac9cb449f581"
+    },
+    "early-fml-modlist.bin": {
+      "bytes": 12208,
+      "sha256": "18f3866df3cf71cf5a2f27947092535c1ef40abdde8df64192be145b4f6cff70"
+    },
+    "command-arguments-vanillabackport.bin": {
+      "bytes": 88,
+      "sha256": "cdce9d1ef6fdd42a08adac78150b8ed3bb6b7a9857889ebc0898c2ec483af943"
+    },
+    "command-arguments-vanillabackport.tsv": {
+      "bytes": 96,
+      "sha256": "b640ca2d675bcc014976007c898ce2fee26ad1799a1751cd0b0711fbf79bd0e6"
+    }
+  },
+  "commandTemplates": [
+    {
+      "name": "minecraft:team_color",
+      "id": 72,
+      "templateBytes": 0
+    },
+    {
+      "name": "minecraft:hex_color",
+      "id": 73,
+      "templateBytes": 0
+    },
+    {
+      "name": "brigadier:integer",
+      "id": 3,
+      "templateBytes": 9
+    }
+  ],
+  "earlyReplay": {
+    "tacz": "wrapped ACK 01 after nine mappings installed",
+    "taczTweaks": "snapshot installed, no response",
+    "stockModList": "profile still rejected; missing active datapack readers"
+  },
+  "tests": {
+    "pass": 470,
+    "fail": 0,
+    "skipped": 27
+  },
+  "joinVerified": false
+}

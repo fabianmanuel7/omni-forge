@@ -2,7 +2,8 @@
 
 const { Reader, integer, str, list, mapPairs, wrap, RESOURCE } = require('./codecs')
 const { installCommandRegistryEntries } = require('minecraft-protocol-forge/src/client/commandRegistry')
-const { CORE, MOD, ClientFailure, fail } = require('./policy')
+const { MOD, ClientFailure, fail, isLoginOnlyChannel, capabilityVersion, hasEarlyLogin,
+  earlyLoginEntries, getEarlyLoginMeta, decodeEarlyLogin, earlyLoginCompleted } = require('./policy')
 const { parseForgeServerConfig } = require('./forge-config')
 const { TIER_CHANNEL, decodeTierOrder, BASE_REGISTRIES, validateBaseRegistry } = require('./forge-stock')
 
@@ -83,7 +84,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   let negotiated = new Map()
   // Allocated only for an explicitly opted-in policy. At most one request
   // per configured channel, no payload or decoded state kept here.
-  const earlySeen = policy.earlyLogin?.size ? new Map() : null
+  const earlySeen = hasEarlyLogin(policy) ? new Map() : null
   const seenEarlyId = id => {
     for (const used of earlySeen?.values() ?? []) if (used === id) return true
     return false
@@ -121,6 +122,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
 
   client.on('login_plugin_request', guarded('forge_login', ({ messageId, channel, data }) => {
     if (channel !== WRAPPER) {
+      if (isLoginOnlyChannel(channel)) {
+        fail('forge_login', 'UNKNOWN_LOGIN_CHANNEL', 'Expected Forge login wrapper for ' + channel)
+      }
       // Forgified Fabric emits a native ClientboundCustomQueryPacket, not
       // a wrapped Forge SimpleChannel query. Never reflect unknown names.
       const extension = listed && receivedRegistries.size === expectedRegistries.size
@@ -149,7 +153,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       wrappedIds.add(messageId)
     }
     if (inner !== HANDSHAKE) {
-      const early = policy.earlyLogin?.get(inner)
+      const early = getEarlyLoginMeta(policy, inner)
       if (!listed && early) {
         if (inventory.channels.get(inner)?.version !== early.version ||
             !Number.isInteger(messageId) || messageId < 0 || messageId > 0x7fffffff ||
@@ -159,8 +163,10 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
         if (!payload.length || payload.length > early.maxBytes) {
           fail('forge_login', 'EARLY_LOGIN_LENGTH', 'Early login query is outside its bound: ' + inner)
         }
-        const decode = early.decode
-        const response = decode(payload)
+        const response = decodeEarlyLogin(policy, inner, payload)
+        if (!earlyLoginCompleted(policy, inner)) {
+          fail('forge_login', 'INVALID_EARLY_LOGIN_SEQUENCE', 'Early login state was not installed: ' + inner)
+        }
         if (early.reply === 'none') {
           if (response !== undefined) throw new Error('Early login observer unexpectedly returned a response')
         } else {
@@ -219,11 +225,11 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
           fail('forge_login', 'NEGOTIATION_INVENTORY_CHANGED', 'Status and negotiated channel differ: ' + name)
         }
       }
-      for (const [name, early] of policy.earlyLogin ?? []) {
+      for (const [name, early] of earlyLoginEntries(policy)) {
         if (remote.channels.get(name) !== early.version) {
           fail('forge_login', 'NEGOTIATION_INVENTORY_CHANGED', 'Early login channel missing from ModList: ' + name)
         }
-        if (!earlySeen.has(name)) {
+        if (!earlySeen.has(name) || !earlyLoginCompleted(policy, name)) {
           fail('forge_login', 'INVALID_EARLY_LOGIN_SEQUENCE', 'ModList arrived before an expected early query: ' + name)
         }
       }
@@ -238,7 +244,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       if (unsupportedRegistries.length) fail('forge_login', 'UNSUPPORTED_DATAPACK_REGISTRY',
         'No local data-pack registry decoder for ' + unsupportedRegistries.join(', '))
       for (const [name, version] of remote.channels) {
-        const local = CORE[name] ?? policy.channels.get(name)?.version
+        const local = capabilityVersion(policy, name)
         if (local === version) negotiated.set(name, local)
       }
       expectedRegistries = new Set(remote.registries)
@@ -323,6 +329,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   }
   client.on('custom_payload', guarded('forge_play', packet => {
     if (packet.channel === 'minecraft:register' || packet.channel === 'minecraft:unregister') return
+    if (isLoginOnlyChannel(packet.channel)) {
+      fail('forge_play', 'UNSUPPORTED_PLAY_CHANNEL', 'Login-only channel in PLAY: ' + packet.channel)
+    }
     if (packet.channel === 'minecraft:brand') {
       const reader = new Reader(packet.data)
       reader.string(1024)

@@ -17,6 +17,8 @@ naturalist=${OMNI_PW2_NATURALIST:-0}
 remaining=${OMNI_PW2_REMAINING_DATAPACKS:-0}
 libraries_play=${OMNI_PW2_LIBRARY_PLAY:-0}
 registry_frames=${OMNI_PW2_REGISTRY_FRAMES:-0}
+phase_proof=${OMNI_PW2_PHASE_PROOF:-0}
+[[ "$phase_proof" == 0 || ( "$phase_proof" == 1 && "$requirements" == 1 ) ]] || fail 'Phase and command samples require the stock lab requirements capture'
 [[ "$registry_frames" == 0 || ( "$registry_frames" == 1 && "$requirements" == 1 ) ]] || fail 'Registry frame samples require the stock lab requirements capture'
 [[ "$libraries_play" == 0 || ( "$libraries_play" == 1 && "$requirements" == 1 ) ]] || fail 'Library PLAY samples require the stock lab requirements capture'
 [[ "$remaining" == 0 || ( "$remaining" == 1 && "$requirements" == 1 ) ]] || fail 'Additional datapack samples require the stock lab requirements capture'
@@ -80,6 +82,9 @@ fi
 if [[ "$libraries_play" == 1 ]]; then
   sources+=("$fixture/Pw2BlueprintPlayProbe.java" "$fixture/Pw2GeckoLibPlayProbe.java")
 fi
+if [[ "$phase_proof" == 1 ]]; then
+  sources+=("$fixture/Pw2CommandArgumentsProbe.java")
+fi
 "$jdk/bin/javac" --release 17 -proc:none -cp "$classpath" -d probe "${sources[@]}"
 "$jdk/bin/jar" --create --file mods/omni-pw2-local-post-probe.jar -C probe .
 cat > server.properties <<PROPS
@@ -102,7 +107,7 @@ sed -i -E "s/^port=.*/port=$port/; s/^bind_address=.*/bind_address=127.0.0.1/" "
 grep -Fxq "port=$port" "$voice" && grep -Fxq 'bind_address=127.0.0.1' "$voice" || fail 'Voice Chat must bind to loopback'
 mkfifo commands
 exec 3<>commands
-HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" OMNI_PW2_POST_CAPTURE=1 OMNI_PW2_CAPTURE_REQUIREMENTS="$requirements" OMNI_PW2_EXPOSURE_LENS="$exposure" OMNI_PW2_NATURALIST="$naturalist" OMNI_PW2_REMAINING_DATAPACKS="$remaining" OMNI_PW2_LIBRARY_PLAY="$libraries_play" OMNI_PW2_REGISTRY_FRAMES="$registry_frames" \
+HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" OMNI_PW2_POST_CAPTURE=1 OMNI_PW2_CAPTURE_REQUIREMENTS="$requirements" OMNI_PW2_EXPOSURE_LENS="$exposure" OMNI_PW2_NATURALIST="$naturalist" OMNI_PW2_REMAINING_DATAPACKS="$remaining" OMNI_PW2_LIBRARY_PLAY="$libraries_play" OMNI_PW2_REGISTRY_FRAMES="$registry_frames" OMNI_PW2_PHASE_PROOF="$phase_proof" \
   "$jdk/bin/java" -Xms128M -Xmx2048M -XX:ActiveProcessorCount=2 -XX:+ExitOnOutOfMemoryError \
   -Dforge.disableUpdateCheck=true "-Duser.home=$server/home" "-Djava.io.tmpdir=$server/tmp" \
   @"$forge/unix_args.txt" nogui <&3 3<&- >"$run/console.log" 2>&1 &
@@ -138,6 +143,11 @@ if [[ "$libraries_play" == 1 ]]; then
       fail "$library writer fixture failed: $(cat "pw2-stock-post-frames/$library-play.failed") ($run)"
     compgen -G "pw2-stock-post-frames/$library-play-*.bin" >/dev/null ||
       fail "$library writer fixture missing: $run"
+  done
+fi
+if [[ "$phase_proof" == 1 ]]; then
+  for file in command-arguments-vanillabackport.bin command-arguments-vanillabackport.tsv early-tacz.bin early-tacz-tweaks.bin early-fml-modlist.bin; do
+    [[ -s "pw2-stock-post-frames/$file" ]] || fail "Phase proof missing $file: $run"
   done
 fi
 printf '%s\n' "$run"

@@ -25,15 +25,91 @@ const MAX_PHASE_CHANNELS = 16
 const MAX_EARLY_LOGIN_BYTES = 64 * 1024
 const boundedBytes = n => Number.isSafeInteger(n) && n > 0 && n <= MAX_EARLY_LOGIN_BYTES
 
+// Audited roles for the exact PW2 build. A login-only SimpleChannel belongs
+// in Forge's mod list after its login exchange, not in the PLAY dispatcher.
+const LOGIN_ONLY_VERSIONS = Object.freeze({
+  'tacz:handshake': '1.0.14',
+  'tacztweaks:handshake': '2.15'
+})
+const isLoginOnlyChannel = name => Object.hasOwn(LOGIN_ONLY_VERSIONS, name)
+const auditedByPolicy = new WeakMap()
+const hasEarlyLogin = policy => policy.earlyLogin?.size > 0 || auditedByPolicy.has(policy)
+const earlyLoginCompleted = (policy, name) => {
+  const audited = auditedByPolicy.get(policy)?.get(name)
+  return !audited || audited.getState() !== undefined
+}
+const decodeEarlyLogin = (policy, name, payload) => {
+  const local = auditedByPolicy.get(policy)?.get(name) ?? policy.earlyLogin?.get(name)
+  const decode = local.decode
+  return decode(payload)
+}
+const capabilityVersion = (policy, name) => isLoginOnlyChannel(name)
+  ? auditedByPolicy.get(policy)?.get(name)?.version
+  : CORE[name] ?? policy.channels.get(name)?.version
+
+function * earlyLoginEntries (policy) {
+  const audited = auditedByPolicy.get(policy)
+  for (const [name, handler] of policy.earlyLogin ?? []) {
+    if (!audited?.has(name)) yield [name, handler]
+  }
+  for (const [name, handler] of audited ?? []) yield [name, handler.meta]
+}
+
+function getEarlyLoginMeta (policy, name) {
+  return auditedByPolicy.get(policy)?.get(name)?.meta ?? policy.earlyLogin?.get(name)
+}
+
+function makeLoginOnly (name, version, factories) {
+  if (!isLoginOnlyChannel(name) || LOGIN_ONLY_VERSIONS[name] !== version) {
+    fail('config', 'PROFILE_INVALID', 'Unsupported login-only channel or version: ' + name)
+  }
+  // Compare canonical factory identity, not an externally supplied version or
+  // decoder shape. Require the audited modules only for explicitly opted-in
+  // sessions, and build fresh state in this policy, not in a shared factory.
+  let expectedFactory
+  let create
+  if (name === 'tacz:handshake') {
+    expectedFactory = require('./addons/pw2-tacz-entity-sync').createPw2TaCzEntityMappingSession
+    create = () => {
+      const { handler, getMapping } = expectedFactory()
+      return { handler, getState: getMapping }
+    }
+  } else {
+    expectedFactory = require('./addons/pw2-tacz-tweaks').createPw2TaczTweaksEarlyLogin
+    create = () => {
+      let snapshot
+      const handler = expectedFactory(next => {
+        if (snapshot) throw new Error('PW2 TaCZ Tweaks config already installed in this session')
+        snapshot = next
+      })
+      return { handler, getState: () => snapshot }
+    }
+  }
+  if (!factories || !Object.hasOwn(factories, name) || factories[name] !== expectedFactory) {
+    fail('config', 'HANDLER_MISSING', 'No audited local factory for login-only channel ' + name)
+  }
+  const { handler, getState } = create()
+  const { version: v, maxBytes, reply, maxReplyBytes, decode } = handler
+  if (v !== version || typeof decode !== 'function' || typeof getState !== 'function' || !boundedBytes(maxBytes) ||
+      (name === 'tacz:handshake' ? reply !== 'wrapped' || maxReplyBytes !== 1
+        : reply !== 'none' || maxReplyBytes !== undefined)) {
+    fail('config', 'HANDLER_MISSING', 'Invalid audited local handler for login-only channel ' + name)
+  }
+  const meta = Object.freeze({ version, maxBytes, reply, maxReplyBytes })
+  const publicState = Object.freeze({ version, getState })
+  return Object.freeze({ version, meta, publicState, decode, getState })
+}
+
+
 function buildPolicy (profile = {}, handlers = {}) {
   if (!profile || typeof profile !== 'object' || Array.isArray(profile)) fail('config', 'PROFILE_INVALID', 'Expected an object.')
-  const { identity = 'forge-core', mods = [], channels = {}, earlyLogin = {}, postLogin = {}, registries = {}, datapackRegistries = {}, configurationFiles = {} } = profile
+  const { identity = 'forge-core', mods = [], channels = {}, earlyLogin = {}, postLogin = {}, loginOnly = {}, registries = {}, datapackRegistries = {}, configurationFiles = {} } = profile
   if (!profile || typeof profile !== 'object' || typeof identity !== 'string' || !identity || identity.length > 80 ||
       !Array.isArray(mods) || mods.length > 1024 || mods.some(mod => typeof mod !== 'string' || !MOD.test(mod))) {
     fail('config', 'PROFILE_INVALID', 'Expected a named profile and valid explicit mod IDs.')
   }
   for (const [key, value] of Object.entries(profile)) {
-    if (!['identity', 'mods', 'channels', 'earlyLogin', 'postLogin', 'registries', 'datapackRegistries', 'configurationFiles'].includes(key) || value === null) {
+    if (!['identity', 'mods', 'channels', 'earlyLogin', 'postLogin', 'loginOnly', 'registries', 'datapackRegistries', 'configurationFiles'].includes(key) || value === null) {
       fail('config', 'PROFILE_INVALID', 'Unrecognized profile field: ' + key)
     }
   }
@@ -60,6 +136,7 @@ function buildPolicy (profile = {}, handlers = {}) {
   }
   for (const channel of Object.keys(channels)) {
     if (Object.hasOwn(CORE, channel)) fail('config', 'PROFILE_INVALID', 'Core channels cannot be redefined.')
+    if (isLoginOnlyChannel(channel)) fail('config', 'PROFILE_INVALID', 'Login-only channels cannot have PLAY handlers: ' + channel)
   }
   const installed = verifyMaps(channels, handlers.channels ?? {}, h => typeof h.play === 'function', 'channel')
   const early = verifyMaps(earlyLogin, handlers.earlyLogin ?? {}, h => typeof h.decode === 'function' &&
@@ -79,24 +156,43 @@ function buildPolicy (profile = {}, handlers = {}) {
     Number.isSafeInteger(h.messages) && h.messages >= 1 && h.messages <= 8, 'post-list login channel')
   if (post.size > MAX_PHASE_CHANNELS) fail('config', 'PROFILE_INVALID', 'Too many post-list login channels.')
   for (const [name, h] of post) {
-    if (RESERVED_LOGIN_CHANNELS.has(name) || early.has(name) ||
+    if (RESERVED_LOGIN_CHANNELS.has(name) || isLoginOnlyChannel(name) || early.has(name) ||
         (installed.has(name) && installed.get(name).version !== h.version)) {
       fail('config', 'PROFILE_INVALID', 'Invalid post-list login channel: ' + name)
     }
     const { version, maxBytes, maxReplyBytes, messages, login } = h
     post.set(name, Object.freeze({ version, maxBytes, maxReplyBytes, messages, login }))
   }
-  return {
+  let audited
+  if (!loginOnly || typeof loginOnly !== 'object' || Array.isArray(loginOnly)) {
+    fail('config', 'PROFILE_INVALID', 'Expected a map of login-only channels.')
+  }
+  for (const [name, version] of Object.entries(loginOnly)) {
+    if (early.has(name) || !isLoginOnlyChannel(name) || LOGIN_ONLY_VERSIONS[name] !== version) {
+      fail('config', 'PROFILE_INVALID', 'Invalid or overlapping login-only channel: ' + name)
+    }
+    if (early.size + (audited?.size ?? 0) >= MAX_PHASE_CHANNELS) fail('config', 'PROFILE_INVALID', 'Too many early login channels.')
+    const local = makeLoginOnly(name, version, handlers.loginOnly)
+    audited ??= new Map()
+    audited.set(name, local)
+  }
+  const policy = {
     identity,
     mods: [...mods],
     channels: installed,
     earlyLogin: early,
     postLogin: post,
+    loginOnly: audited && Object.freeze({
+      get (name) { return audited.get(name)?.publicState },
+      has (name) { return audited.has(name) }
+    }),
     registries: verifyMaps(registries, handlers.registries ?? {}, h => typeof h.install === 'function', 'registry'),
     datapackRegistries: verifyMaps(datapackRegistries, handlers.datapackRegistries ?? {}, h => typeof h.decode === 'function', 'datapack registry'),
     configurationFiles: verifyMaps(configurationFiles, handlers.configurationFiles ?? {}, h => typeof h.load === 'function',
       'configuration file', /^[a-zA-Z0-9_.-]{1,100}\.toml$/)
   }
+  if (audited) auditedByPolicy.set(policy, audited)
+  return policy
 }
 
 function expandedStatus (forgeData) {
@@ -135,12 +231,12 @@ function checkStatus (status, policy, options, decodePacked) {
       fail('preflight', 'INVALID_FML_STATUS', 'Invalid or repeated channel in Forge status.')
     }
     channels.set(entry.name, entry)
-    const version = CORE[entry.name] ?? policy.channels.get(entry.name)?.version
+    const version = capabilityVersion(policy, entry.name)
     // Both representations use ChannelData.required in Forge 47.4.10.
     // Its producer actually sets it to tryClientVersionOnServer(ABSENT).
     if (!entry.required && version !== entry.version) unsupported.push(entry.name + '@' + entry.version)
   }
-  for (const [name, handler] of policy.earlyLogin ?? []) {
+  for (const [name, handler] of earlyLoginEntries(policy)) {
     if (channels.get(name)?.version !== handler.version) {
       fail('preflight', 'EARLY_LOGIN_STATUS_MISMATCH', 'Early login channel has no matching status entry: ' + name)
     }
@@ -160,4 +256,7 @@ function checkStatus (status, policy, options, decodePacked) {
   return { channels, modCount: inventory.mods.length, packed, unsupportedChannels: unsupported.sort() }
 }
 
-module.exports = { buildPolicy, checkStatus, CORE, MOD, ClientFailure, fail }
+module.exports = {
+  buildPolicy, checkStatus, isLoginOnlyChannel, capabilityVersion, hasEarlyLogin,
+  earlyLoginEntries, getEarlyLoginMeta, decodeEarlyLogin, earlyLoginCompleted, CORE, MOD, ClientFailure, fail
+}

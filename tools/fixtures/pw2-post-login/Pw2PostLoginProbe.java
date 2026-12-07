@@ -84,6 +84,10 @@ public final class Pw2PostLoginProbe {
                     sample("backpacked-play", "omniforge.fixture.Pw2BackpackedPlayEncoder", staged);
                     sample("framework-play", "omniforge.fixture.Pw2FrameworkPlayEncoder", staged);
                     sample("exposure-twilight-play", "omniforge.fixture.Pw2ExposureTwilightPlayProbe", staged);
+                    if ("1".equals(System.getenv("OMNI_PW2_PHASE_PROOF"))) {
+                        writePhaseFrames(queue, staged);
+                        sample("command-arguments-vanillabackport", "omniforge.fixture.Pw2CommandArgumentsProbe", staged);
+                    }
                     if ("1".equals(System.getenv("OMNI_PW2_LIBRARY_PLAY"))) {
                         sample("blueprint-play", "omniforge.fixture.Pw2BlueprintPlayProbe", staged);
                         sample("geckolib-play", "omniforge.fixture.Pw2GeckoLibPlayProbe", staged);
@@ -108,6 +112,41 @@ public final class Pw2PostLoginProbe {
             try { Files.writeString(Path.of("pw2-stock-post.failed"), error.getClass().getSimpleName() + "\n"); }
             catch (IOException ignored) { System.err.println("PW2 post-login codec fixture failed"); }
         }
+    }
+
+    private static void writePhaseFrames(List<?> queue, Path staged) throws IOException {
+        var outputs = new java.util.HashSet<String>();
+        for (Object item : queue) {
+            if (!(item instanceof NetworkRegistry.LoginPayload payload)) continue;
+            var buf = payload.getData();
+            int start = buf.readerIndex(), size = buf.readableBytes();
+            String file;
+            switch (payload.getChannelName().toString()) {
+                case "tacz:handshake":
+                    if (!payload.needsResponse() || size != 400 || buf.getUnsignedByte(start) != 2) {
+                        throw new IllegalStateException("Unexpected TaCZ queue entry");
+                    }
+                    file = "early-tacz.bin";
+                    break;
+                case "tacztweaks:handshake":
+                    if (payload.needsResponse() || size != 443 || buf.getUnsignedByte(start) != 0) {
+                        throw new IllegalStateException("Unexpected TaCZ Tweaks queue entry");
+                    }
+                    file = "early-tacz-tweaks.bin";
+                    break;
+                case "fml:handshake":
+                    if (size < 1 || buf.getUnsignedByte(start) != 1) continue;
+                    if (!payload.needsResponse() || size > 65536) throw new IllegalStateException("Unexpected stock ModList");
+                    file = "early-fml-modlist.bin";
+                    break;
+                default: continue;
+            }
+            if (!outputs.add(file)) throw new IllegalStateException("Repeated phase sample");
+            byte[] bytes = new byte[size];
+            buf.getBytes(start, bytes);
+            Files.write(staged.resolve(file), bytes);
+        }
+        if (outputs.size() != 3) throw new IllegalStateException("Incomplete phase samples");
     }
 
     private static void sample(String prefix, String name, Path staged) throws IOException {

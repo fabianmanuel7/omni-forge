@@ -185,6 +185,10 @@ node tools/pw2-coverage.js --capture "$RUN/pw2-stock-post-frames/requirements.ts
   parciales de PLAY y auditoría estructural de los 28 snapshots de Forge.
   Esto no cambia la política de negociación ni activa el perfil de PW2.
 
+- [Canales solo de login y argumentos de comandos](../evidence/pw2-audit-login-only-and-commands.md):
+  rol de login separado para dos canales exactos y dos tipos de argumento probados.
+  Ningún perfil completo de PW2 se habilita con estos cambios.
+
 ## Laboratorio de adaptadores
 
 - [Create y Steam 'n' Rails](../evidence/pw2-audit-create.md)

@@ -1,6 +1,6 @@
 'use strict'
 
-const { Reader } = require('../codecs')
+const { Reader, RESOURCE } = require('../codecs')
 
 const CHANNEL = 'tacztweaks:handshake'
 const VERSION = '2.15'
@@ -42,7 +42,13 @@ function readField (reader, type) {
       if (!Number.isFinite(value)) throw new Error('Invalid Tweaks config number')
       return value
     }
-    case 'ids': return Object.freeze(reader.list(r => r.resource(), 64))
+    case 'ids': return Object.freeze(reader.list(r => {
+      // ResourceLocation is ASCII; unlike a UTF-8 decoder, Latin-1 does
+      // not normalize an unexpected BOM away before checking the wire name.
+      const name = r.bytes(512).toString('latin1')
+      if (!RESOURCE.test(name)) throw new Error('Invalid Tweaks resource location')
+      return name
+    }, 64))
     case 'empty': {
       // The original mod can apply custom formulas. This limited client cannot.
       // Do not interpret, persist, log, or silently drop non-stock formulas.
