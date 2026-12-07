@@ -9,6 +9,7 @@ set -euo pipefail
 # metadata (not packets, player identity, or authentication data). Set
 # OMNI_PW2_JOIN_READINESS=1 for a stock-only, read-only login readiness report.
 # OMNI_PW2_CLIENT_GATE=1 also runs the normal session gate without an account.
+# OMNI_PW2_OFFLINE_DIAGNOSTIC=1 creates an isolated offline copy with a synthetic allowlist.
 usage='Usage: real-prehistoric-world-2.sh PACK_DIR JAVA_17 APPROVED_TEST_EULA RESULTS_DIR [PORT=25704] [STARTUP_SECONDS=300]
        real-prehistoric-world-2.sh --join-readiness INVENTORY_JSON
 
@@ -102,6 +103,7 @@ seconds=${6:-300}
 export_registries=${OMNI_PW2_EXPORT_REGISTRIES:-0}
 readiness=${OMNI_PW2_JOIN_READINESS:-0}
 client_gate=${OMNI_PW2_CLIENT_GATE:-0}
+offline_diagnostic=${OMNI_PW2_OFFLINE_DIAGNOSTIC:-0}
 login_manifest=${OMNI_PW2_EXPORT_LOGIN_MANIFEST:-0}
 [[ "$export_registries" == 0 || "$export_registries" == 1 ]] || die "OMNI_PW2_EXPORT_REGISTRIES must be 0 or 1"
 [[ "$readiness" == 0 || "$readiness" == 1 ]] || die "OMNI_PW2_JOIN_READINESS must be 0 or 1"
@@ -109,6 +111,8 @@ login_manifest=${OMNI_PW2_EXPORT_LOGIN_MANIFEST:-0}
 [[ "$login_manifest" == 0 || "$export_registries" == 1 ]] || die "Login serialization metadata requires the isolated registry probe"
 [[ "$client_gate" == 0 || ( "$client_gate" == 1 && "$readiness" == 1 ) ]] ||
   die "OMNI_PW2_CLIENT_GATE requires exact stock join readiness"
+[[ "$offline_diagnostic" == 0 || ( "$offline_diagnostic" == 1 && "$readiness" == 1 && "$client_gate" == 0 ) ]] ||
+  die 'OMNI_PW2_OFFLINE_DIAGNOSTIC requires exact stock readiness and no online client-gate mode'
 [[ "$readiness:$export_registries" != 1:1 ]] || die "Join readiness requires the unmodified stock fixture (no registry probe mod)"
 [[ -d "$pack" && -x "$java" && -f "$eula" && -d "$results" ]] || die "$usage"
 [[ "$port" =~ ^[1-9][0-9]{0,4}$ ]] && (( port >= 1024 && port <= 65535 )) || die 'Invalid local port'
@@ -202,14 +206,19 @@ if [[ "$export_registries" == 1 ]]; then
   env -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JAVA_OPTIONS \
     "$jar" --create --file mods/omni-pw2-local-registry-probe.jar -C "$classes" .
 fi
+session_auth=true
+if [[ "$offline_diagnostic" == 1 ]]; then
+  session_auth=false
+  node "$here/pw2-offline-entry.js" --write-lab-allowlist whitelist.json
+fi
 cat > server.properties <<PROPS
 server-ip=127.0.0.1
 server-port=$port
 enable-status=true
 enable-query=false
 enable-rcon=false
-online-mode=true
-enforce-secure-profile=true
+online-mode=$session_auth
+enforce-secure-profile=$session_auth
 white-list=true
 enforce-whitelist=true
 level-name=pw2-status-fixture
@@ -283,6 +292,11 @@ if [[ "$client_gate" == 1 ]]; then
   timeout 30s node "$here/pw2-live-entry-gate.js" "$port" >"$run/client-gate.partial.json" ||
     die "Normal client gate test failed to produce evidence. See $console"
   mv -- "$run/client-gate.partial.json" "$run/client-gate.json"
+fi
+if [[ "$offline_diagnostic" == 1 ]]; then
+  timeout 150s node "$here/pw2-offline-entry.js" "$port" >"$run/offline-entry.partial.json" ||
+    die "Offline session failed to produce evidence. See $console"
+  mv -- "$run/offline-entry.partial.json" "$run/offline-entry.json"
 fi
 stop_server || die "Forge did not shut down cleanly. See $console"
 mv -- "$run/inventory.partial.json" "$run/inventory.json"

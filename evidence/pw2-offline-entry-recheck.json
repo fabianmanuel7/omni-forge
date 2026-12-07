@@ -1,0 +1,45 @@
+{
+  "pack": "Prehistoric World 2 9.3.0",
+  "forge": "47.4.20",
+  "mode": "offline-loopback",
+  "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+  "requiredChannels": 93,
+  "missingMandatoryChannels": 90,
+  "serverSettings": {
+    "loopbackOnly": true,
+    "onlineMode": false,
+    "allowlistEnforced": true,
+    "secureProfileEnforced": false
+  },
+  "normal": {
+    "stage": "preflight",
+    "code": "REQUIRED_CHANNEL_UNSUPPORTED",
+    "clientConstructed": false,
+    "connectionCount": 1,
+    "joined": false,
+    "positionConfirmed": false,
+    "keepalives": 0
+  },
+  "diagnostic": {
+    "stage": "forge_login",
+    "code": "UNSUPPORTED_DATAPACK_REGISTRY",
+    "clientConstructed": true,
+    "connectionCount": 2,
+    "joined": false,
+    "positionConfirmed": false,
+    "keepalives": 0,
+    "successfulEarlyHandlers": [
+      {
+        "channel": "tacz:handshake",
+        "replied": true
+      },
+      {
+        "channel": "tacztweaks:handshake",
+        "replied": false
+      }
+    ],
+    "missingDatapackRegistryDecoders": 56
+  },
+  "cleanShutdown": true,
+  "joinVerified": false
+}

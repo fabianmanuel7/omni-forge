@@ -1,0 +1,126 @@
+#!/usr/bin/env node
+'use strict'
+
+const { createHash } = require('node:crypto')
+const { createRequire } = require('node:module')
+const { createConnection } = require('node:net')
+const { writeFileSync } = require('node:fs')
+const { inspect, parseStatus } = require('./prehistoric-status')
+const { createPw2CandidateProfile } = require('../client/pw2-candidate-profile')
+const { runSession } = require('../client/session')
+const { ClientFailure, buildPolicy, capabilityVersion } = require('../client/policy')
+const baseline = require('../evidence/prehistoric-world-2-9.3.0.json')
+
+const host = '127.0.0.1'
+const username = 'PW2OfflineLab'
+const requireClient = createRequire(require.resolve('../client/package.json'))
+
+function writeLabAllowlist (file) {
+  // Vanilla's offline identifier for the synthetic lab username. No lookup
+  // of, or claim to, an online player's identity.
+  const bytes = createHash('md5').update('OfflinePlayer:' + username).digest()
+  bytes[6] = (bytes[6] & 0x0f) | 0x30
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const value = bytes.toString('hex')
+  const uuid = value.replace(/^(........)(....)(....)(....)(............)$/, '$1-$2-$3-$4-$5')
+  writeFileSync(file, JSON.stringify([{ uuid, name: username }]) + '\n', { flag: 'wx', mode: 0o600 })
+}
+
+function readPort (value) {
+  if (!/^\d{1,5}$/.test(value ?? '') || Number(value) < 1024 || Number(value) > 65535) {
+    throw new Error('Expected a loopback test port between 1024 and 65535')
+  }
+  return Number(value)
+}
+
+async function attempt (port, diagnosticJoin) {
+  const { profile, handlers } = createPw2CandidateProfile()
+  const protocol = requireClient('minecraft-protocol')
+  const policy = buildPolicy(profile, handlers)
+  let statusSha256
+  let clientConstructed = false
+  let socketOpens = 0
+  let joined = false
+  let spawned = false
+  let missing
+  let required
+  let keepalives = 0
+  const earlyLogin = []
+  const appliedRegistries = []
+  let lastMilestone = 'before-status'
+  const report = (event, fields) => {
+    if (event === 'forge_early_login') earlyLogin.push({ channel: fields.channel, replied: fields.replied })
+    if (event === 'forge_registry' && appliedRegistries.length < 64) appliedRegistries.push(fields.name)
+    if (event === 'join_game') joined = true
+    if (event === 'spawned') spawned = true
+    if (event === 'keepalive_received') keepalives = fields.count
+    if (['preflight_ok', 'forge_early_login', 'forge_datapack_requirements', 'forge_mod_list',
+      'forge_registry', 'forge_configuration', 'join_game', 'spawned', 'session_verified'].includes(event)) lastMilestone = event
+  }
+  let failure
+  let sessionVerified = false
+  try {
+    await runSession({
+      host, port, username, expectPlayer: username, localTest: true, diagnosticJoin,
+      profile, timeout: 25, duration: 35, requireKeepalive: true, report
+    }, {
+      handlers,
+      openSocket (endpoint) {
+        if (endpoint.host !== host || endpoint.port !== port) throw new Error('Unexpected non-lab endpoint')
+        socketOpens++
+        return createConnection(endpoint)
+      },
+      protocol: {
+        async ping (options) {
+          const status = await protocol.ping(options)
+          const stock = inspect(status, baseline)
+          if (!stock.inventoryMatchesLocalFixture) throw new Error('Expected the original stock PW2 inventory')
+          statusSha256 = stock.statusSha256
+          required = stock.requiredChannels
+          missing = parseStatus(status).channels.filter(c => !c.required && capabilityVersion(policy, c.name) !== c.version).length
+          return status
+        },
+        createClient (options) {
+          if (options.host !== host || options.auth !== 'offline') throw new Error('Loopback offline mode required')
+          clientConstructed = true
+          return protocol.createClient(options)
+        }
+      }
+    })
+    sessionVerified = joined && spawned && keepalives > 0
+    if (!sessionVerified) throw new Error('No verified join, position and keepalive')
+  } catch (error) {
+    if (!statusSha256 || !(error instanceof ClientFailure)) throw error
+    failure = { stage: error.stage, code: error.code, message: error.message }
+  }
+  return {
+    diagnosticJoin, statusSha256, required, missing, clientConstructed, socketOpens,
+    joined, spawned, keepalives, earlyLogin, appliedRegistries,
+    lastMilestone, sessionVerified, failure
+  }
+}
+
+async function main (args) {
+  if (args.length === 2 && args[0] === '--write-lab-allowlist') return writeLabAllowlist(args[1])
+  if (args.length !== 1) throw new Error('Usage: node tools/pw2-offline-entry.js LOOPBACK_PORT')
+  const port = readPort(args[0])
+  const normal = await attempt(port, false)
+  if (normal.sessionVerified) {
+    const repeat = await attempt(port, false)
+    return console.log(JSON.stringify({ mode: 'offline-loopback', joinVerified: repeat.sessionVerified, normal, repeat }))
+  }
+  if (normal.failure?.code !== 'REQUIRED_CHANNEL_UNSUPPORTED' || normal.clientConstructed) {
+    return console.log(JSON.stringify({ mode: 'offline-loopback', joinVerified: false, normal }))
+  }
+  // Existing local-only client guard permits identifying the server's own
+  // next stage. Registered Forge handlers, including the server's channel
+  // verification, are not changed. No unsupported channels are declared.
+  const diagnostic = await attempt(port, true)
+  console.log(JSON.stringify({ mode: 'offline-loopback', joinVerified: false, diagnosticSpawnVerified: diagnostic.spawned, normal, diagnostic }))
+}
+
+if (require.main === module) {
+  main(process.argv.slice(2)).catch(error => { console.error(error.message); process.exitCode = 1 })
+}
+
+module.exports = { readPort, writeLabAllowlist }
