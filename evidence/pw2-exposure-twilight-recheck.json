@@ -1,0 +1,58 @@
+{
+  "pack": "Prehistoric World 2",
+  "version": "9.3.0",
+  "forge": "47.4.20",
+  "exactJarsSha256": {
+    "exposure-forge-1.20.1-1.9.24.jar": "0cdead21f9a70517ada89eb4cdcdd25d96ce7666afadf45b84e8180109a556a3",
+    "twilightforest-1.20.1-4.3.2508-universal.jar": "0bdc89263616d1b35c32ef82c5e9c14cbd20368e2fe8b468c72a28320be7a778"
+  },
+  "evidence": "Original stock Forge writers, local loopback with online mode, secure profile and whitelist; no player session",
+  "synchronizedDatapackRows": {
+    "exposure:filter": 19,
+    "exposure:color_palette": 2,
+    "twilight:magic_paintings": 2,
+    "twilight:restrictions": 9
+  },
+  "originalRegistryFrames": {
+    "exposure-registries.nbt": {
+      "bytes": 9073,
+      "sha256": "98d43edeb02cce361b14539c79ded10de1b7290f2baa72d3fefd4480ef217c0f"
+    },
+    "twilight-registries.nbt": {
+      "bytes": 3756,
+      "sha256": "086a4f86e8f8479208367627b6420e138431e13339df5eaff5a70c9eec669b28"
+    }
+  },
+  "originalPlayVectors": {
+    "exposure-play-camera-remove.bin": {
+      "bytes": 5,
+      "sha256": "a1b399c5892ebac20a0066bf09d16d016de3d6d446cc36734e04194e20bee383"
+    },
+    "exposure-play-stand-rotations.bin": {
+      "bytes": 13,
+      "sha256": "f3fc40428c52dfd583da69d541d2dcb74a87e7901c4aca99c6501375476c7083"
+    },
+    "exposure-play-stand-stop.bin": {
+      "bytes": 5,
+      "sha256": "197613820d8d2399b28c6e5e70187b0eb6ed2632d37eda852398c86b61a09b97"
+    },
+    "twilight-play-progression-on.bin": {
+      "bytes": 2,
+      "sha256": "25dfd29c09617dcc9852281c030e5b3037a338a4712a42a21c907f259c6412a0"
+    },
+    "twilight-play-progression-off.bin": {
+      "bytes": 2,
+      "sha256": "99be5efb88ca2013bd8e4eb035fd42d5245468fe9afa70d8ba9c1c419a48c4e8"
+    },
+    "twilight-play-structure-clear.bin": {
+      "bytes": 1,
+      "sha256": "beead77994cf573341ec17b58bbf7eb34d2711c993c1d976b128b3188dc1829a"
+    }
+  },
+  "tests": {
+    "pass": 444,
+    "fail": 0,
+    "skipped": 27
+  },
+  "liveJoinVerified": false
+}

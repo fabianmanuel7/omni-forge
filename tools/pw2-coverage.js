@@ -21,6 +21,7 @@ const reviewed = Object.freeze({
   'comforts:main': ['1', 'play samples', 'pw2-audit-polymorph-comforts.md'],
   'create:main': ['3', 'play samples', 'pw2-audit-create.md'],
   'curios:main': ['1', 'play samples', 'pw2-audit-curios.md'],
+  'exposure:packets': ['1', 'three passive play samples', 'pw2-audit-exposure-twilight.md'],
   'framework:play': ['1', 'play samples', 'pw2-audit-framework-play.md'],
   'framework:handshake': ['1', 'four config frames', 'pw2-audit-framework.md'],
   'glitchcore:config_sync': ['1', 'play samples', 'pw2-audit-glitchcore.md'],
@@ -29,6 +30,7 @@ const reviewed = Object.freeze({
   'supermartijn642configlib:sync_configs': ['1.1.8', 'play samples', 'pw2-audit-supermartijn.md'],
   'tacz:handshake': ['1.0.14', 'early entity mapping', 'pw2-audit-tacz-entity-sync.md'],
   'tacztweaks:handshake': ['2.15', 'early config frame', 'pw2-audit-tacz-tweaks.md'],
+  'twilightforest:channel': ['2', 'two passive play message IDs', 'pw2-audit-exposure-twilight.md'],
   'unearthed_journey:unearthed_journey': ['1', 'play samples', 'pw2-audit-unearthed.md'],
   'wither_spawn_animation:wither_spawn_animation': ['1', 'play samples', 'pw2-audit-wither.md']
 })
@@ -100,7 +102,12 @@ function parseRequirements (bytes) {
 
 const stockDatapacks = require('../evidence/fixtures/pw2-stock-login-requirements.json').datapackRegistries
 const naturalistWriterVerified = new Set(stockDatapacks.filter(name => name.startsWith('naturalist:') && name.endsWith('_variant')))
-const otherWriterVerified = new Set(['create:potato_projectile/type', 'exposure:lens', 'moonlight:map_markers', 'moonlight:soft_fluids'])
+const otherWriterVerified = new Set([
+  'create:potato_projectile/type',
+  'exposure:color_palette', 'exposure:filter', 'exposure:lens',
+  'moonlight:map_markers', 'moonlight:soft_fluids',
+  'twilight:magic_paintings', 'twilight:restrictions'
+])
 
 function coverage (requirements) {
   if (fingerprint(status.inventory) !== status.statusSha256) throw new Error('STATUS inventory failed its integrity check')

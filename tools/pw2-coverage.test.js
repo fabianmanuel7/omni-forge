@@ -42,6 +42,8 @@ test('coverage classifies every stock-required channel once and never treats a p
   assert.equal(scope.completeProfile, false)
   assert.equal(scope.requiredStatusChannels, 93)
   assert.equal(scope.matchingCoreChannelVersions, 1)
+  assert.equal(scope.partiallyReviewedChannels, 17)
+  assert.equal(scope.otherChannels, 75)
   assert.equal(scope.channels.length, new Set(scope.channels.map(c => c.name)).size)
   assert.equal(scope.partiallyReviewedChannels + scope.matchingCoreChannelVersions + scope.otherChannels, 93)
   assert.deepEqual(scope.channels.find(c => c.name === 'framework:handshake'), {
@@ -56,10 +58,8 @@ test('committed stock ModList requirements inventory is complete for the recorde
   assert.equal(scope.forgeRegistrySnapshots, 28)
   assert.equal(scope.forgeConfigDocs, 36)
   assert.equal(scope.syncedDatapackRegistries, 56)
-  assert.equal(scope.datapackRegistryWriterEvidence.verified.length, 52)
-  assert.deepEqual([...scope.datapackRegistryWriterEvidence.pending].sort(), [
-    'exposure:color_palette', 'exposure:filter', 'twilight:magic_paintings', 'twilight:restrictions'
-  ])
+  assert.equal(scope.datapackRegistryWriterEvidence.verified.length, 56)
+  assert.deepEqual(scope.datapackRegistryWriterEvidence.pending, [])
   assert.equal(scope.datapackRegistries.filter(x => x.startsWith('naturalist:')).length, 48)
   assert.ok(scope.datapackRegistries.includes('exposure:lens'))
 })

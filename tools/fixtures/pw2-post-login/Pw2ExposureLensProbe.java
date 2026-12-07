@@ -15,7 +15,7 @@ import net.minecraft.server.MinecraftServer;
 
 /** Small datapack projections from the network registry codec, without a player. */
 final class Pw2ExposureLensProbe {
-    static void capture(MinecraftServer server, Path staged, boolean exposure, boolean naturalist) throws IOException {
+    static void capture(MinecraftServer server, Path staged, boolean exposure, boolean naturalist, boolean remaining) throws IOException {
         var access = new RegistryAccess.ImmutableRegistryAccess(
             RegistrySynchronization.m_257599_(server.m_247573_())).m_203557_();
         var ops = RegistryOps.m_255058_(NbtOps.f_128958_, RegistryAccess.m_206165_(BuiltInRegistries.f_257047_));
@@ -37,6 +37,10 @@ final class Pw2ExposureLensProbe {
             if (count != 48) throw new IllegalStateException("Expected 48 Naturalist registries");
             writeProjection(staged, "naturalist-variants.nbt", projection);
         }
+        if (remaining) {
+            writeSelected(staged, "exposure-registries.nbt", registries, "exposure:filter", "exposure:color_palette");
+            writeSelected(staged, "twilight-registries.nbt", registries, "twilight:magic_paintings", "twilight:restrictions");
+        }
         if (!exposure) return;
         var key = "exposure:lens";
         if (!(registries.m_128423_(key) instanceof CompoundTag lens)) {
@@ -53,6 +57,17 @@ final class Pw2ExposureLensProbe {
                 write(staged, entry.getValue(), entry.getKey(), registry);
             }
         }
+    }
+
+    private static void writeSelected(Path staged, String file, CompoundTag registries, String... keys) throws IOException {
+        var projection = new CompoundTag();
+        for (String key : keys) {
+            if (!(registries.m_128423_(key) instanceof CompoundTag selected)) {
+                throw new IllegalStateException("Expected synchronized registry compound");
+            }
+            projection.m_128365_(key, selected);
+        }
+        writeProjection(staged, file, projection);
     }
 
     private static void write(Path staged, String file, String key, CompoundTag registry) throws IOException {
