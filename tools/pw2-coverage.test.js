@@ -42,13 +42,15 @@ test('coverage classifies every stock-required channel once and never treats a p
   assert.equal(scope.completeProfile, false)
   assert.equal(scope.requiredStatusChannels, 93)
   assert.equal(scope.matchingCoreChannelVersions, 1)
-  assert.equal(scope.partiallyReviewedChannels, 20)
-  assert.equal(scope.otherChannels, 72)
+  assert.equal(scope.partiallyReviewedChannels, 21)
+  assert.equal(scope.otherChannels, 71)
   assert.equal(scope.channels.length, new Set(scope.channels.map(c => c.name)).size)
   assert.equal(scope.partiallyReviewedChannels + scope.matchingCoreChannelVersions + scope.otherChannels, 93)
   assert.deepEqual(scope.channels.find(c => c.name === 'framework:handshake'), {
     name: 'framework:handshake', version: '1', coverage: 'partial-reviewed', phase: 'four config frames', evidence: 'pw2-audit-framework.md'
   })
+  assert.equal(scope.channels.find(c => c.name === 'sereneseasons:main').coverage, 'partial-reviewed')
+  assert.equal(scope.channels.find(c => c.name === 'supermartijn642configlib:sync_configs').coverage, 'partial-reviewed')
   assert.equal(scope.forgeRegistries[0].nameKnownToStockValidator, true)
   assert.equal(scope.forgeRegistries[0].hasPassivePw2Projection, true)
 })

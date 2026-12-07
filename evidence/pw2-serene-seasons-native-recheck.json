@@ -1,0 +1,61 @@
+{
+  "scope": "Exact stock PW2 9.3.0 Forge 47.4.20, bound to loopback with no clients; detached replay only. No PLAY activation, host config writes or live session.",
+  "verifiedChannel": {
+    "name": "sereneseasons:main",
+    "version": "1",
+    "ids": [
+      1
+    ],
+    "nativeWriterReaderSpecimens": 3,
+    "dimensions": 2,
+    "disconnectClear": true
+  },
+  "deferredChannel": {
+    "name": "supermartijn642configlib:sync_configs",
+    "runtimeRegistrationObserved": true,
+    "nativeBodyVerified": false,
+    "firstAssertion": "boxed byte-key mismatch while looking up the registered ConfigLib codec"
+  },
+  "runtimeAdmissionChanged": false,
+  "replyCount": 0,
+  "bootArtifacts": {
+    "channel-inventory.tsv": {
+      "bytes": 7843,
+      "sha256": "6da41337d493e2a6abce8598bd9f3ca3923266b7bf8a95ab19cf2ab81def030d"
+    },
+    "channel-packets.tsv": {
+      "bytes": 117107,
+      "sha256": "c6a766cd2b6f511a8ed259eb7965baf4617a7795bbffc1323c2c1c991736e26d"
+    },
+    "serene-seasons-native-manifest.tsv": {
+      "bytes": 541,
+      "sha256": "3625c0b1b0ccb32a63c90ca273046a5bb93dbe3a33078232397ae1dc911219b5"
+    },
+    "serene-overworld-min.bin": {
+      "bytes": 25,
+      "sha256": "7932bf9dabefc3a30bc183d526cd4da853b9d4c7c233788a3671e16397de6f9a"
+    },
+    "serene-nether-max.bin": {
+      "bytes": 26,
+      "sha256": "b6c3972a9513c15c96f8b2980d84184afd4f6da5059176f6b7b5191fee718815"
+    },
+    "serene-overworld-zero.bin": {
+      "bytes": 25,
+      "sha256": "87b3e59c21de8d5979a7137afea6263d63a2677dc893a032d0b7ff04b9fbfe30"
+    }
+  },
+  "focused": {
+    "tests": 12,
+    "pass": 12,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  "regression": {
+    "tests": 764,
+    "pass": 735,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 29
+  }
+}

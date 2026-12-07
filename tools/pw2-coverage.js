@@ -30,6 +30,7 @@ const reviewed = Object.freeze({
   'glitchcore:config_sync': ['1', 'same-boot native receive and session-local config projection', 'pw2-audit-glitchcore.md'],
   'lootr:main_network_channel': ['2', 'play samples', 'pw2-audit-lootr.md'],
   'polymorph:main': ['1', 'play samples', 'pw2-audit-polymorph-comforts.md'],
+  'sereneseasons:main': ['1', 'same-boot native receive and dimension-bound cycle projection', 'pw2-audit-serene-seasons-native.md'],
   'supermartijn642configlib:sync_configs': ['1.1.8', 'play samples', 'pw2-audit-supermartijn.md'],
   'tacz:handshake': ['1.0.14', 'early entity mapping', 'pw2-audit-tacz-entity-sync.md'],
   'tacztweaks:handshake': ['2.15', 'early config frame', 'pw2-audit-tacz-tweaks.md'],

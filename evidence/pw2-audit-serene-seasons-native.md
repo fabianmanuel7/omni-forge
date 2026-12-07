@@ -1,0 +1,12 @@
+# Serene Seasons: cycle sync, offline projection (PW2 9.3.0)
+
+**Scope:** `sereneseasons:main` v1, indexed ID 1. An isolated, explicitly selected observer for the season cycle packet, not a supported entry in the default login policy and not evidence of a client login. No native handler invocation, graphics, timers, server mutation, PLAY response or default advertisement.
+
+- Stock SereneSeasons-forge-1.20.1-9.1.0.3.jar SHA-256: `650c35858d335d45adea5445ffaed25ccd433f5cbfe4936ac2694b250177b674`
+- Stock GlitchCore-forge-1.20.1-0.0.1.1.jar SHA-256: `e42a8b513da08a910c133caeafad9fc2fcc22fdaaa2eb3e2516e9112a5a0db61`
+- Recheck bytecode with JDK 17: `javap -p -c -classpath "$SERENE_JAR" sereneseasons.init.ModPackets sereneseasons.network.SyncSeasonCyclePacket sereneseasons.season.SeasonHandler`.
+- `ModPackets.init` registers one `SyncSeasonCyclePacket`. Forge registration does **not** declare a direction. Serene's producer actually uses `PacketHandler.sendToPlayer` and `sendToAll`. The latter explains why a valid packet for a different dimension is not necessarily an error.
+- Producer fields: current dimension's canonical resource identifier string (FriendlyByteBuf UTF) and the saved cycle ticks (signed network-order int). The original reader reconstructs a dimension registry key and reads a signed int. No positive-only restriction, response or client-selected dimension is encoded.
+- Original `handle` requires a player and compares their current dimension key before writing ticks. JS models **only the last received matching update**, not the game's client tick loop. Changing the current dimension discards the previous sample; the mod packet cannot set the current dimension. All state is per session and cleared on disconnect.
+- With same-boot channel inventory enabled, `OMNI_PW2_SERENE_SEASONS_NATIVE=1` adds a stock registration/encoder/decoder probe to the isolated capture runner. It checks the transformed channel instance, exact sparse discriminator, no login path, no extra registrations, and re-encodes the decoded object. Specimens include two dimensions and minimum, zero and maximum signed ticks. These are codec test inputs, not values observed on a live world.
+- Point `OMNI_PW2_SERENE_SEASONS_NATIVE_DIR` at that run's unmodified capture directory and run `node --test client/addons/pw2-serene-seasons.test.js`. Without the capture directory, native replay is explicitly skipped; synthetic tests cannot attest a stock boot.
