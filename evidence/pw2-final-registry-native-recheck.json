@@ -1,0 +1,137 @@
+{
+  "scope": "Exact stock PW2 9.3.0 Forge 47.4.20 detached registry evidence: no player connection or PLAY.",
+  "framesVerified": 28,
+  "frameTotal": 28,
+  "registries": {
+    "minecraft:mob_effect": {
+      "sequence": 24,
+      "entries": 149,
+      "originalUnappliedInstances": 3
+    },
+    "lrtactical:throwable_type": {
+      "sequence": 25,
+      "entries": 5,
+      "originalAssetReferences": 6
+    },
+    "twilightforest:dwarf_rabbit_variant": {
+      "sequence": 26,
+      "entries": 3,
+      "originalDataValues": 3
+    },
+    "minecraft:enchantment": {
+      "sequence": 27,
+      "entries": 140,
+      "originalUnappliedNbtSpecimens": 2
+    },
+    "minecraft:entity_type": {
+      "sequence": 28,
+      "entries": 1216,
+      "originalDetachedPacketBodies": 2
+    }
+  },
+  "playEntryExplicitlyDenied": true,
+  "bootEvidence": {
+    "pw2-mob-effect-authority.tsv": {
+      "bytes": 4204,
+      "sha256": "34f0f96f4458db7daed5c87ca5a7fb9d728408615a709269c3dd9196ff8a40db"
+    },
+    "pw2-mob-effect-samples.tsv": {
+      "bytes": 407,
+      "sha256": "7e61c173bac839820ad69953d255d6e8895a1cbc902616f7611169e7bfb44709"
+    },
+    "pw2-mob-effect-data.bin": {
+      "bytes": 22,
+      "sha256": "886f93c7da7564e260af3867993b8b11b61a2ce9d2c5465f2b5354809c48133b"
+    },
+    "throwable-type-authority.tsv": {
+      "bytes": 104,
+      "sha256": "f8440c1deb05db59c9451ca6ce8589a8534124484157cdf32a36710ad887113a"
+    },
+    "throwable-type-samples.tsv": {
+      "bytes": 237,
+      "sha256": "e7c3615e5cac1b9edf60c6e4aef50a726b6efa90fa319dd6de35e8a5b61c70b2"
+    },
+    "throwable-type-pack-sync.bin": {
+      "bytes": 9286,
+      "sha256": "9c43c14ac92a703ea4a9cce2a9441f38b60f0f1832973a93aa456a40909aba37"
+    },
+    "tf-dwarf-rabbit-variants.tsv": {
+      "bytes": 559,
+      "sha256": "5d9d35d267b4ea134af90eb56ed3f815c5fb78bb0ce7ae13cff475218e22df2f"
+    },
+    "tf-dwarf-rabbit-brown.bin": {
+      "bytes": 23,
+      "sha256": "dda920d86590cd188f623337fa3fef78a74e7e532573a82cace25e15b8fd34d0"
+    },
+    "tf-dwarf-rabbit-dutch.bin": {
+      "bytes": 23,
+      "sha256": "04c132dd9bcd4bafeaf720958e8c52fff7648dbd0dd127cd07b59beab5556e91"
+    },
+    "tf-dwarf-rabbit-white.bin": {
+      "bytes": 23,
+      "sha256": "c9c443baa1c40d1d724f63ef0a47333c96985da4f56415eb5d1cc680788fdb3f"
+    },
+    "enchantment-authority.tsv": {
+      "bytes": 3834,
+      "sha256": "888aeebabf64191dfdbf5facc866231a25315380e09d6d06ad638d889bdceccd"
+    },
+    "enchantment-samples.tsv": {
+      "bytes": 157,
+      "sha256": "f9d319d14b13fbca1840cc3669da37b2c4c670fbd21ae67630e2d832c0a08bcc"
+    },
+    "enchantment-aqua-affinity.bin": {
+      "bytes": 42,
+      "sha256": "8210c12d5bba202618f43732c8f20a8f33a94dd27d00bfa42edacdc054dbaf09"
+    },
+    "enchantment-create-capacity.bin": {
+      "bytes": 34,
+      "sha256": "0cb40b5d8c119b7e752d859626d18a74c37821b0b1672402c1e2b5fb0462b677"
+    },
+    "pw2-entity-type-authority.tsv": {
+      "bytes": 37984,
+      "sha256": "14d8daabfee481e201fdbbb410cb395c305f062f134d677010b4e332e8394b23"
+    },
+    "pw2-entity-type-samples.tsv": {
+      "bytes": 475,
+      "sha256": "54d2c5118f46bd5bfd5962d29b54214ad97c30debb73fbde05206907c541f456"
+    },
+    "pw2-entity-type-data.bin": {
+      "bytes": 106,
+      "sha256": "6848f1bf4ca755462494ece358ff6d4c3919aefcdf20b9aa666c750f7cdb1123"
+    },
+    "forge-registry-24.bin": {
+      "bytes": 3908,
+      "sha256": "8fc5a4fba93bd3101c1031a9816e68c8c19960e91d84ca01edf85978caf0f0ae"
+    },
+    "forge-registry-25.bin": {
+      "bytes": 131,
+      "sha256": "833628c14fa486262e3c6d797ff3cef8966bb0e079ade0a73fa70f541ed73383"
+    },
+    "forge-registry-26.bin": {
+      "bytes": 108,
+      "sha256": "9ac10bdc7952807f54af019e1c240a03c0110785561421edef09e908f8f78cf4"
+    },
+    "forge-registry-27.bin": {
+      "bytes": 3565,
+      "sha256": "621809866e0b693f4899b5a41bce2441db18eca73ae39119b9e633e44d3c6e33"
+    },
+    "forge-registry-28.bin": {
+      "bytes": 35339,
+      "sha256": "95d0352333b8313f7fb3356da234de1d6ce648e007fada239d349d38af8acb2b"
+    }
+  },
+  "focused": {
+    "tests": 30,
+    "pass": 30,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  "regression": {
+    "tests": 734,
+    "pass": 706,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 28
+  }
+}

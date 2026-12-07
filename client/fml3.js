@@ -33,11 +33,17 @@ const TINY_BIRD_VARIANTS = 'twilightforest:tiny_bird_variant'
 const PAINTING_VARIANTS = 'minecraft:painting_variant'
 const BLOCK_CATALOG = 'minecraft:block'
 const ENTITY_DATA_SERIALIZERS = 'forge:entity_data_serializers'
+const MOB_EFFECTS = 'minecraft:mob_effect'
+const THROWABLE_TYPES = 'lrtactical:throwable_type'
+const DWARF_RABBIT_VARIANTS = 'twilightforest:dwarf_rabbit_variant'
+const ENCHANTMENTS = 'minecraft:enchantment'
+const ENTITY_TYPES = 'minecraft:entity_type'
 const PW2_NATIVE_CATALOG_PREFIX = Object.freeze([
   COMMANDS, MOA, PROFESSION, ITEMS, POTIONS, MELEE_TYPES, BLOCK_ENTITIES, 'forge:display_contexts',
   AUGMENT_TYPES, 'minecraft:stat_type', TF_ENFORCEMENT, MENU_TYPES, AE_KEY_TYPES, FLUIDS,
   AETHER_ADVANCEMENT_SOUNDS, RECIPE_SERIALIZERS, SOUND_EVENTS, PARTICLE_TYPES, TINY_BIRD_VARIANTS, PAINTING_VARIANTS,
-  FLUID_TYPES, BLOCK_CATALOG, ENTITY_DATA_SERIALIZERS
+  FLUID_TYPES, BLOCK_CATALOG, ENTITY_DATA_SERIALIZERS, MOB_EFFECTS, THROWABLE_TYPES,
+  DWARF_RABBIT_VARIANTS, ENCHANTMENTS, ENTITY_TYPES
 ])
 const PW2_DETACHED_CATALOGS = new Set(PW2_NATIVE_CATALOG_PREFIX.slice(14))
 
@@ -469,6 +475,104 @@ function prepareLocalEntityDataSerializerReplay (options, policy, client) {
   }
 }
 
+function prepareLocalMobEffectReplay (options, policy, client) {
+  const label = 'mob effect'
+  validateLocalCatalogEvidence(options, policy, client, MOB_EFFECTS, ['authority', 'manifest', 'bodies'], label)
+  const { makePw2MobEffectInstaller, PW2_MOB_EFFECT_MAX_AUTHORITY, PW2_MOB_EFFECT_MAX_MANIFEST,
+    PW2_MOB_EFFECT_MAX_BODIES } = require('./pw2-mob-effect')
+  const project = makePw2MobEffectInstaller(
+    cloneNativeEvidenceBuffer(options.authority, PW2_MOB_EFFECT_MAX_AUTHORITY, label + ' authority'),
+    cloneNativeEvidenceBuffer(options.manifest, PW2_MOB_EFFECT_MAX_MANIFEST, label + ' writer manifest'),
+    cloneNativeEvidenceBuffer(options.bodies, PW2_MOB_EFFECT_MAX_BODIES, label + ' writer bodies'))
+  return snapshot => {
+    if (!snapshot) throw new Error('Missing full mob effect snapshot')
+    const view = project(snapshot)
+    if (view.registry !== MOB_EFFECTS || view.count !== 149 || view.observations?.length !== 3) {
+      throw new Error('Incomplete PW2 native mob effect proof')
+    }
+    return view
+  }
+}
+
+function prepareLocalThrowableTypeReplay (options, policy, client) {
+  const label = 'throwable type'
+  validateLocalCatalogEvidence(options, policy, client, THROWABLE_TYPES, ['authority', 'manifest', 'packSync'], label)
+  if (policy.channels.has(MELEE_SYNC_CHANNEL)) {
+    throw new Error('Expected exclusive PW2 throwable type evidence on an in-memory client without a PackSync channel')
+  }
+  const { makePw2ThrowableTypeWitness, PW2_THROWABLE_TYPE_AUTHORITY_MAX,
+    PW2_THROWABLE_TYPE_SAMPLES_MAX, PW2_THROWABLE_TYPE_PACK_BYTES } = require('./pw2-throwable-type')
+  const authority = cloneNativeEvidenceBuffer(options.authority, PW2_THROWABLE_TYPE_AUTHORITY_MAX, label + ' authority')
+  const manifest = cloneNativeEvidenceBuffer(options.manifest, PW2_THROWABLE_TYPE_SAMPLES_MAX, label + ' writer manifest')
+  const packSync = cloneNativeEvidenceBuffer(options.packSync, PW2_THROWABLE_TYPE_PACK_BYTES, label + ' detached pack body')
+  return snapshot => {
+    if (!snapshot) throw new Error('Missing full throwable type snapshot')
+    const view = makePw2ThrowableTypeWitness(snapshot, authority, manifest, packSync)
+    if (view.registry !== THROWABLE_TYPES || view.count !== 5 || view.behaviorApplied !== false ||
+        view.assets?.length !== 6 || view.sync?.groupCount !== 3) {
+      throw new Error('Incomplete PW2 native throwable type proof')
+    }
+    return view
+  }
+}
+
+function prepareLocalDwarfRabbitVariantReplay (options, policy, client) {
+  const label = 'Twilight dwarf rabbit variant'
+  validateLocalCatalogEvidence(options, policy, client, DWARF_RABBIT_VARIANTS, ['manifest', 'samples'], label)
+  const { makePw2TfDwarfRabbitVariantInstaller, PW2_TF_DWARF_RABBIT_VARIANT_MAX_MANIFEST,
+    PW2_TF_DWARF_RABBIT_VARIANT_MAX_BODY, PW2_TF_DWARF_RABBIT_VARIANT_FILES } = require('./pw2-tf-dwarf-rabbit-variant')
+  const project = makePw2TfDwarfRabbitVariantInstaller(
+    cloneNativeEvidenceBuffer(options.manifest, PW2_TF_DWARF_RABBIT_VARIANT_MAX_MANIFEST, label + ' writer manifest'),
+    cloneLocalCatalogSamples(options.samples, PW2_TF_DWARF_RABBIT_VARIANT_FILES, PW2_TF_DWARF_RABBIT_VARIANT_MAX_BODY, label))
+  return snapshot => {
+    if (!snapshot) throw new Error('Missing full Twilight dwarf rabbit variant snapshot')
+    const view = project(snapshot)
+    if (view.registry !== DWARF_RABBIT_VARIANTS || view.count !== 3 ||
+        view.observations?.length !== 3 || view.metadata?.serializerId !== 4) {
+      throw new Error('Incomplete PW2 native Twilight dwarf rabbit variant proof')
+    }
+    return view
+  }
+}
+
+function prepareLocalEnchantmentReplay (options, policy, client) {
+  const label = 'enchantment'
+  validateLocalCatalogEvidence(options, policy, client, ENCHANTMENTS, ['authority', 'manifest', 'bodies'], label)
+  const { makePw2EnchantmentWitness, PW2_ENCHANTMENT_AUTHORITY_MAX, PW2_ENCHANTMENT_SAMPLES_MAX,
+    PW2_ENCHANTMENT_BODY_MAX, PW2_ENCHANTMENT_SAMPLE_FILES } = require('./pw2-enchantment')
+  const authority = cloneNativeEvidenceBuffer(options.authority, PW2_ENCHANTMENT_AUTHORITY_MAX, label + ' authority')
+  const manifest = cloneNativeEvidenceBuffer(options.manifest, PW2_ENCHANTMENT_SAMPLES_MAX, label + ' writer manifest')
+  const bodies = cloneLocalCatalogSamples(options.bodies, PW2_ENCHANTMENT_SAMPLE_FILES, PW2_ENCHANTMENT_BODY_MAX, label)
+  return snapshot => {
+    if (!snapshot) throw new Error('Missing full enchantment snapshot')
+    const view = makePw2EnchantmentWitness(snapshot, authority, manifest, bodies)
+    if (view.registry !== ENCHANTMENTS || view.count !== 140 || view.behaviorApplied !== false ||
+        view.observations?.length !== PW2_ENCHANTMENT_SAMPLE_FILES.length) {
+      throw new Error('Incomplete PW2 native enchantment proof')
+    }
+    return view
+  }
+}
+
+function prepareLocalEntityTypeReplay (options, policy, client) {
+  const label = 'entity type'
+  validateLocalCatalogEvidence(options, policy, client, ENTITY_TYPES, ['authority', 'manifest', 'bodies'], label)
+  const { makePw2EntityTypeInstaller, PW2_ENTITY_TYPE_MAX_AUTHORITY, PW2_ENTITY_TYPE_MAX_MANIFEST,
+    PW2_ENTITY_TYPE_MAX_BODIES } = require('./pw2-entity-type')
+  const project = makePw2EntityTypeInstaller(
+    cloneNativeEvidenceBuffer(options.authority, PW2_ENTITY_TYPE_MAX_AUTHORITY, label + ' authority'),
+    cloneNativeEvidenceBuffer(options.manifest, PW2_ENTITY_TYPE_MAX_MANIFEST, label + ' writer manifest'),
+    cloneNativeEvidenceBuffer(options.bodies, PW2_ENTITY_TYPE_MAX_BODIES, label + ' writer bodies'))
+  return snapshot => {
+    if (!snapshot) throw new Error('Missing full entity type snapshot')
+    const view = project(snapshot)
+    if (view.registry !== ENTITY_TYPES || view.count !== 1216 || view.observations?.length !== 2) {
+      throw new Error('Incomplete PW2 native entity type proof')
+    }
+    return view
+  }
+}
+
 // Private, opt-in replay only. Take ownership of the bounded writer specimens
 // and use only the canonical codecs. Never register a network capability or
 // retain raw registry frames. The lab supplies both sources from one boot.
@@ -609,7 +713,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   localEnforcementRegistryEvidence, localMenuRegistryEvidence, localAeKeyRegistryEvidence, localFluidRegistryEvidence,
   localAetherAdvancementSoundRegistryEvidence, localRecipeSerializerRegistryEvidence, localSoundEventRegistryEvidence,
   localParticleTypeRegistryEvidence, localTinyBirdVariantRegistryEvidence, localPaintingVariantRegistryEvidence,
-  localFluidTypeRegistryReplay, localBlockCatalogRegistryEvidence, localEntityDataSerializerRegistryEvidence }) {
+  localFluidTypeRegistryReplay, localBlockCatalogRegistryEvidence, localEntityDataSerializerRegistryEvidence,
+  localMobEffectRegistryEvidence, localThrowableTypeRegistryEvidence, localDwarfRabbitVariantRegistryEvidence,
+  localEnchantmentRegistryEvidence, localEntityTypeRegistryEvidence }) {
   // An in-memory replay candidate, not a profile capability. Ordinary
   // sessions neither load PW2 readers nor forward raw NBT to this path.
   if (localDatapackBatch !== undefined &&
@@ -654,7 +760,10 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     localRecipeSerializerRegistryEvidence !== undefined || localSoundEventRegistryEvidence !== undefined ||
     localParticleTypeRegistryEvidence !== undefined || localTinyBirdVariantRegistryEvidence !== undefined ||
     localPaintingVariantRegistryEvidence !== undefined || fluidTypeReplay ||
-    localBlockCatalogRegistryEvidence !== undefined || localEntityDataSerializerRegistryEvidence !== undefined
+    localBlockCatalogRegistryEvidence !== undefined || localEntityDataSerializerRegistryEvidence !== undefined ||
+    localMobEffectRegistryEvidence !== undefined || localThrowableTypeRegistryEvidence !== undefined ||
+    localDwarfRabbitVariantRegistryEvidence !== undefined || localEnchantmentRegistryEvidence !== undefined ||
+    localEntityTypeRegistryEvidence !== undefined
   const nativeCatalogs = hasNativeCatalogs ? new Map() : null
   if (localAetherAdvancementSoundRegistryEvidence !== undefined) {
     nativeCatalogs.set(AETHER_ADVANCEMENT_SOUNDS,
@@ -682,6 +791,21 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   if (localEntityDataSerializerRegistryEvidence !== undefined) {
     const install = prepareLocalEntityDataSerializerReplay(localEntityDataSerializerRegistryEvidence, policy, client)
     nativeCatalogs.set(ENTITY_DATA_SERIALIZERS, snapshot => install(snapshot, installedNativeCatalogs.get(PAINTING_VARIANTS)))
+  }
+  if (localMobEffectRegistryEvidence !== undefined) {
+    nativeCatalogs.set(MOB_EFFECTS, prepareLocalMobEffectReplay(localMobEffectRegistryEvidence, policy, client))
+  }
+  if (localThrowableTypeRegistryEvidence !== undefined) {
+    nativeCatalogs.set(THROWABLE_TYPES, prepareLocalThrowableTypeReplay(localThrowableTypeRegistryEvidence, policy, client))
+  }
+  if (localDwarfRabbitVariantRegistryEvidence !== undefined) {
+    nativeCatalogs.set(DWARF_RABBIT_VARIANTS, prepareLocalDwarfRabbitVariantReplay(localDwarfRabbitVariantRegistryEvidence, policy, client))
+  }
+  if (localEnchantmentRegistryEvidence !== undefined) {
+    nativeCatalogs.set(ENCHANTMENTS, prepareLocalEnchantmentReplay(localEnchantmentRegistryEvidence, policy, client))
+  }
+  if (localEntityTypeRegistryEvidence !== undefined) {
+    nativeCatalogs.set(ENTITY_TYPES, prepareLocalEntityTypeReplay(localEntityTypeRegistryEvidence, policy, client))
   }
   let installedAeKeyView
   let installedFluidView
@@ -1232,6 +1356,21 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     },
     getLocalEntityDataSerializerRegistry () {
       return installedNativeCatalogs?.get(ENTITY_DATA_SERIALIZERS)
+    },
+    getLocalMobEffectRegistry () {
+      return installedNativeCatalogs?.get(MOB_EFFECTS)
+    },
+    getLocalThrowableTypeRegistry () {
+      return installedNativeCatalogs?.get(THROWABLE_TYPES)
+    },
+    getLocalDwarfRabbitVariantRegistry () {
+      return installedNativeCatalogs?.get(DWARF_RABBIT_VARIANTS)
+    },
+    getLocalEnchantmentRegistry () {
+      return installedNativeCatalogs?.get(ENCHANTMENTS)
+    },
+    getLocalEntityTypeRegistry () {
+      return installedNativeCatalogs?.get(ENTITY_TYPES)
     },
     getLocalAugmentRegistry () {
       return installedAugmentTypeView

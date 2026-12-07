@@ -100,6 +100,21 @@ public final class Pw2PostLoginProbe {
                     if ("1".equals(System.getenv("OMNI_PW2_STOCK_SOUND"))) {
                         sample("stock-sound", "omniforge.fixture.Pw2StockSoundProbe", staged);
                     }
+                    if ("1".equals(System.getenv("OMNI_PW2_ENCHANTMENT"))) {
+                        sample("enchantment", "omniforge.fixture.Pw2EnchantmentProbe", staged);
+                    }
+                    if ("1".equals(System.getenv("OMNI_PW2_ENTITY_TYPE"))) {
+                        sample("entity-type", "omniforge.fixture.Pw2EntityTypeProbe", staged);
+                    }
+                    if ("1".equals(System.getenv("OMNI_PW2_MOB_EFFECT"))) {
+                        sample("mob-effect", "omniforge.fixture.Pw2MobEffectProbe", staged);
+                    }
+                    if ("1".equals(System.getenv("OMNI_PW2_THROWABLE_TYPE"))) {
+                        sample("throwable-type", "omniforge.fixture.Pw2ThrowableTypeProbe", staged);
+                    }
+                    if ("1".equals(System.getenv("OMNI_PW2_DWARF_RABBIT_VARIANT"))) {
+                        sample("tf-dwarf-rabbit-variant", "omniforge.fixture.Pw2DwarfRabbitVariantProbe", staged);
+                    }
                     if ("1".equals(System.getenv("OMNI_PW2_ENTITY_DATA_SERIALIZER"))) {
                         sample("entity-data-serializer", "omniforge.fixture.Pw2EntityDataSerializerProbe", staged);
                     }

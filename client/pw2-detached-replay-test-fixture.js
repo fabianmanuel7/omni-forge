@@ -71,7 +71,10 @@ function createPw2DetachedReplayLab (root) {
       soundEvents: session.getLocalSoundEventRegistry(),
       particleTypes: session.getLocalParticleTypeRegistry(), tinyBirdVariants: session.getLocalTinyBirdVariantRegistry(),
       paintingVariants: session.getLocalPaintingVariantRegistry(), fluidTypes: session.getLocalFluidTypeRegistry(),
-      blockCatalog: session.getLocalBlockCatalogRegistry(), entityDataSerializers: session.getLocalEntityDataSerializerRegistry() })
+      blockCatalog: session.getLocalBlockCatalogRegistry(), entityDataSerializers: session.getLocalEntityDataSerializerRegistry(),
+      mobEffects: session.getLocalMobEffectRegistry(), throwableTypes: session.getLocalThrowableTypeRegistry(),
+      dwarfRabbitVariants: session.getLocalDwarfRabbitVariantRegistry(), enchantments: session.getLocalEnchantmentRegistry(),
+      entityTypes: session.getLocalEntityTypeRegistry() })
     }
     session = attachFml3(client, { policy: buildPolicy(), inventory, onFailure: e => failures.push(e), report () {}, ...opts })
     const emit = (id, data, channel = 'fml:handshake') =>
@@ -344,7 +347,26 @@ function createPw2DetachedReplayLab (root) {
     }
   }
 
-  return { lab, capture, orderedLab, stockStart, frames, readEvidence, readCatalogEvidence, readPtbpEvidence, assertNativeView,
+  function readBlockSerializerEvidence () {
+    const b = require('./pw2-block-catalog')
+    const e = require('./pw2-entity-data-serializer')
+    return {
+      localBlockCatalogRegistryEvidence: {
+        authority: capture('block-catalog-authority.tsv', b.PW2_BLOCK_CATALOG_AUTHORITY_MAX),
+        stateMap: capture('block-catalog-state-map.tsv', b.PW2_BLOCK_CATALOG_STATE_MAP_MAX),
+        manifest: capture('block-catalog-samples.tsv', b.PW2_BLOCK_CATALOG_SAMPLES_MAX),
+        bodies: Object.fromEntries(b.PW2_BLOCK_CATALOG_SAMPLE_FILES.map(file => [file, capture(file, b.PW2_BLOCK_CATALOG_BODY_MAX)]))
+      },
+      localEntityDataSerializerRegistryEvidence: {
+        authority: capture('pw2-entity-serializer-authority.tsv', e.PW2_ENTITY_DATA_SERIALIZER_MAX_AUTHORITY),
+        manifest: capture('pw2-entity-serializer-samples.tsv', e.PW2_ENTITY_DATA_SERIALIZER_MAX_MANIFEST),
+        bodies: capture('pw2-entity-serializer-data.bin', e.PW2_ENTITY_DATA_SERIALIZER_MAX_BODIES)
+      }
+    }
+  }
+
+  return { lab, capture, orderedLab, stockStart, frames, readEvidence, readCatalogEvidence, readPtbpEvidence,
+    readBlockSerializerEvidence, assertNativeView,
     frameSnapshot, ack, progress, refused, absentSnapshot, swapFirstIds, readInventoryEvidence, menuEvidence, readAeEvidence, readFluidEvidence }
 }
 module.exports = { createPw2DetachedReplayLab, catalogLane, BLOCK, MELEE, MOA, PROFESSION, AUGMENT, ENFORCEMENT, MENU,

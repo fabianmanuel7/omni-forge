@@ -32,7 +32,12 @@ tf_tiny_bird_variant=${OMNI_PW2_TF_TINY_BIRD_VARIANT:-0}
 painting_variant=${OMNI_PW2_PAINTING_VARIANT:-0}
 block_catalog=${OMNI_PW2_BLOCK_CATALOG:-0}
 entity_data_serializer=${OMNI_PW2_ENTITY_DATA_SERIALIZER:-0}
-for capture in "$entity_data_serializer" "$block_catalog" "$particle_type" "$tf_tiny_bird_variant" "$painting_variant" "$aether_advancement_sound" "$recipe_serializer" "$lrt_melee" "$block_entities" "$augments" "$tf_enforcement" "$menu_types" "$ae_keys"; do
+mob_effect=${OMNI_PW2_MOB_EFFECT:-0}
+throwable_type=${OMNI_PW2_THROWABLE_TYPE:-0}
+dwarf_rabbit_variant=${OMNI_PW2_DWARF_RABBIT_VARIANT:-0}
+enchantment=${OMNI_PW2_ENCHANTMENT:-0}
+entity_type=${OMNI_PW2_ENTITY_TYPE:-0}
+for capture in "$enchantment" "$entity_type" "$mob_effect" "$throwable_type" "$dwarf_rabbit_variant" "$entity_data_serializer" "$block_catalog" "$particle_type" "$tf_tiny_bird_variant" "$painting_variant" "$aether_advancement_sound" "$recipe_serializer" "$lrt_melee" "$block_entities" "$augments" "$tf_enforcement" "$menu_types" "$ae_keys"; do
   [[ "$capture" == 0 || ( "$capture" == 1 && "$registry_frames" == 1 ) ]] ||
     fail 'Detached registry samples require same-boot registry frames'
 done
@@ -154,6 +159,16 @@ if [[ "$entity_data_serializer" == 1 ]]; then
   sources+=("$fixture/Pw2EntityDataSerializerProbe.java")
   classpath="$classpath:mods/block_factorys_bosses-2.1.2-forge-1.20.1.jar"
 fi
+if [[ "$enchantment" == 1 ]]; then sources+=("$fixture/Pw2EnchantmentProbe.java"); fi
+if [[ "$entity_type" == 1 ]]; then sources+=("$fixture/Pw2EntityTypeProbe.java"); fi
+if [[ "$mob_effect" == 1 ]]; then sources+=("$fixture/Pw2MobEffectProbe.java"); fi
+if [[ "$throwable_type" == 1 ]]; then sources+=("$fixture/Pw2ThrowableTypeProbe.java"); fi
+if [[ "$dwarf_rabbit_variant" == 1 ]]; then
+  sources+=("$fixture/Pw2DwarfRabbitVariantProbe.java")
+  if [[ "$tf_enforcement" == 0 && "$tf_tiny_bird_variant" == 0 ]]; then
+    classpath="$classpath:mods/twilightforest-1.20.1-4.3.2508-universal.jar"
+  fi
+fi
 if [[ "$block_catalog" == 1 ]]; then sources+=("$fixture/Pw2BlockCatalogProbe.java"); fi
 if [[ "$particle_type" == 1 ]]; then sources+=("$fixture/Pw2ParticleTypeProbe.java"); fi
 if [[ "$tf_tiny_bird_variant" == 1 ]]; then
@@ -194,7 +209,7 @@ sed -i -E "s/^port=.*/port=$port/; s/^bind_address=.*/bind_address=127.0.0.1/" "
 grep -Fxq "port=$port" "$voice" && grep -Fxq 'bind_address=127.0.0.1' "$voice" || fail 'Voice Chat must bind to loopback'
 mkfifo commands
 exec 3<>commands
-HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" OMNI_PW2_POST_CAPTURE=1 OMNI_PW2_CAPTURE_REQUIREMENTS="$requirements" OMNI_PW2_EXPOSURE_LENS="$exposure" OMNI_PW2_NATURALIST="$naturalist" OMNI_PW2_REMAINING_DATAPACKS="$remaining" OMNI_PW2_LIBRARY_PLAY="$libraries_play" OMNI_PW2_REGISTRY_FRAMES="$registry_frames" OMNI_PW2_PHASE_PROOF="$phase_proof" OMNI_PW2_STOCK_SOUND="$stock_sound" OMNI_PW2_FULL_COMMAND_TREE="$stock_command_tree" OMNI_PW2_FULL_LOGIN="$full_login" OMNI_PW2_MOB_TYPES="$mob_types" OMNI_PW2_ITEM_POTION="$item_potion" OMNI_PW2_LRT_MELEE="$lrt_melee" OMNI_PW2_BLOCK_ENTITIES="$block_entities" OMNI_PW2_AUGMENTS="$augments" OMNI_PW2_TF_ENFORCEMENT="$tf_enforcement" OMNI_PW2_MENU_TYPES="$menu_types" OMNI_PW2_AE_KEYS="$ae_keys" OMNI_PW2_AETHER_ADVANCEMENT_SOUND="$aether_advancement_sound" OMNI_PW2_RECIPE_SERIALIZER="$recipe_serializer" OMNI_PW2_PARTICLE_TYPE="$particle_type" OMNI_PW2_TF_TINY_BIRD_VARIANT="$tf_tiny_bird_variant" OMNI_PW2_PAINTING_VARIANT="$painting_variant" OMNI_PW2_BLOCK_CATALOG="$block_catalog" OMNI_PW2_ENTITY_DATA_SERIALIZER="$entity_data_serializer" OMNI_PW2_REMAINING_COMMANDS="$remaining_commands" OMNI_PW2_COMMAND_CATALOG="$command_catalog" OMNI_PW2_FLUID_RELATIONS="$fluid_relations" OMNI_PW2_CHANNEL_INVENTORY="$channel_inventory" OMNI_PW2_BAGUS_PLAY="$bagus_play" OMNI_PW2_BAGUS_ITEM_DIALOG="$bagus_item_dialog" \
+HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" OMNI_PW2_POST_CAPTURE=1 OMNI_PW2_CAPTURE_REQUIREMENTS="$requirements" OMNI_PW2_EXPOSURE_LENS="$exposure" OMNI_PW2_NATURALIST="$naturalist" OMNI_PW2_REMAINING_DATAPACKS="$remaining" OMNI_PW2_LIBRARY_PLAY="$libraries_play" OMNI_PW2_REGISTRY_FRAMES="$registry_frames" OMNI_PW2_PHASE_PROOF="$phase_proof" OMNI_PW2_STOCK_SOUND="$stock_sound" OMNI_PW2_FULL_COMMAND_TREE="$stock_command_tree" OMNI_PW2_FULL_LOGIN="$full_login" OMNI_PW2_MOB_TYPES="$mob_types" OMNI_PW2_ITEM_POTION="$item_potion" OMNI_PW2_LRT_MELEE="$lrt_melee" OMNI_PW2_BLOCK_ENTITIES="$block_entities" OMNI_PW2_AUGMENTS="$augments" OMNI_PW2_TF_ENFORCEMENT="$tf_enforcement" OMNI_PW2_MENU_TYPES="$menu_types" OMNI_PW2_AE_KEYS="$ae_keys" OMNI_PW2_AETHER_ADVANCEMENT_SOUND="$aether_advancement_sound" OMNI_PW2_RECIPE_SERIALIZER="$recipe_serializer" OMNI_PW2_PARTICLE_TYPE="$particle_type" OMNI_PW2_TF_TINY_BIRD_VARIANT="$tf_tiny_bird_variant" OMNI_PW2_PAINTING_VARIANT="$painting_variant" OMNI_PW2_BLOCK_CATALOG="$block_catalog" OMNI_PW2_ENTITY_DATA_SERIALIZER="$entity_data_serializer" OMNI_PW2_MOB_EFFECT="$mob_effect" OMNI_PW2_THROWABLE_TYPE="$throwable_type" OMNI_PW2_DWARF_RABBIT_VARIANT="$dwarf_rabbit_variant" OMNI_PW2_ENCHANTMENT="$enchantment" OMNI_PW2_ENTITY_TYPE="$entity_type" OMNI_PW2_REMAINING_COMMANDS="$remaining_commands" OMNI_PW2_COMMAND_CATALOG="$command_catalog" OMNI_PW2_FLUID_RELATIONS="$fluid_relations" OMNI_PW2_CHANNEL_INVENTORY="$channel_inventory" OMNI_PW2_BAGUS_PLAY="$bagus_play" OMNI_PW2_BAGUS_ITEM_DIALOG="$bagus_item_dialog" \
   "$jdk/bin/java" -Xms128M -Xmx2048M -XX:ActiveProcessorCount=2 -XX:+ExitOnOutOfMemoryError \
   -Dforge.disableUpdateCheck=true "-Duser.home=$server/home" "-Djava.io.tmpdir=$server/tmp" \
   @"$forge/unix_args.txt" nogui <&3 3<&- >"$run/console.log" 2>&1 &
@@ -274,6 +289,36 @@ if [[ "$remaining_commands" == 1 ]]; then
   [[ ! -f pw2-stock-post-frames/remaining-commands.failed ]] || fail "Remaining commands fixture failed: $(cat pw2-stock-post-frames/remaining-commands.failed) ($run)"
   [[ -s pw2-stock-post-frames/remaining-commands.tsv ]] && compgen -G 'pw2-stock-post-frames/remaining-command-*.bin' >/dev/null ||
     fail "Missing remaining command evidence: $run"
+fi
+if [[ "$enchantment" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/enchantment.failed ]] || fail "Native enchantment failed: $(cat pw2-stock-post-frames/enchantment.failed) ($run)"
+  for file in enchantment-{authority,samples}.tsv enchantment-{aqua-affinity,create-capacity}.bin; do
+    [[ -s "pw2-stock-post-frames/$file" ]] || fail "Missing enchantment evidence: $file ($run)"
+  done
+fi
+if [[ "$entity_type" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/entity-type.failed ]] || fail "Native entity type failed: $(cat pw2-stock-post-frames/entity-type.failed) ($run)"
+  for file in pw2-entity-type-{authority,samples}.tsv pw2-entity-type-data.bin; do
+    [[ -s "pw2-stock-post-frames/$file" ]] || fail "Missing entity type evidence: $file ($run)"
+  done
+fi
+if [[ "$mob_effect" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/mob-effect.failed ]] || fail "Native mob effect failed: $(cat pw2-stock-post-frames/mob-effect.failed) ($run)"
+  for file in pw2-mob-effect-{authority,samples}.tsv pw2-mob-effect-data.bin; do
+    [[ -s "pw2-stock-post-frames/$file" ]] || fail "Missing mob effect evidence: $file ($run)"
+  done
+fi
+if [[ "$throwable_type" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/throwable-type.failed ]] || fail "Native throwable type failed: $(cat pw2-stock-post-frames/throwable-type.failed) ($run)"
+  for file in throwable-type-{authority,samples}.tsv throwable-type-pack-sync.bin; do
+    [[ -s "pw2-stock-post-frames/$file" ]] || fail "Missing throwable type evidence: $file ($run)"
+  done
+fi
+if [[ "$dwarf_rabbit_variant" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/tf-dwarf-rabbit-variant.failed ]] || fail "Native dwarf rabbit variants failed: $(cat pw2-stock-post-frames/tf-dwarf-rabbit-variant.failed) ($run)"
+  for file in tf-dwarf-rabbit-variants.tsv tf-dwarf-rabbit-{brown,dutch,white}.bin; do
+    [[ -s "pw2-stock-post-frames/$file" ]] || fail "Missing dwarf rabbit evidence: $file ($run)"
+  done
 fi
 if [[ "$entity_data_serializer" == 1 ]]; then
   [[ ! -f pw2-stock-post-frames/entity-data-serializer.failed ]] || fail "Native entity serializer registry failed: $(cat pw2-stock-post-frames/entity-data-serializer.failed) ($run)"
