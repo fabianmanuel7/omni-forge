@@ -79,6 +79,11 @@ test('no sign-in switches accepted; readiness capture cannot add the registry pr
   assert.equal(rejected.status, 1)
   assert.equal(rejected.stdout, '')
   const dummyInputs = [path.dirname(sample), process.execPath, sample, path.dirname(sample)]
+  const gateWithoutStock = invoke(dummyInputs, {
+    env: { ...process.env, OMNI_PW2_JOIN_READINESS: '0', OMNI_PW2_CLIENT_GATE: '1' }
+  })
+  assert.equal(gateWithoutStock.status, 1)
+  assert.match(gateWithoutStock.stderr, /requires exact stock join readiness/)
   const overlap = invoke(dummyInputs, {
     env: { ...process.env, OMNI_PW2_JOIN_READINESS: '1', OMNI_PW2_EXPORT_REGISTRIES: '1' }
   })

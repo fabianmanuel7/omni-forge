@@ -1,0 +1,43 @@
+{
+  "mode": "live-loopback-session-preflight",
+  "pack": "Prehistoric World 2 9.3.0",
+  "forge": "47.4.20",
+  "pinnedStockServerJars": 303,
+  "requiredChannels": 93,
+  "inventorySha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+  "settings": {
+    "onlineMode": true,
+    "secureProfileEnforced": true,
+    "allowlistEnforced": true,
+    "loopbackOnly": true
+  },
+  "runs": [
+    {
+      "profile": "default",
+      "stage": "preflight",
+      "code": "REQUIRED_CHANNEL_UNSUPPORTED",
+      "missingRequiredChannels": 92,
+      "loginBoundaryReached": false,
+      "authenticationAttempted": false,
+      "loginSocketOpened": false,
+      "joinVerified": false
+    },
+    {
+      "profile": "pw2-candidate",
+      "stage": "preflight",
+      "code": "REQUIRED_CHANNEL_UNSUPPORTED",
+      "missingRequiredChannels": 90,
+      "loginBoundaryReached": false,
+      "authenticationAttempted": false,
+      "loginSocketOpened": false,
+      "joinVerified": false
+    }
+  ],
+  "newlyAvailableLoginCapabilities": [
+    "tacz:handshake",
+    "tacztweaks:handshake"
+  ],
+  "serverJoinedPlayerEvents": 0,
+  "cleanShutdown": true,
+  "joinVerified": false
+}

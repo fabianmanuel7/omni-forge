@@ -8,6 +8,7 @@ set -euo pipefail
 # probe, OMNI_PW2_EXPORT_LOGIN_MANIFEST=1 additionally retains serialization
 # metadata (not packets, player identity, or authentication data). Set
 # OMNI_PW2_JOIN_READINESS=1 for a stock-only, read-only login readiness report.
+# OMNI_PW2_CLIENT_GATE=1 also runs the normal session gate without an account.
 usage='Usage: real-prehistoric-world-2.sh PACK_DIR JAVA_17 APPROVED_TEST_EULA RESULTS_DIR [PORT=25704] [STARTUP_SECONDS=300]
        real-prehistoric-world-2.sh --join-readiness INVENTORY_JSON
 
@@ -100,11 +101,14 @@ port=${5:-25704}
 seconds=${6:-300}
 export_registries=${OMNI_PW2_EXPORT_REGISTRIES:-0}
 readiness=${OMNI_PW2_JOIN_READINESS:-0}
+client_gate=${OMNI_PW2_CLIENT_GATE:-0}
 login_manifest=${OMNI_PW2_EXPORT_LOGIN_MANIFEST:-0}
 [[ "$export_registries" == 0 || "$export_registries" == 1 ]] || die "OMNI_PW2_EXPORT_REGISTRIES must be 0 or 1"
 [[ "$readiness" == 0 || "$readiness" == 1 ]] || die "OMNI_PW2_JOIN_READINESS must be 0 or 1"
 [[ "$login_manifest" == 0 || "$login_manifest" == 1 ]] || die "OMNI_PW2_EXPORT_LOGIN_MANIFEST must be 0 or 1"
 [[ "$login_manifest" == 0 || "$export_registries" == 1 ]] || die "Login serialization metadata requires the isolated registry probe"
+[[ "$client_gate" == 0 || ( "$client_gate" == 1 && "$readiness" == 1 ) ]] ||
+  die "OMNI_PW2_CLIENT_GATE requires exact stock join readiness"
 [[ "$readiness:$export_registries" != 1:1 ]] || die "Join readiness requires the unmodified stock fixture (no registry probe mod)"
 [[ -d "$pack" && -x "$java" && -f "$eula" && -d "$results" ]] || die "$usage"
 [[ "$port" =~ ^[1-9][0-9]{0,4}$ ]] && (( port >= 1024 && port <= 65535 )) || die 'Invalid local port'
@@ -275,6 +279,11 @@ for (( attempt=0; attempt<5; attempt++ )); do
 done
 (( valid_status == 1 )) || die "No complete Forge status in the loopback run. See $console and $run/status-error.txt"
 rm -f -- "$run/status-error.txt"
+if [[ "$client_gate" == 1 ]]; then
+  timeout 30s node "$here/pw2-live-entry-gate.js" "$port" >"$run/client-gate.partial.json" ||
+    die "Normal client gate test failed to produce evidence. See $console"
+  mv -- "$run/client-gate.partial.json" "$run/client-gate.json"
+fi
 stop_server || die "Forge did not shut down cleanly. See $console"
 mv -- "$run/inventory.partial.json" "$run/inventory.json"
 if [[ "$readiness" == 1 ]]; then
