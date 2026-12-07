@@ -1,0 +1,151 @@
+{
+  "scope": "Registration metadata from a disposable stock dedicated server; not a login, packet behavior or client admission test.",
+  "formatVersion": 1,
+  "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+  "nativeChannelsSha256": "6da41337d493e2a6abce8598bd9f3ca3923266b7bf8a95ab19cf2ab81def030d",
+  "nativePacketsSha256": "c6a766cd2b6f511a8ed259eb7965baf4617a7795bbffc1323c2c1c991736e26d",
+  "registeredChannels": 175,
+  "registeredChannelsNotInStatus": [
+    "fml:handshake",
+    "fml:loginwrapper",
+    "fml:play"
+  ],
+  "statusDifferences": [],
+  "requiredChannels": 93,
+  "requiredSimpleChannels": 93,
+  "requiredRegisteredOnly": 0,
+  "requiredNotObserved": 0,
+  "requiredMessages": 844,
+  "requiredDistinctMessageClasses": 837,
+  "requiredDeclaredLoginChannels": [
+    "tacztweaks:handshake"
+  ],
+  "requiredUnspecifiedDirections": 422,
+  "exactIdenticalNativeCatalogs": true,
+  "stockBoots": 2,
+  "authenticatedJoinVerified": false,
+  "pw2ProfileActivated": false,
+  "requiredZeroIndexedIds": [
+    "deep_aether:deep_aether",
+    "farmers_structures:farmers_structures",
+    "feur_extension_fossil:feur_extension_fossil",
+    "underwater_village:underwater_village"
+  ],
+  "requiredDirectionCounts": {
+    "unspecified": 422,
+    "PLAY_TO_SERVER": 186,
+    "PLAY_TO_CLIENT": 235,
+    "LOGIN_TO_CLIENT": 1
+  },
+  "bagusLib": {
+    "stockJarSha256": "aeca001b9692235beb2a7c46cb110d55fc9ada0dbc8acff61dfa2f9e39158ffb",
+    "registeredIds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "nativePassiveIds": [
+      0,
+      2,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "clientToServerByOriginalCallSites": [
+      1,
+      3
+    ],
+    "itemIdResolution": "Same-boot minecraft:item snapshot; no fixed numeric IDs or runtime registry installation.",
+    "frames": [
+      {
+        "file": "bagus-item-dialog-empty.bin",
+        "wireId": 6,
+        "bytes": 8,
+        "sha256": "d46c34972656dd52acc1b4412b4e313a0592113e1b5fdbad9a122a67d6502364",
+        "confirmedInBothBoots": false
+      },
+      {
+        "file": "bagus-item-dialog-mod-item.bin",
+        "wireId": 6,
+        "bytes": 12,
+        "sha256": "9012f93c9b6eced6c3fd64066f8a34f4109e53b3ed91431d16e354086ecb6910",
+        "confirmedInBothBoots": false
+      },
+      {
+        "file": "bagus-item-dialog-vanilla-nbt.bin",
+        "wireId": 6,
+        "bytes": 72,
+        "sha256": "6ffbbfe219e91fde299094b38ee326b65105b3557377c7708d669f87bd0224d5",
+        "confirmedInBothBoots": false
+      },
+      {
+        "file": "bagus-play-animation-start.bin",
+        "wireId": 8,
+        "bytes": 20,
+        "sha256": "59b7add02474c463931d8220c5c8ae5659a6c39a97aef7058ffaa6a690e998fb",
+        "confirmedInBothBoots": true
+      },
+      {
+        "file": "bagus-play-animation-stop-all.bin",
+        "wireId": 10,
+        "bytes": 5,
+        "sha256": "326b73dbab76e1e94847b8a944f1e7a1147c0f8ea90f53101b17a809c5815232",
+        "confirmedInBothBoots": true
+      },
+      {
+        "file": "bagus-play-animation-stop.bin",
+        "wireId": 9,
+        "bytes": 20,
+        "sha256": "d3ee1b7e6d79726614dd1fce7a0fcefeb667c7114186b525fb76ca837c7507c3",
+        "confirmedInBothBoots": true
+      },
+      {
+        "file": "bagus-play-camera.bin",
+        "wireId": 0,
+        "bytes": 57,
+        "sha256": "ebd7aea8e3af2bcfdecb7b8a3847ad1b84792f0a84b766b0fc069126be72bc24",
+        "confirmedInBothBoots": true
+      },
+      {
+        "file": "bagus-play-clear-dialogs.bin",
+        "wireId": 7,
+        "bytes": 1,
+        "sha256": "ca358758f6d27e6cf45272937977a748fd88391db679ceda7dc7bf1f005ee879",
+        "confirmedInBothBoots": true
+      },
+      {
+        "file": "bagus-play-dialog.bin",
+        "wireId": 4,
+        "bytes": 19,
+        "sha256": "b04ce35ade18ec5d06f7ca8470e2b1646ce976552eab4dccacef19553a1b2302",
+        "confirmedInBothBoots": true
+      },
+      {
+        "file": "bagus-play-entity-camera.bin",
+        "wireId": 2,
+        "bytes": 61,
+        "sha256": "3fa4a93d02ad0afa56ecd58ba48daa9eb21c5c87192c6da9be058758cbef1f3c",
+        "confirmedInBothBoots": true
+      },
+      {
+        "file": "bagus-play-image-dialog.bin",
+        "wireId": 5,
+        "bytes": 50,
+        "sha256": "74fbe5333978062b469c26a0776565f5ed1f861fb306cc88cdceb84c56d38b7d",
+        "confirmedInBothBoots": true
+      }
+    ]
+  }
+}

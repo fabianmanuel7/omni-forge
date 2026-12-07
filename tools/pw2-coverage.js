@@ -16,6 +16,7 @@ const tmName = /^[a-zA-Z0-9_.\/-]{1,128}$/
 // Explicit reviews against PW2 JARs; phase tests do not declare usable
 // channels. Matching channels in a profile for a different pack do not count.
 const reviewed = Object.freeze({
+  'bagus_lib:channel': ['2', 'nine passive PLAY message IDs', 'pw2-audit-channel-inventory.md'],
   'blueprint:net': ['BP1', 'three passive play sample IDs', 'pw2-audit-library-play.md'],
   'backpacked:play': ['1', 'catalog and play samples', 'pw2-audit-backpacked-play.md'],
   'citadel:main_channel': ['1', 'play samples', 'pw2-audit-citadel.md'],

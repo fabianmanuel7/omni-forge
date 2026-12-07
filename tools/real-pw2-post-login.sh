@@ -19,6 +19,12 @@ libraries_play=${OMNI_PW2_LIBRARY_PLAY:-0}
 registry_frames=${OMNI_PW2_REGISTRY_FRAMES:-0}
 phase_proof=${OMNI_PW2_PHASE_PROOF:-0}
 fluid_relations=${OMNI_PW2_FLUID_RELATIONS:-0}
+channel_inventory=${OMNI_PW2_CHANNEL_INVENTORY:-0}
+bagus_play=${OMNI_PW2_BAGUS_PLAY:-0}
+bagus_item_dialog=${OMNI_PW2_BAGUS_ITEM_DIALOG:-0}
+[[ "$bagus_item_dialog" == 0 || ( "$bagus_item_dialog" == 1 && "$registry_frames" == 1 ) ]] || fail 'Bagus item dialog samples require same-boot registry frames'
+[[ "$channel_inventory" == 0 || ( "$channel_inventory" == 1 && "$requirements" == 1 ) ]] || fail 'Channel inventory requires the stock lab requirements capture'
+[[ "$bagus_play" == 0 || ( "$bagus_play" == 1 && "$requirements" == 1 ) ]] || fail 'Bagus samples require the stock lab requirements capture'
 [[ "$fluid_relations" == 0 || ( "$fluid_relations" == 1 && "$registry_frames" == 1 ) ]] || fail 'Fluid relations require the stock lab registry frames'
 [[ "$phase_proof" == 0 || ( "$phase_proof" == 1 && "$requirements" == 1 ) ]] || fail 'Phase and command samples require the stock lab requirements capture'
 [[ "$registry_frames" == 0 || ( "$registry_frames" == 1 && "$requirements" == 1 ) ]] || fail 'Registry frame samples require the stock lab requirements capture'
@@ -87,6 +93,9 @@ fi
 if [[ "$phase_proof" == 1 ]]; then
   sources+=("$fixture/Pw2CommandArgumentsProbe.java")
 fi
+if [[ "$channel_inventory" == 1 ]]; then sources+=("$fixture/Pw2ChannelInventory.java"); fi
+if [[ "$bagus_play" == 1 ]]; then sources+=("$fixture/Pw2BagusPlayProbe.java"); fi
+if [[ "$bagus_item_dialog" == 1 ]]; then sources+=("$fixture/Pw2BagusItemDialogProbe.java"); fi
 if [[ "$fluid_relations" == 1 ]]; then
   sources+=("$fixture/Pw2FluidRelationsProbe.java")
 fi
@@ -112,7 +121,7 @@ sed -i -E "s/^port=.*/port=$port/; s/^bind_address=.*/bind_address=127.0.0.1/" "
 grep -Fxq "port=$port" "$voice" && grep -Fxq 'bind_address=127.0.0.1' "$voice" || fail 'Voice Chat must bind to loopback'
 mkfifo commands
 exec 3<>commands
-HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" OMNI_PW2_POST_CAPTURE=1 OMNI_PW2_CAPTURE_REQUIREMENTS="$requirements" OMNI_PW2_EXPOSURE_LENS="$exposure" OMNI_PW2_NATURALIST="$naturalist" OMNI_PW2_REMAINING_DATAPACKS="$remaining" OMNI_PW2_LIBRARY_PLAY="$libraries_play" OMNI_PW2_REGISTRY_FRAMES="$registry_frames" OMNI_PW2_PHASE_PROOF="$phase_proof" OMNI_PW2_FLUID_RELATIONS="$fluid_relations" \
+HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" OMNI_PW2_POST_CAPTURE=1 OMNI_PW2_CAPTURE_REQUIREMENTS="$requirements" OMNI_PW2_EXPOSURE_LENS="$exposure" OMNI_PW2_NATURALIST="$naturalist" OMNI_PW2_REMAINING_DATAPACKS="$remaining" OMNI_PW2_LIBRARY_PLAY="$libraries_play" OMNI_PW2_REGISTRY_FRAMES="$registry_frames" OMNI_PW2_PHASE_PROOF="$phase_proof" OMNI_PW2_FLUID_RELATIONS="$fluid_relations" OMNI_PW2_CHANNEL_INVENTORY="$channel_inventory" OMNI_PW2_BAGUS_PLAY="$bagus_play" OMNI_PW2_BAGUS_ITEM_DIALOG="$bagus_item_dialog" \
   "$jdk/bin/java" -Xms128M -Xmx2048M -XX:ActiveProcessorCount=2 -XX:+ExitOnOutOfMemoryError \
   -Dforge.disableUpdateCheck=true "-Duser.home=$server/home" "-Djava.io.tmpdir=$server/tmp" \
   @"$forge/unix_args.txt" nogui <&3 3<&- >"$run/console.log" 2>&1 &
@@ -157,5 +166,21 @@ if [[ "$phase_proof" == 1 ]]; then
 fi
 if [[ "$fluid_relations" == 1 && ! -s pw2-stock-post-frames/forge-fluid-relations.tsv ]]; then
   fail "Native fluid relations missing: $run"
+fi
+if [[ "$channel_inventory" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/channel-inventory.failed ]] || fail "Channel inventory failed: $(cat pw2-stock-post-frames/channel-inventory.failed) ($run)"
+  for file in channel-inventory.tsv channel-packets.tsv; do
+    [[ -s "pw2-stock-post-frames/$file" ]] || fail "Missing channel inventory: $file ($run)"
+  done
+fi
+if [[ "$bagus_play" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/bagus-play.failed ]] || fail "Bagus writer failed: $(cat pw2-stock-post-frames/bagus-play.failed) ($run)"
+  compgen -G 'pw2-stock-post-frames/bagus-play-*.bin' >/dev/null || fail "Bagus writer fixture missing: $run"
+fi
+if [[ "$bagus_item_dialog" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/bagus-item-dialog.failed ]] || fail "Bagus item writer failed: $(cat pw2-stock-post-frames/bagus-item-dialog.failed) ($run)"
+  for file in bagus-item-dialog-empty.bin bagus-item-dialog-vanilla-nbt.bin bagus-item-dialog-mod-item.bin; do
+    [[ -s "pw2-stock-post-frames/$file" ]] || fail "Missing Bagus item writer: $file ($run)"
+  done
 fi
 printf '%s\n' "$run"
