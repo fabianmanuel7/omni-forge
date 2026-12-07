@@ -1,0 +1,114 @@
+{
+  "scope": "Exact stock Forge and Framework registry, detached original Backpacked packets. No handlers, player, screen, connection, advertising, or changes to a live server.",
+  "pack": "Prehistoric World 2 9.3.0",
+  "forge": "1.20.1-47.4.20",
+  "tests": {
+    "tests": 614,
+    "pass": 586,
+    "fail": 0,
+    "skipped": 28
+  },
+  "queue": {
+    "passed": 10,
+    "total": 28,
+    "firstRefusal": "twilightforest:enforcement"
+  },
+  "nativeMessageClass": "com.mrcrayfish.backpacked.network.message.MessageSyncAugmentChange",
+  "registry": "backpacked:augment_types",
+  "registryEntries": 13,
+  "bodies": [
+    {
+      "file": "augment-empty.bin",
+      "bytes": 18,
+      "sha256": "64dae456df77e24947776b466b962c805fb74471a5318ab6dcf244f17bcb8a49"
+    },
+    {
+      "file": "augment-farmhand.bin",
+      "bytes": 21,
+      "sha256": "5b2a071d00561e98eefa48c435787d55f6d780023288758cffe43077064df89c"
+    },
+    {
+      "file": "augment-funnelling.bin",
+      "bytes": 25,
+      "sha256": "b73f1c44d6ab0f4307a3702abee7f892bd12647e4f001e8b446067d299537b02"
+    },
+    {
+      "file": "augment-giant.bin",
+      "bytes": 18,
+      "sha256": "ea259abd69f102e572a8b03d97fcc62e41ae8bd06386847b839323335933aa2a"
+    },
+    {
+      "file": "augment-hopper_bridge.bin",
+      "bytes": 30,
+      "sha256": "82105a7a3fb67b9ebeea85bab49ce1f9653187c952b7bb70fdf1900cfe87a088"
+    },
+    {
+      "file": "augment-imbued_hide.bin",
+      "bytes": 24,
+      "sha256": "06c81d050efb1c7e8ff841d8439c9366b2d10210c50d67440803d07af0afcf10"
+    },
+    {
+      "file": "augment-immortal.bin",
+      "bytes": 21,
+      "sha256": "46e9af993ee83cab72afc6aff5a8cd3767f3e878ef5cd9aba6ddba278aef0059"
+    },
+    {
+      "file": "augment-lightweaver.bin",
+      "bytes": 29,
+      "sha256": "d8869140d97b94ede34387da5d0f75d688385a7689b320cc6e7b5ee5b749a2b8"
+    },
+    {
+      "file": "augment-lootbound.bin",
+      "bytes": 24,
+      "sha256": "dda0f235427b513f7f42cc1d7bdd40f78f1047c2f6b30e3591520090a8d2baa8"
+    },
+    {
+      "file": "augment-quiverlink.bin",
+      "bytes": 24,
+      "sha256": "1d17984be5102673d8f9549627ec759adc28ab3ddf9ea6537692f9c29152fea2"
+    },
+    {
+      "file": "augment-recall.bin",
+      "bytes": 20,
+      "sha256": "33b5e81d612781ebabaf3d4df58d0bc83793559a6853059a505579be3a0c447b"
+    },
+    {
+      "file": "augment-reforge.bin",
+      "bytes": 20,
+      "sha256": "6a30edf943dc5ce2ba43380d52b0c19aeb992d2479e2dd679874d59ec5cbe667"
+    },
+    {
+      "file": "augment-seedflow.bin",
+      "bytes": 24,
+      "sha256": "70408da13c007aaa33be7c56f6060bb4b9837e516cddd5f87b60c27466bb216f"
+    }
+  ],
+  "bodyBytes": 298,
+  "tablesAndRegistryFrames": [
+    {
+      "file": "augment-authority.tsv",
+      "bytes": 304,
+      "sha256": "ac47cdc6386f811d9f3b7151b36627dff139df6fc144c8c3129ae2d3b7f4fe26"
+    },
+    {
+      "file": "augment-samples.tsv",
+      "bytes": 1204,
+      "sha256": "99e450022805d06e5f4164fdc04a4e372bd8ba87200ab86f134c69cee5532d1a"
+    },
+    {
+      "file": "forge-registry-9.bin",
+      "bytes": 311,
+      "sha256": "46854573cf64f4972fdf134e34e7176aee4806ca6136e4ba3946ee032dcfe463"
+    },
+    {
+      "file": "forge-registry-10.bin",
+      "bytes": 193,
+      "sha256": "3b77ac3d3bc0e257d6ace679ac0495de7e7ed0fe83a61c83541f9fe786586aa2"
+    },
+    {
+      "file": "forge-registry-11.bin",
+      "bytes": 150,
+      "sha256": "4393dad8796ffe6853b2ab201b702326226e73f9648407f13e01d3d64481641e"
+    }
+  ]
+}

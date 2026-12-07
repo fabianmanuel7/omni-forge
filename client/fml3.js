@@ -18,6 +18,8 @@ const POTIONS = 'minecraft:potion'
 const BLOCK_ENTITIES = 'minecraft:block_entity_type'
 const MELEE_TYPES = 'lrtactical:melee_type'
 const MELEE_SYNC_CHANNEL = 'lrtactical:network'
+const AUGMENT_TYPES = 'backpacked:augment_types'
+const BACKPACKED_PLAY = 'backpacked:play'
 
 const BLOCK_ENTITY_SPECIMENS = Object.freeze([
   'block-entity-chest-data',
@@ -164,6 +166,40 @@ function prepareLocalMeleeTypeReplay (options, policy, client) {
   }
 }
 
+// The typed augment witness covers only detached stock MessageSyncAugmentChange
+// bodies. It does not configure a PLAY handler or mutate any backpack.
+function prepareLocalAugmentReplay (options, policy, client, localPlayObservers, localLoginExtensions) {
+  if (!options || !isSocketFreePw2ReplayClient(client) ||
+      Object.getPrototypeOf(options) !== Object.prototype ||
+      Object.keys(options).length !== 3 ||
+      Object.keys(options).some(key => !['authority', 'manifest', 'samples'].includes(key)) ||
+      policy.registries.has(AUGMENT_TYPES) || policy.channels.has(BACKPACKED_PLAY) ||
+      policy.earlyLogin?.has(BACKPACKED_PLAY) || policy.postLogin?.has(BACKPACKED_PLAY) ||
+      localPlayObservers?.has(BACKPACKED_PLAY) || localLoginExtensions?.has(BACKPACKED_PLAY)) {
+    throw new Error('Expected exclusive PW2 augment type evidence on an in-memory client')
+  }
+  const authority = cloneNativeEvidenceBuffer(options.authority, 2048, 'augment authority')
+  const manifest = cloneNativeEvidenceBuffer(options.manifest, 4096, 'augment manifest')
+  const { makePw2AugmentInstaller, verifyPw2NativeAugments, PW2_AUGMENT_SPECIMENS, PW2_AUGMENT_MAX_BODY } = require('./pw2-backpacked-augment')
+  const specimens = options.samples
+  if (!specimens || Object.getPrototypeOf(specimens) !== Object.prototype ||
+      Object.keys(specimens).length !== 13 ||
+      PW2_AUGMENT_SPECIMENS.some(name => !Object.hasOwn(specimens, name))) {
+    throw new Error('Expected all thirteen original PW2 augment specimens')
+  }
+  const samples = Object.fromEntries(PW2_AUGMENT_SPECIMENS.map(name =>
+    [name, cloneNativeEvidenceBuffer(specimens[name], PW2_AUGMENT_MAX_BODY, 'augment specimen ' + name)]))
+  const project = makePw2AugmentInstaller(authority)
+  return snapshot => {
+    if (!snapshot) throw new Error('Missing full augment type snapshot')
+    const view = project(snapshot)
+    if (view.registry !== AUGMENT_TYPES || view.count !== 13 || verifyPw2NativeAugments(manifest, samples, view).length !== 13) {
+      throw new Error('Incomplete PW2 native augment type proof')
+    }
+    return view
+  }
+}
+
 // Private, opt-in replay only. Take ownership of the bounded writer specimens
 // and use only the canonical codecs. Never register a network capability or
 // retain raw registry frames. The lab supplies both sources from one boot.
@@ -300,7 +336,7 @@ function readSnapshot (r) {
 
 function attachFml3 (client, { inventory, policy, onFailure, report, localPlayObservers, localLoginExtensions,
   localTierOrderDecoder, localDatapackBatch, localSessionCommands, localMobRegistryEvidence, localInventoryRegistryEvidence,
-  localBlockEntityRegistryEvidence, localMeleeTypeRegistryEvidence }) {
+  localBlockEntityRegistryEvidence, localMeleeTypeRegistryEvidence, localAugmentRegistryEvidence }) {
   // An in-memory replay candidate, not a profile capability. Ordinary
   // sessions neither load PW2 readers nor forward raw NBT to this path.
   if (localDatapackBatch !== undefined &&
@@ -326,6 +362,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     : prepareLocalBlockEntityReplay(localBlockEntityRegistryEvidence, policy, client)
   const meleeTypeReplay = localMeleeTypeRegistryEvidence === undefined ? null
     : prepareLocalMeleeTypeReplay(localMeleeTypeRegistryEvidence, policy, client)
+  const augmentReplay = localAugmentRegistryEvidence === undefined ? null
+    : prepareLocalAugmentReplay(localAugmentRegistryEvidence, policy, client, localPlayObservers, localLoginExtensions)
+  let installedAugmentTypeView
   let installedBlockEntityView
   let installedMeleeTypeView
   let installedCommandSchema
@@ -344,7 +383,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   const postSeen = policy.postLogin?.size ? new Map() : null
   // The PW2 post-list lane uses Forge's single wrapped queue. Bound all
   // transaction IDs when enabled, including core frames; exclude raw queries.
-  const registryTypeReplay = blockEntityReplay || meleeTypeReplay
+  const registryTypeReplay = blockEntityReplay || meleeTypeReplay || augmentReplay
   const wrappedIds = postSeen || localSessionCommands || mobReplay || inventoryReplay || registryTypeReplay ? new Set() : null
   const receivedRegistries = new Set()
   let expectedRegistries = new Set()
@@ -356,6 +395,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     if (registryTypeReplay && !isSocketFreePw2ReplayClient(client)) {
       installedBlockEntityView = undefined
       installedMeleeTypeView = undefined
+      installedAugmentTypeView = undefined
       fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 registry type proofs are only available in an in-memory replay')
     }
   }
@@ -535,6 +575,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       if (meleeTypeReplay && !expectedRegistries.has(MELEE_TYPES)) {
         fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + MELEE_TYPES)
       }
+      if (augmentReplay && !expectedRegistries.has(AUGMENT_TYPES)) {
+        fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + AUGMENT_TYPES)
+      }
       listed = true
       report('forge_mod_list', { mods: remote.mods.length, channels: remote.channels.size,
         implementedChannels: negotiated.size, registries: remote.registries.length })
@@ -603,8 +646,14 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
         } catch (err) {
           fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
         }
-      } else if (registryTypeReplay && (name === BLOCK_ENTITIES || name === MELEE_TYPES)) {
-        // One typed proof cannot cover the other registry even when a
+      } else if (augmentReplay && name === AUGMENT_TYPES) {
+        try {
+          installedAugmentTypeView = augmentReplay(snapshot)
+        } catch (err) {
+          fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
+        }
+      } else if (registryTypeReplay && (name === BLOCK_ENTITIES || name === MELEE_TYPES || name === AUGMENT_TYPES)) {
+        // One typed proof cannot cover another registry even when a
         // snapshot is missing, empty, or lists a plausible vanilla subset.
         fail('forge_login', 'UNSUPPORTED_REGISTRY', 'No local registry decoder for ' + name)
       } else if (name === COMMANDS && snapshot && !policy.registries.has(name)) {
@@ -741,6 +790,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     },
     getLocalBlockEntityRegistry () {
       return installedBlockEntityView
+    },
+    getLocalAugmentRegistry () {
+      return installedAugmentTypeView
     },
     getLocalMeleeTypeRegistry () {
       return installedMeleeTypeView

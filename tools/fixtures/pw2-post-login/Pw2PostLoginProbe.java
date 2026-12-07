@@ -102,6 +102,9 @@ public final class Pw2PostLoginProbe {
                     if ("1".equals(System.getenv("OMNI_PW2_LRT_MELEE"))) {
                         sample("lrt-melee", "omniforge.fixture.Pw2MeleeTypeFixtures", staged);
                     }
+                    if ("1".equals(System.getenv("OMNI_PW2_AUGMENTS"))) {
+                        sample("augments", "omniforge.fixture.Pw2AugmentFixtures", staged);
+                    }
                     if ("1".equals(System.getenv("OMNI_PW2_BLOCK_ENTITIES"))) {
                         sample("block-entities", "omniforge.fixture.Pw2BlockEntityFixtures", staged);
                     }
