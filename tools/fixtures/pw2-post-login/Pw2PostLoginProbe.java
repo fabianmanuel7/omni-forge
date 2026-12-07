@@ -10,6 +10,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Properties;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -102,6 +103,12 @@ public final class Pw2PostLoginProbe {
                     if ("1".equals(System.getenv("OMNI_PW2_LRT_MELEE"))) {
                         sample("lrt-melee", "omniforge.fixture.Pw2MeleeTypeFixtures", staged);
                     }
+                    if ("1".equals(System.getenv("OMNI_PW2_TF_ENFORCEMENT"))) {
+                        sample("tf-enforcement", "omniforge.fixture.Pw2TfEnforcementFixtures", staged, event.getServer());
+                    }
+                    if ("1".equals(System.getenv("OMNI_PW2_MENU_TYPES"))) {
+                        sample("menu-types", "omniforge.fixture.Pw2MenuTypeFixtures", staged);
+                    }
                     if ("1".equals(System.getenv("OMNI_PW2_AUGMENTS"))) {
                         sample("augments", "omniforge.fixture.Pw2AugmentFixtures", staged);
                     }
@@ -192,6 +199,10 @@ public final class Pw2PostLoginProbe {
     }
 
     private static void sample(String prefix, String name, Path staged) throws IOException {
+        sample(prefix, name, staged, null);
+    }
+
+    private static void sample(String prefix, String name, Path staged, MinecraftServer server) throws IOException {
         Class<?> type;
         try { type = Class.forName(name); } catch (ClassNotFoundException missing) { return; }
         catch (LinkageError failure) { sampleFailure(staged, prefix, failure); return; }
@@ -199,7 +210,11 @@ public final class Pw2PostLoginProbe {
         // requirements capture or leave a half-written successful sample.
         Path scratch = Files.createTempDirectory(staged, ".sample-");
         try {
-            type.getDeclaredMethod("capture", Path.class).invoke(null, scratch);
+            if (server != null) {
+                type.getDeclaredMethod("capture", MinecraftServer.class, Path.class).invoke(null, server, scratch);
+            } else {
+                type.getDeclaredMethod("capture", Path.class).invoke(null, scratch);
+            }
             try (var outputs = Files.list(scratch)) {
                 for (var file : outputs.toList()) Files.move(file, staged.resolve(file.getFileName()));
             }

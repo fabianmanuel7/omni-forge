@@ -22,10 +22,13 @@ item_potion=${OMNI_PW2_ITEM_POTION:-0}
 lrt_melee=${OMNI_PW2_LRT_MELEE:-0}
 block_entities=${OMNI_PW2_BLOCK_ENTITIES:-0}
 augments=${OMNI_PW2_AUGMENTS:-0}
-for capture in "$lrt_melee" "$block_entities" "$augments"; do
+tf_enforcement=${OMNI_PW2_TF_ENFORCEMENT:-0}
+menu_types=${OMNI_PW2_MENU_TYPES:-0}
+for capture in "$lrt_melee" "$block_entities" "$augments" "$tf_enforcement" "$menu_types"; do
   [[ "$capture" == 0 || ( "$capture" == 1 && "$registry_frames" == 1 ) ]] ||
-    fail 'Detached melee, block entity and augment samples require same-boot registry frames'
+    fail 'Detached registry samples require same-boot registry frames'
 done
+[[ "$tf_enforcement" == 0 || "$remaining" == 1 ]] || fail 'Twilight enforcement needs the same-boot stock datapack capture'
 [[ "$item_potion" == 0 || ( "$item_potion" == 1 && "$registry_frames" == 1 ) ]] || fail 'Item and potion writers require same-boot registry frames'
 mob_types=${OMNI_PW2_MOB_TYPES:-0}
 [[ "$mob_types" == 0 || ( "$mob_types" == 1 && "$registry_frames" == 1 ) ]] || fail 'Mob metadata requires same-boot registry frames'
@@ -115,6 +118,11 @@ if [[ "$phase_proof" == 1 ]]; then
   sources+=("$fixture/Pw2CommandArgumentsProbe.java")
 fi
 if [[ "$lrt_melee" == 1 ]]; then sources+=("$fixture/Pw2MeleeTypeFixtures.java"); fi
+if [[ "$tf_enforcement" == 1 ]]; then
+  sources+=("$fixture/Pw2TfEnforcementFixtures.java")
+  classpath="$classpath:mods/twilightforest-1.20.1-4.3.2508-universal.jar"
+fi
+if [[ "$menu_types" == 1 ]]; then sources+=("$fixture/Pw2MenuTypeFixtures.java"); fi
 if [[ "$augments" == 1 ]]; then
   sources+=("$fixture/Pw2AugmentFixtures.java")
   classpath="$classpath:mods/backpacked-forge-1.20.1-3.0.9.jar:mods/framework-forge-1.20.1-0.8.0.jar"
@@ -158,7 +166,7 @@ sed -i -E "s/^port=.*/port=$port/; s/^bind_address=.*/bind_address=127.0.0.1/" "
 grep -Fxq "port=$port" "$voice" && grep -Fxq 'bind_address=127.0.0.1' "$voice" || fail 'Voice Chat must bind to loopback'
 mkfifo commands
 exec 3<>commands
-HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" OMNI_PW2_POST_CAPTURE=1 OMNI_PW2_CAPTURE_REQUIREMENTS="$requirements" OMNI_PW2_EXPOSURE_LENS="$exposure" OMNI_PW2_NATURALIST="$naturalist" OMNI_PW2_REMAINING_DATAPACKS="$remaining" OMNI_PW2_LIBRARY_PLAY="$libraries_play" OMNI_PW2_REGISTRY_FRAMES="$registry_frames" OMNI_PW2_PHASE_PROOF="$phase_proof" OMNI_PW2_STOCK_SOUND="$stock_sound" OMNI_PW2_FULL_COMMAND_TREE="$stock_command_tree" OMNI_PW2_FULL_LOGIN="$full_login" OMNI_PW2_MOB_TYPES="$mob_types" OMNI_PW2_ITEM_POTION="$item_potion" OMNI_PW2_LRT_MELEE="$lrt_melee" OMNI_PW2_BLOCK_ENTITIES="$block_entities" OMNI_PW2_AUGMENTS="$augments" OMNI_PW2_REMAINING_COMMANDS="$remaining_commands" OMNI_PW2_COMMAND_CATALOG="$command_catalog" OMNI_PW2_FLUID_RELATIONS="$fluid_relations" OMNI_PW2_CHANNEL_INVENTORY="$channel_inventory" OMNI_PW2_BAGUS_PLAY="$bagus_play" OMNI_PW2_BAGUS_ITEM_DIALOG="$bagus_item_dialog" \
+HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" OMNI_PW2_POST_CAPTURE=1 OMNI_PW2_CAPTURE_REQUIREMENTS="$requirements" OMNI_PW2_EXPOSURE_LENS="$exposure" OMNI_PW2_NATURALIST="$naturalist" OMNI_PW2_REMAINING_DATAPACKS="$remaining" OMNI_PW2_LIBRARY_PLAY="$libraries_play" OMNI_PW2_REGISTRY_FRAMES="$registry_frames" OMNI_PW2_PHASE_PROOF="$phase_proof" OMNI_PW2_STOCK_SOUND="$stock_sound" OMNI_PW2_FULL_COMMAND_TREE="$stock_command_tree" OMNI_PW2_FULL_LOGIN="$full_login" OMNI_PW2_MOB_TYPES="$mob_types" OMNI_PW2_ITEM_POTION="$item_potion" OMNI_PW2_LRT_MELEE="$lrt_melee" OMNI_PW2_BLOCK_ENTITIES="$block_entities" OMNI_PW2_AUGMENTS="$augments" OMNI_PW2_TF_ENFORCEMENT="$tf_enforcement" OMNI_PW2_MENU_TYPES="$menu_types" OMNI_PW2_REMAINING_COMMANDS="$remaining_commands" OMNI_PW2_COMMAND_CATALOG="$command_catalog" OMNI_PW2_FLUID_RELATIONS="$fluid_relations" OMNI_PW2_CHANNEL_INVENTORY="$channel_inventory" OMNI_PW2_BAGUS_PLAY="$bagus_play" OMNI_PW2_BAGUS_ITEM_DIALOG="$bagus_item_dialog" \
   "$jdk/bin/java" -Xms128M -Xmx2048M -XX:ActiveProcessorCount=2 -XX:+ExitOnOutOfMemoryError \
   -Dforge.disableUpdateCheck=true "-Duser.home=$server/home" "-Djava.io.tmpdir=$server/tmp" \
   @"$forge/unix_args.txt" nogui <&3 3<&- >"$run/console.log" 2>&1 &
@@ -241,6 +249,18 @@ if [[ "$lrt_melee" == 1 ]]; then
   [[ ! -f pw2-stock-post-frames/lrt-melee.failed ]] || fail "Native LR Tactical sample failed: $(cat pw2-stock-post-frames/lrt-melee.failed) ($run)"
   for file in lrt-melee-authority.tsv lrt-pack-sync.bin lrt-melee-summary.tsv; do
     [[ -s "pw2-stock-post-frames/$file" ]] || fail "Missing LR Tactical evidence: $file ($run)"
+  done
+fi
+if [[ "$tf_enforcement" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/tf-enforcement.failed ]] || fail "Native Twilight enforcement sample failed: $(cat pw2-stock-post-frames/tf-enforcement.failed) ($run)"
+  for file in tf-enforcement-authority.tsv tf-enforcement-restrictions.tsv twilight-registries.nbt; do
+    [[ -s "pw2-stock-post-frames/$file" ]] || fail "Missing Twilight enforcement evidence: $file ($run)"
+  done
+fi
+if [[ "$menu_types" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/menu-types.failed ]] || fail "Native menu type sample failed: $(cat pw2-stock-post-frames/menu-types.failed) ($run)"
+  for file in menu-types-authority.tsv menu-types-samples.tsv menu-types-bodies.bin; do
+    [[ -s "pw2-stock-post-frames/$file" ]] || fail "Missing menu type evidence: $file ($run)"
   done
 fi
 if [[ "$augments" == 1 ]]; then

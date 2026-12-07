@@ -20,6 +20,8 @@ const MELEE_TYPES = 'lrtactical:melee_type'
 const MELEE_SYNC_CHANNEL = 'lrtactical:network'
 const AUGMENT_TYPES = 'backpacked:augment_types'
 const BACKPACKED_PLAY = 'backpacked:play'
+const TF_ENFORCEMENT = 'twilightforest:enforcement'
+const MENU_TYPES = 'minecraft:menu'
 
 const BLOCK_ENTITY_SPECIMENS = Object.freeze([
   'block-entity-chest-data',
@@ -200,6 +202,54 @@ function prepareLocalAugmentReplay (options, policy, client, localPlayObservers,
   }
 }
 
+// Both catalogs are proofs over detached stock data. Neither activates a
+// channel, opens a menu, enforces progression, or installs a runtime callback.
+function validateLocalCatalogEvidence (options, policy, client, registry, keys, label) {
+  if (!options || !isSocketFreePw2ReplayClient(client) ||
+      Object.getPrototypeOf(options) !== Object.prototype ||
+      Reflect.ownKeys(options).length !== keys.length ||
+      keys.some(key => !Object.hasOwn(Object.getOwnPropertyDescriptor(options, key) ?? {}, 'value')) ||
+      policy.registries.has(registry)) {
+    throw new Error('Expected exclusive PW2 ' + label + ' evidence on an in-memory client')
+  }
+}
+
+function prepareLocalEnforcementReplay (options, policy, client) {
+  validateLocalCatalogEvidence(options, policy, client, TF_ENFORCEMENT, ['authority', 'restrictions', 'nbt'], 'enforcement')
+  const { makePw2TfEnforcementInstaller, PW2_TF_ENFORCEMENT_MAX_AUTHORITY,
+    PW2_TF_ENFORCEMENT_MAX_REFERENCES, PW2_TF_ENFORCEMENT_MAX_NBT } = require('./pw2-tf-enforcement')
+  const authority = cloneNativeEvidenceBuffer(options.authority, PW2_TF_ENFORCEMENT_MAX_AUTHORITY, 'Twilight enforcement authority')
+  const restrictions = cloneNativeEvidenceBuffer(options.restrictions, PW2_TF_ENFORCEMENT_MAX_REFERENCES, 'Twilight restriction authority')
+  const nbt = cloneNativeEvidenceBuffer(options.nbt, PW2_TF_ENFORCEMENT_MAX_NBT, 'Twilight restriction NBT')
+  const project = makePw2TfEnforcementInstaller(authority, restrictions, nbt)
+  return snapshot => {
+    if (!snapshot) throw new Error('Missing full Twilight enforcement snapshot')
+    const view = project(snapshot)
+    if (view.registry !== TF_ENFORCEMENT || view.count !== 5 || view.restrictionCount !== 9) {
+      throw new Error('Incomplete PW2 native Twilight enforcement proof')
+    }
+    return view
+  }
+}
+
+function prepareLocalMenuTypeReplay (options, policy, client) {
+  validateLocalCatalogEvidence(options, policy, client, MENU_TYPES, ['authority', 'manifest', 'bodies'], 'menu type')
+  const { makePw2MenuTypeInstaller, verifyPw2NativeMenuTypes, PW2_MENU_AUTHORITY_MAX,
+    PW2_MENU_SAMPLES_MAX } = require('./pw2-menu-types')
+  const authority = cloneNativeEvidenceBuffer(options.authority, PW2_MENU_AUTHORITY_MAX, 'menu type authority')
+  const manifest = cloneNativeEvidenceBuffer(options.manifest, PW2_MENU_SAMPLES_MAX, 'menu writer manifest')
+  const bodies = cloneNativeEvidenceBuffer(options.bodies, PW2_MENU_SAMPLES_MAX, 'menu writer bodies')
+  const project = makePw2MenuTypeInstaller(authority)
+  return snapshot => {
+    if (!snapshot) throw new Error('Missing full menu snapshot')
+    const view = project(snapshot)
+    if (view.registry !== MENU_TYPES || view.count !== 257 || verifyPw2NativeMenuTypes(manifest, bodies, view).length !== 257) {
+      throw new Error('Incomplete PW2 native menu proof')
+    }
+    return view
+  }
+}
+
 // Private, opt-in replay only. Take ownership of the bounded writer specimens
 // and use only the canonical codecs. Never register a network capability or
 // retain raw registry frames. The lab supplies both sources from one boot.
@@ -336,7 +386,8 @@ function readSnapshot (r) {
 
 function attachFml3 (client, { inventory, policy, onFailure, report, localPlayObservers, localLoginExtensions,
   localTierOrderDecoder, localDatapackBatch, localSessionCommands, localMobRegistryEvidence, localInventoryRegistryEvidence,
-  localBlockEntityRegistryEvidence, localMeleeTypeRegistryEvidence, localAugmentRegistryEvidence }) {
+  localBlockEntityRegistryEvidence, localMeleeTypeRegistryEvidence, localAugmentRegistryEvidence,
+  localEnforcementRegistryEvidence, localMenuRegistryEvidence }) {
   // An in-memory replay candidate, not a profile capability. Ordinary
   // sessions neither load PW2 readers nor forward raw NBT to this path.
   if (localDatapackBatch !== undefined &&
@@ -364,6 +415,12 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     : prepareLocalMeleeTypeReplay(localMeleeTypeRegistryEvidence, policy, client)
   const augmentReplay = localAugmentRegistryEvidence === undefined ? null
     : prepareLocalAugmentReplay(localAugmentRegistryEvidence, policy, client, localPlayObservers, localLoginExtensions)
+  const enforcementReplay = localEnforcementRegistryEvidence === undefined ? null
+    : prepareLocalEnforcementReplay(localEnforcementRegistryEvidence, policy, client)
+  const menuTypeReplay = localMenuRegistryEvidence === undefined ? null
+    : prepareLocalMenuTypeReplay(localMenuRegistryEvidence, policy, client)
+  let installedEnforcementView
+  let installedMenuTypeView
   let installedAugmentTypeView
   let installedBlockEntityView
   let installedMeleeTypeView
@@ -383,7 +440,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   const postSeen = policy.postLogin?.size ? new Map() : null
   // The PW2 post-list lane uses Forge's single wrapped queue. Bound all
   // transaction IDs when enabled, including core frames; exclude raw queries.
-  const registryTypeReplay = blockEntityReplay || meleeTypeReplay || augmentReplay
+  const registryTypeReplay = blockEntityReplay || meleeTypeReplay || augmentReplay || enforcementReplay || menuTypeReplay
   const wrappedIds = postSeen || localSessionCommands || mobReplay || inventoryReplay || registryTypeReplay ? new Set() : null
   const receivedRegistries = new Set()
   let expectedRegistries = new Set()
@@ -396,6 +453,8 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       installedBlockEntityView = undefined
       installedMeleeTypeView = undefined
       installedAugmentTypeView = undefined
+      installedEnforcementView = undefined
+      installedMenuTypeView = undefined
       fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 registry type proofs are only available in an in-memory replay')
     }
   }
@@ -578,6 +637,12 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       if (augmentReplay && !expectedRegistries.has(AUGMENT_TYPES)) {
         fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + AUGMENT_TYPES)
       }
+      if (enforcementReplay && !expectedRegistries.has(TF_ENFORCEMENT)) {
+        fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + TF_ENFORCEMENT)
+      }
+      if (menuTypeReplay && !expectedRegistries.has(MENU_TYPES)) {
+        fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + MENU_TYPES)
+      }
       listed = true
       report('forge_mod_list', { mods: remote.mods.length, channels: remote.channels.size,
         implementedChannels: negotiated.size, registries: remote.registries.length })
@@ -652,7 +717,20 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
         } catch (err) {
           fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
         }
-      } else if (registryTypeReplay && (name === BLOCK_ENTITIES || name === MELEE_TYPES || name === AUGMENT_TYPES)) {
+      } else if (enforcementReplay && name === TF_ENFORCEMENT) {
+        try {
+          installedEnforcementView = enforcementReplay(snapshot)
+        } catch (err) {
+          fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
+        }
+      } else if (menuTypeReplay && name === MENU_TYPES) {
+        try {
+          installedMenuTypeView = menuTypeReplay(snapshot)
+        } catch (err) {
+          fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
+        }
+      } else if (registryTypeReplay && (name === BLOCK_ENTITIES || name === MELEE_TYPES || name === AUGMENT_TYPES ||
+          name === TF_ENFORCEMENT || name === MENU_TYPES)) {
         // One typed proof cannot cover another registry even when a
         // snapshot is missing, empty, or lists a plausible vanilla subset.
         fail('forge_login', 'UNSUPPORTED_REGISTRY', 'No local registry decoder for ' + name)
@@ -705,6 +783,10 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     }))
   }
   client.on('custom_payload', guarded('forge_play', packet => {
+    if (enforcementReplay || menuTypeReplay) {
+      requireSocketFreeTypeReplay()
+      fail('forge_play', 'UNSUPPORTED_PLAY_CHANNEL', 'PW2 catalog proofs do not permit PLAY handlers')
+    }
     if (packet.channel === 'minecraft:register' || packet.channel === 'minecraft:unregister') return
     if (isLoginOnlyChannel(packet.channel)) {
       fail('forge_play', 'UNSUPPORTED_PLAY_CHANNEL', 'Login-only channel in PLAY: ' + packet.channel)
@@ -748,6 +830,10 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       if (!listed) fail('forge_login', 'INVALID_FML_SEQUENCE', 'No Forge ModList before play.')
       const missing = [...expectedRegistries].filter(name => !receivedRegistries.has(name))
       if (missing.length) fail('forge_login', 'INVALID_FML_SEQUENCE', 'Missing registry snapshots: ' + missing.join(', '))
+      if (enforcementReplay || menuTypeReplay) {
+        requireSocketFreeTypeReplay()
+        fail('forge_play', 'UNSUPPORTED_PLAY_CHANNEL', 'PW2 catalog proofs do not permit PLAY entry')
+      }
       for (const [name, post] of policy.postLogin ?? []) {
         if (postSeen.get(name) !== post.messages) {
           fail('forge_login', 'INVALID_POST_LOGIN_SEQUENCE', 'Missing post-list login messages: ' + name)
@@ -790,6 +876,12 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     },
     getLocalBlockEntityRegistry () {
       return installedBlockEntityView
+    },
+    getLocalEnforcementRegistry () {
+      return installedEnforcementView
+    },
+    getLocalMenuRegistry () {
+      return installedMenuTypeView
     },
     getLocalAugmentRegistry () {
       return installedAugmentTypeView
