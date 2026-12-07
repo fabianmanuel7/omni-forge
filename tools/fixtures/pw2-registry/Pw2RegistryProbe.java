@@ -70,6 +70,7 @@ public final class Pw2RegistryProbe {
             counts.forEach((name, count) -> summary.add(name + "\t" + count));
             summary.add("block_states\t" + nStates);
             Files.write(Path.of("pw2-registry-counts.tsv"), summary, StandardCharsets.UTF_8);
+            Pw2LoginManifest.ifRequested();
             Files.writeString(Path.of("pw2-registries.ready"), "complete\n", StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new IllegalStateException("Cannot write isolated PW2 registry evidence", e);

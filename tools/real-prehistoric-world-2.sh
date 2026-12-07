@@ -4,10 +4,93 @@ set -euo pipefail
 # Linux-only, read-only Minecraft STATUS probe (no login), against a fresh copy
 # of the official dedicated-server fixture. Pass a disk-backed results folder
 # with at least 1.6 GiB free. OMNI_PW2_EXPORT_REGISTRIES=1 adds a test-only
-# read-only Java probe and retains registry evidence as well.
-usage='Usage: real-prehistoric-world-2.sh PACK_DIR JAVA_17 APPROVED_TEST_EULA RESULTS_DIR [PORT=25704] [STARTUP_SECONDS=300]'
+# read-only Java probe and retains registry evidence as well. With that
+# probe, OMNI_PW2_EXPORT_LOGIN_MANIFEST=1 additionally retains serialization
+# metadata (not packets, player identity, or authentication data). Set
+# OMNI_PW2_JOIN_READINESS=1 for a stock-only, read-only login readiness report.
+usage='Usage: real-prehistoric-world-2.sh PACK_DIR JAVA_17 APPROVED_TEST_EULA RESULTS_DIR [PORT=25704] [STARTUP_SECONDS=300]
+       real-prehistoric-world-2.sh --join-readiness INVENTORY_JSON
+
+The readiness report only reads STATUS evidence: it does not connect or sign in.'
 die() { printf '%s\n' "$*" >&2; exit 1; }
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+join_readiness() {
+  node - "$here" "$1" <<'NODE'
+'use strict'
+const fs = require('node:fs')
+const path = require('node:path')
+const home = process.argv[2]
+const input = process.argv[3]
+const { canonicalInventory, fingerprint } = require(path.join(home, 'prehistoric-status.js'))
+const { CORE } = require(path.join(home, '../client/policy.js'))
+const reference = require(path.join(home, '../evidence/prehistoric-world-2-9.3.0.json'))
+
+function readInventory () {
+  const limit = 256 * 1024
+  const fd = fs.openSync(input, fs.constants.O_RDONLY | fs.constants.O_NONBLOCK)
+  try {
+    const stat = fs.fstatSync(fd)
+    if (!stat.isFile() || stat.size > limit) throw Error()
+    const bytes = Buffer.alloc(limit + 1)
+    let size = 0
+    for (let count; size <= limit && (count = fs.readSync(fd, bytes, size, bytes.length - size, null));) {
+      size += count
+    }
+    if (size > limit) throw Error()
+    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, size)))
+  } finally { fs.closeSync(fd) }
+}
+
+try {
+  const status = readInventory()
+  if (status.protocol !== 763 || status.fml !== 3 || status.truncated !== false ||
+      !Array.isArray(status.mods) || !Array.isArray(status.channels) ||
+      !status.mods.every(m => typeof m?.id === 'string' && (m.version === null || typeof m.version === 'string')) ||
+      !status.channels.every(c => typeof c?.name === 'string' && typeof c.version === 'string' && typeof c.required === 'boolean')) throw Error()
+  if (fingerprint(reference.inventory) !== reference.statusSha256) throw Error()
+  const canonical = canonicalInventory(status)
+  const sha = fingerprint(canonical)
+  if (sha !== reference.statusSha256) {
+    process.stderr.write('STATUS does not match the exact stock PW2 9.3.0 reference.\n')
+    process.exitCode = 2
+  } else {
+    const required = status.channels.filter(channel => channel.required === false)
+    const missing = required.filter(({ name, version }) => !Object.hasOwn(CORE, name) || CORE[name] !== version)
+    process.stdout.write(JSON.stringify({
+      mode: 'read-only-join-plan',
+      inventoryMatchesLocalFixture: true,
+      inventorySha256: sha,
+      joinVerified: false,
+      authenticationAttempted: false,
+      requiredChannels: required.length,
+      requiredChannelsMissingInCoreClient: missing.length,
+      missingCoreCapabilities: missing.map(({ name, version }) => [name, version]).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0),
+      controlClient: reference.officialClient,
+      futureTest: {
+        endpoint: '127.0.0.1',
+        serverSettings: { 'online-mode': true, 'enforce-secure-profile': true, 'white-list': true, 'enforce-whitelist': true },
+        prerequisites: [
+          'Implement and validate every required client channel and registry without spoofing capabilities.',
+          'Use the approved licensed Minecraft Java profile, allowlisted on the disposable server only.',
+          'Use normal Microsoft authentication with an operator-owned private cache outside the workspace and evidence.',
+          'Confirm the official PW2 client can join the same disposable server before testing OmniForge.'
+        ],
+        requiredEvidence: ['join_game', 'spawned', 'keepalive_received', 'clean_exit', 'join_after_reconnect', 'process_peak_rss']
+      }
+    }, null, 2) + '\n')
+  }
+} catch {
+  process.stderr.write('Expected a complete local Forge STATUS inventory (JSON, at most 256 KiB).\n')
+  process.exitCode = 2
+}
+NODE
+}
 if [[ "${1:-}" == --help ]]; then printf '%s\n' "$usage"; exit 0; fi
+if [[ "${1:-}" == --join-readiness ]]; then
+  [[ $# == 2 ]] || die "$usage"
+  join_readiness "$2"
+  exit
+fi
 [[ $# -ge 4 && $# -le 6 ]] || die "$usage"
 pack=$(realpath -e -- "$1") || die 'Missing server pack fixture'
 java=$(realpath -e -- "$2") || die 'Missing Java binary'
@@ -16,13 +99,18 @@ results=$(realpath -e -- "$4") || die 'Missing results folder'
 port=${5:-25704}
 seconds=${6:-300}
 export_registries=${OMNI_PW2_EXPORT_REGISTRIES:-0}
+readiness=${OMNI_PW2_JOIN_READINESS:-0}
+login_manifest=${OMNI_PW2_EXPORT_LOGIN_MANIFEST:-0}
 [[ "$export_registries" == 0 || "$export_registries" == 1 ]] || die "OMNI_PW2_EXPORT_REGISTRIES must be 0 or 1"
+[[ "$readiness" == 0 || "$readiness" == 1 ]] || die "OMNI_PW2_JOIN_READINESS must be 0 or 1"
+[[ "$login_manifest" == 0 || "$login_manifest" == 1 ]] || die "OMNI_PW2_EXPORT_LOGIN_MANIFEST must be 0 or 1"
+[[ "$login_manifest" == 0 || "$export_registries" == 1 ]] || die "Login serialization metadata requires the isolated registry probe"
+[[ "$readiness:$export_registries" != 1:1 ]] || die "Join readiness requires the unmodified stock fixture (no registry probe mod)"
 [[ -d "$pack" && -x "$java" && -f "$eula" && -d "$results" ]] || die "$usage"
 [[ "$port" =~ ^[1-9][0-9]{0,4}$ ]] && (( port >= 1024 && port <= 65535 )) || die 'Invalid local port'
 [[ "$seconds" =~ ^[1-9][0-9]{0,2}$ ]] && (( seconds >= 20 && seconds <= 900 )) || die 'Startup timeout must be 20–900 seconds'
 [[ "$results" != "$pack" && "$results" != "$pack/"* ]] || die 'Results folder must be outside the fixture'
 grep -Eq '^eula=true[[:space:]]*$' "$eula" || die 'Use an existing approved local test EULA'
-here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 node -e 'require(require("node:module").createRequire(process.argv[1]).resolve("minecraft-protocol"))' "$here/../client/package.json" ||
   die 'Install OmniForge client dependencies first (cd client && npm ci --ignore-scripts)'
 env -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JAVA_OPTIONS "$java" -version 2>&1 |
@@ -87,12 +175,14 @@ mkdir -p -- "$server"/{home,tmp}
 cd "$server"
 for part in "${parts[@]}"; do cp -a --reflink=auto -- "$pack/$part" "$server/"; done
 cp -- "$eula" eula.txt
-if [[ "$export_registries" == 1 ]]; then
-  # Pin the exact original server mod set before adding a local diagnostics JAR.
+if [[ "$export_registries" == 1 || "$readiness" == 1 ]]; then
+  # Pin the exact stock SERVER JARs for either kind of retained evidence.
   expected=$(node -p 'require(process.argv[1]).activeServerJarsSha256' "$here/../evidence/prehistoric-world-2-9.3.0.json")
   actual=$(cd mods; find . -maxdepth 1 -type f -name '*.jar' -printf '%f\0' |
     LC_ALL=C sort -z | xargs -0 sha256sum -- | sha256sum | cut -d' ' -f1)
   [[ "$actual" == "$expected" ]] || die 'The original PW2 server JAR set differs from stock 9.3.0'
+fi
+if [[ "$export_registries" == 1 ]]; then
   fixture="$here/fixtures/pw2-registry"
   classes="$server/pw2-registry-classes"
   javac="$(dirname "$java")/javac"
@@ -103,7 +193,8 @@ if [[ "$export_registries" == 1 ]]; then
   java_cp="$server/libraries/net/minecraftforge/forge/1.20.1-47.4.20/forge-1.20.1-47.4.20-server.jar"
   java_cp="$java_cp:$(find "$server/libraries" -type f -name '*.jar' | LC_ALL=C sort | paste -sd:)"
   env -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JAVA_OPTIONS \
-    "$javac" --release 17 -proc:none -cp "$java_cp" -d "$classes" "$fixture/Pw2RegistryProbe.java"
+    "$javac" --release 17 -proc:none -cp "$java_cp" -d "$classes" \
+      "$fixture/Pw2RegistryProbe.java" "$fixture/Pw2LoginManifest.java"
   env -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JAVA_OPTIONS \
     "$jar" --create --file mods/omni-pw2-local-registry-probe.jar -C "$classes" .
 fi
@@ -130,6 +221,7 @@ mkfifo commands
 exec 3<>commands
 env -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JAVA_OPTIONS \
   HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" \
+  OMNI_PW2_EXPORT_LOGIN_MANIFEST="$login_manifest" \
   "$java" -Xms128M -Xmx2048M -XX:ActiveProcessorCount=2 -XX:+ExitOnOutOfMemoryError \
   -Dforge.disableUpdateCheck=true "-Duser.home=$server/home" "-Djava.io.tmpdir=$server/tmp" \
   @"$forge" nogui <&3 3<&- >"$console" 2>&1 &
@@ -152,6 +244,22 @@ if [[ "$export_registries" == 1 ]]; then
     cp -- "$evidence" "$run/"
   done
   (cd "$run"; sha256sum pw2-*.tsv > pw2-registry-sha256.txt)
+  if [[ "$login_manifest" == 1 ]]; then
+    [[ ! -e pw2-login-manifest.failed && -f pw2-login-manifest.tsv &&
+       ! -L pw2-login-manifest.tsv && -s pw2-login-manifest.tsv ]] ||
+      die "The test probe failed to export Forge login serialization metadata. See $console"
+    [[ $(stat -c %s -- pw2-login-manifest.tsv) -le 262144 ]] ||
+      die "The login serialization metadata exceeds the evidence size limit"
+    LC_ALL=C awk -F '\t' '
+      NR == 1 { if ($0 != "sequence\tchannel\tdiscriminator\tneeds_response\tbytes\tsha256") exit 1; next }
+      NF != 6 || $1 !~ /^[0-9]+$/ || $1 != NR - 2 || $2 !~ /^[a-z0-9_.-]+:[a-z0-9_./-]+$/ ||
+      ($3 != "-" && $3 !~ /^[0-9]+$/) || $4 !~ /^(true|false)$/ || $5 !~ /^[0-9]+$/ ||
+      length($6) != 64 || $6 !~ /^[0-9a-f]+$/ { exit 1 }
+      END { if (NR < 2) exit 1 }
+    ' pw2-login-manifest.tsv || die "Unexpected format in Forge login serialization metadata"
+    cp -- pw2-login-manifest.tsv "$run/"
+    (cd "$run"; sha256sum pw2-login-manifest.tsv > pw2-login-manifest-sha256.txt)
+  fi
 fi
 # Forge can answer before it installs the full status cache after startup.
 # Retry only on this disposable loopback process, never a remote server.
@@ -169,4 +277,8 @@ done
 rm -f -- "$run/status-error.txt"
 stop_server || die "Forge did not shut down cleanly. See $console"
 mv -- "$run/inventory.partial.json" "$run/inventory.json"
+if [[ "$readiness" == 1 ]]; then
+  join_readiness "$run/inventory.json" >"$run/join-readiness.partial.json"
+  mv -- "$run/join-readiness.partial.json" "$run/join-readiness.json"
+fi
 cat -- "$run/inventory.json"

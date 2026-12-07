@@ -21,6 +21,10 @@ permita un cliente automatizado, se usa exclusivamente la autenticación oficial
 de una cuenta con Minecraft Java. No pases contraseñas ni tokens en la línea
 de comandos y usa una carpeta privada para la caché de autenticación.
 El parámetro `--expect-player` comprueba el nombre de Minecraft de esa cuenta.
+Con un dominio y sin `--port`, el cliente resuelve el SRV de Minecraft una
+sola vez por sesión. Usa el mismo host y puerto de destino para estado y
+login, conservando el nombre solicitado en el handshake. Si conoces el
+puerto directo, pásalo para no consultar SRV.
 
 ## Cómo interpretar la salida
 
@@ -31,6 +35,9 @@ confirmación. `session_verified` indica que el cliente observó la ventana
 solicitada sin desconexión; con `--require-keepalive` también exige un keepalive
 de servidor. Comprueba por separado la presencia del jugador en el servidor,
 una nueva conexión, el pico del proceso completo y el servicio existente.
+`--ram-metrics` agrega un evento final con `rssBytes` y `maxRssKiB`, incluso
+si falla el preflight. El pico es del proceso entero; usa un proceso nuevo
+por ensayo y mide aparte el servicio en la micro.
 
 La lista de capacidades nunca se copia del servidor. Las conexiones con canales
 obligatorios que no implementa terminan sin iniciar sesión. Se rechazan

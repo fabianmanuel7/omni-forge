@@ -49,6 +49,49 @@ este pack; las del perfil anterior son específicas de su propio inventario.
 
 Primero auditar los canales requeridos, luego probar cada implementación contra el pack oficial. La aceptación final requiere una cuenta legítima en la whitelist, entrada comprobada, confirmación de posición, keepalives y reconexión en una instancia de prueba. El ping y la coincidencia de inventario no cuentan como entrada.
 
+### Preparar una prueba de ingreso sin iniciar sesión
+
+```sh
+bash tools/real-prehistoric-world-2.sh --join-readiness /ruta/resultados/inventory.json
+```
+
+La consulta de estado y el ingreso de OmniForge usan una única resolución
+SRV por sesión si se omite el puerto. Solo cambia el destino TCP; ambos
+handshakes conservan el nombre solicitado. Si el perfil Microsoft devuelve
+un nombre Java distinto a `--expect-player`, el cliente corta antes de abrir
+el socket de ingreso.
+
+El informe comprueba la captura exacta del inventario, enumera lo que todavía
+le falta al cliente base y muestra las condiciones del futuro ingreso en
+laboratorio. No lee una caché de cuenta, no abre un socket ni acepta
+credenciales. No pidas a nadie iniciar sesión mientras falten los adaptadores
+del pack.
+
+Cuando esté listo, la prueba deberá registrar `join_game`, `spawned`,
+un keepalive, un cierre limpio y una segunda entrada con la misma cuenta
+autorizada. `--ram-metrics` mide el pico en éxito o fallo, pero no
+sustituye la memoria del servicio y del host. No cambies la whitelist,
+la autenticación ni las reglas del proveedor para pasar la prueba.
+
+## Orden real de preparación de Forge
+
+```sh
+OMNI_PW2_EXPORT_REGISTRIES=1 OMNI_PW2_EXPORT_LOGIN_MANIFEST=1 \
+  bash tools/real-prehistoric-world-2.sh /ruta/pack /ruta/jdk17/bin/java \
+  /ruta/eula-de-prueba.txt /ruta/resultados
+```
+
+En la réplica aislada, los serializadores de Forge prepararon **73 mensajes**:
+28 registros y 36 configuraciones, entre otros. TaCZ y TaCZTweaks
+aparecieron antes de la lista Forge. El primero espera respuesta y el
+segundo no; el cliente actual todavía no implementa esa fase temprana.
+Framework y Backpacked también prepararon mensajes que requieren respuesta.
+
+El [manifiesto de laboratorio](../evidence/pw2-audit-login-manifest.md)
+identifica qué implementar primero. Captura solo metadatos y no abre
+una conexión de juego: aún falta comprobar la negociación con una cuenta
+autorizada y su consumo mientras carga el mundo.
+
 ## Laboratorio de adaptadores
 
 - [Create y Steam 'n' Rails](../evidence/pw2-audit-create.md)
@@ -58,6 +101,8 @@ Primero auditar los canales requeridos, luego probar cada implementación contra
 - [Polymorph y Comforts](../evidence/pw2-audit-polymorph-comforts.md)
 - [GlitchCore](../evidence/pw2-audit-glitchcore.md), primer decodificador nuevo para este pack
 - [ConfigLib y Better Archeology](../evidence/pw2-audit-supermartijn.md), observador acotado sin retener configuraciones
+- [Wither Spawn Animation](../evidence/pw2-audit-wither.md), dos formas NBT validadas sin crear un árbol ni guardar estado
+- [Unearthed Journey](../evidence/pw2-audit-unearthed.md), estado de mapa, dimensión y jugador verificado con Forge real
 
 La evidencia de bytes de Java y pruebas Node valida los mensajes cubiertos,
 no que el bot negocie los 93 canales del pack ni que haya entrado.
@@ -102,7 +147,11 @@ En el ensayo de estado de PW2 se usó el inventario real como fixture de
 loopback. Siete procesos frescos intercalados por versión, 14 consultas y
 cero intentos de login: pico RSS mediano de **88,4 a 80,2 MiB** (−9,2 %).
 El heap de esa consulta no bajó; la mejora observada fue en RSS. No es una
-medición del bot jugando ni de la EC2.
+medición del bot jugando ni de la EC2. En el
+[control de la revisión SRV](../evidence/pw2-endpoint-preflight.json), el
+pico mediano de estado quedó en **80,3 MiB** tanto antes como después
+(redondeado a una décima), con siete ejecuciones por lado y puerto local
+explícito. No mide resolución externa, autenticación ni juego.
 
 ```sh
 node tools/bench-pw2-preflight.js --base ffd19ab --runs 7

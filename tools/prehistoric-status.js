@@ -4,7 +4,7 @@
 // Status only: never sends a login handshake, player identity, or mod list.
 const { createRequire } = require('node:module')
 const { createHash } = require('node:crypto')
-const { isIP } = require('node:net')
+const { isIP, createConnection } = require('node:net')
 const { parseArgs } = require('node:util')
 const { decodePackedStatus } = require('./status-inventory')
 const { CORE } = require('../client/policy')
@@ -97,10 +97,16 @@ function inspect (response, baseline, details = false) {
 async function main (args) {
   const endpoint = parseEndpoint(args)
   if (!endpoint) { console.log(USAGE); return }
-  const options = { host: endpoint.host, version: '1.20.1', closeTimeout: 5000, noPongTimeout: 1500 }
-  if (endpoint.port !== undefined) options.port = endpoint.port
+  const port = endpoint.port ?? 25565
+  const target = endpoint.port === undefined && !isIP(endpoint.host)
+    ? await require('../client/endpoint').resolveEndpoint(endpoint.host, port, { srv: true })
+    : { host: endpoint.host, port }
+  const options = {
+    host: endpoint.host, port, version: '1.20.1', closeTimeout: 5000, noPongTimeout: 1500,
+    connect (client) { client.setSocket(createConnection(target)) }
+  }
   const requireClient = createRequire(require.resolve('../client/package.json'))
-  const response = await requireClient('minecraft-protocol').ping(options)
+  const response = await requireClient('minecraft-protocol/src/ping')(options)
   const result = inspect(response, require('../evidence/prehistoric-world-2-9.3.0.json'), endpoint.details)
   console.log(JSON.stringify(result, null, 2))
   if (!result.inventoryMatchesLocalFixture) process.exitCode = 2

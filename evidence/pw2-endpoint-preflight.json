@@ -1,0 +1,84 @@
+{
+  "kind": "local STATUS replay, no login or active-session measurement",
+  "node": "v24.22.3",
+  "baselineCommit": "373eee65a7619f4ea15dc723b357004780d5ad35",
+  "baselineBlob": "da5fc67d235bddc0cd9dbadfcd457da3efaa61b2",
+  "currentBlob": "14422d37010330ff9ae95c228b2f1d441e5465f8",
+  "runsPerSide": 7,
+  "alternatingOrder": true,
+  "fixture": {
+    "mods": 370,
+    "channels": 172,
+    "pings": 14,
+    "logins": 0
+  },
+  "rows": {
+    "load": {
+      "before": {
+        "peakRssMedianKiB": 38212,
+        "peakRssRangeKiB": [
+          37956,
+          38212
+        ],
+        "heapUsedMedianBytes": 8198744,
+        "externalMedianBytes": 3971894,
+        "fmlLoaded": false
+      },
+      "after": {
+        "peakRssMedianKiB": 38212,
+        "peakRssRangeKiB": [
+          38084,
+          38468
+        ],
+        "heapUsedMedianBytes": 8200856,
+        "externalMedianBytes": 3971894,
+        "fmlLoaded": false
+      }
+    },
+    "config": {
+      "before": {
+        "peakRssMedianKiB": 38340,
+        "peakRssRangeKiB": [
+          38212,
+          38724
+        ],
+        "heapUsedMedianBytes": 8219912,
+        "externalMedianBytes": 3971894,
+        "fmlLoaded": false
+      },
+      "after": {
+        "peakRssMedianKiB": 38212,
+        "peakRssRangeKiB": [
+          38212,
+          38468
+        ],
+        "heapUsedMedianBytes": 8224312,
+        "externalMedianBytes": 3971894,
+        "fmlLoaded": false
+      }
+    },
+    "wire": {
+      "before": {
+        "peakRssMedianKiB": 82284,
+        "peakRssRangeKiB": [
+          81208,
+          82496
+        ],
+        "heapUsedMedianBytes": 33944176,
+        "externalMedianBytes": 4028658,
+        "fmlLoaded": false
+      },
+      "after": {
+        "peakRssMedianKiB": 82212,
+        "peakRssRangeKiB": [
+          79676,
+          83116
+        ],
+        "heapUsedMedianBytes": 33420856,
+        "externalMedianBytes": 4028658,
+        "fmlLoaded": false
+      }
+    }
+  },
+  "scope": "Explicit loopback port; this exercises the shared connection path, not DNS or authentication."
+}

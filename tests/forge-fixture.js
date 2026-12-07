@@ -78,7 +78,7 @@ function loginModList ({ mods = [], channels = [], registries = [], datapacks = 
 }
 
 async function startForgeFixture ({ status = { fmlNetworkVersion: 3, channels: [], mods: [] }, loginRequest, disconnectOnReply = false } = {}) {
-  const evidence = { pings: 0, logins: [], pluginResponses: [], errors: [] }
+  const evidence = { pings: 0, handshakes: [], logins: [], pluginResponses: [], errors: [] }
   const server = mc.createServer({
     host: HOST,
     port: 0,
@@ -95,6 +95,9 @@ async function startForgeFixture ({ status = { fmlNetworkVersion: 3, channels: [
   // This fixture never accepts a Forge client into PLAY: it tests the protocol's
   // status/login boundary and whether a client reflects an unimplemented ad.
   server.on('connection', client => {
+    client.once('set_protocol', ({ serverHost, serverPort, nextState }) => {
+      evidence.handshakes.push({ serverHost, serverPort, nextState })
+    })
     const builtin = client.listeners('login_start').find(listener => listener.name === 'onLogin')
     if (!builtin) {
       client.end('fixture_login_not_installed')
@@ -119,8 +122,14 @@ async function startForgeFixture ({ status = { fmlNetworkVersion: 3, channels: [
     port: server.socketServer.address().port,
     evidence,
     close: () => new Promise(resolve => {
-      server.socketServer.once('close', resolve)
-      server.close()
+      // Fixtures do not exercise graceful server shutdown. Re-ending a
+      // successful STATUS connection here can leave the pinned protocol
+      // library's first 30-second close timer referenced.
+      for (const client of Object.values(server.clients)) {
+        clearTimeout(client.closeTimer)
+        client.socket.destroy()
+      }
+      server.socketServer.close(resolve)
     })
   }
 }

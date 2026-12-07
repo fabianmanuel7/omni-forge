@@ -5,7 +5,8 @@ const { parseArgs } = require('node:util')
 const fs = require('node:fs')
 const { runSession } = require('./session')
 const { ClientFailure } = require('./policy')
-const usage = 'node cli.js --host HOST --port PORT --username ACCOUNT [--expect-player NAME] [--profile PATH] [--duration SECONDS] [--timeout SECONDS] [--require-keepalive] [--local-test [--vanilla]]'
+const usage = 'node cli.js --host HOST [--port PORT] --username ACCOUNT [--expect-player NAME] [--profile PATH] [--duration SECONDS] [--timeout SECONDS] [--require-keepalive] [--ram-metrics] [--local-test [--vanilla]]'
+const metricStages = new Set(['config', 'preflight', 'authentication', 'login', 'forge_login', 'forge_play', 'play'])
 
 const report = (event, fields = {}) => process.stdout.write(JSON.stringify({ event, ...fields }) + '\n')
 const signal = new AbortController()
@@ -25,9 +26,13 @@ function parse (args) {
     'expect-player': { type: 'string' },
     'require-keepalive': { type: 'boolean' },
     'profiles-directory': { type: 'string' },
+    'ram-metrics': { type: 'boolean' },
     help: { type: 'boolean' }
   } })
-  if (v.help) return null
+  return v
+}
+
+function sessionOptions (v) {
   const config = {
     username: v.username, localTest: v['local-test'], vanilla: v.vanilla,
     expectPlayer: v['expect-player'], requireKeepalive: v['require-keepalive'],
@@ -50,12 +55,28 @@ function parse (args) {
 }
 
 async function main () {
-  const options = parse(process.argv.slice(2))
-  if (!options) { process.stdout.write(usage + '\n'); return }
-  await runSession(options)
+  let measure = false
+  let stage = 'config'
+  let status = 'failure'
+  try {
+    const values = parse(process.argv.slice(2))
+    if (values.help) { process.stdout.write(usage + '\n'); return }
+    measure = values['ram-metrics'] === true
+    await runSession(sessionOptions(values))
+    stage = 'play'
+    status = 'success'
+  } catch (err) {
+    stage = metricStages.has(err.stage) ? err.stage : 'config'
+    report('failure', { stage: err.stage || 'config', code: err.code || 'UNEXPECTED_ERROR', message: err.message })
+    process.exitCode = 1
+  } finally {
+    if (measure) {
+      // Whole-process high-water mark, including startup and cleanup. rss()
+      // avoids collecting V8 heap statistics and neither method polls.
+      const rssBytes = process.memoryUsage.rss()
+      report('ram_metrics', { stage, status, rssBytes, maxRssKiB: process.resourceUsage().maxRSS })
+    }
+  }
 }
 
-main().catch(err => {
-  report('failure', { stage: err.stage || 'config', code: err.code || 'UNEXPECTED_ERROR', message: err.message })
-  process.exitCode = 1
-})
+main()

@@ -5,6 +5,8 @@ const { test } = require('node:test')
 const { execFile } = require('node:child_process')
 const { promisify } = require('node:util')
 const path = require('node:path')
+const fs = require('node:fs')
+const os = require('node:os')
 const { compactStatus, startForgeFixture } = require('./forge-fixture')
 const baseline = require('../evidence/prehistoric-world-2-9.3.0.json')
 
@@ -64,17 +66,43 @@ test('the actual OmniForge client stops before login when PW2 handlers are missi
   })
   t.after(() => fixture.close())
   const client = path.resolve(__dirname, '../client/cli.js')
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'omni-pw2-no-auth-'))
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }))
+  const profiles = path.join(folder, 'profiles')
   await assert.rejects(invoke(process.execPath,
-    [client, '--host', fixture.host, '--port', String(fixture.port), '--username', 'PW2Fixture', '--local-test'],
+    [client, '--host', fixture.host, '--port', String(fixture.port), '--username', 'PW2Fixture',
+      '--profiles-directory', profiles, '--require-keepalive'],
     { timeout: 10000 }),
   error => {
     assert.equal(error.code, 1, error.stderr)
     const result = error.stdout.trim().split('\n').map(line => JSON.parse(line)).at(-1)
     assert.equal(result.event, 'failure')
     assert.equal(result.code, 'REQUIRED_CHANNEL_UNSUPPORTED')
+    assert.equal(result.stage, 'preflight')
+    assert.equal(error.stderr, '')
     return true
   })
   assert.equal(fixture.evidence.pings, 1)
   assert.deepEqual(fixture.evidence.logins, [])
   assert.deepEqual(fixture.evidence.pluginResponses, [])
+  assert.equal(fs.existsSync(profiles), false)
+})
+
+test('actual STATUS reaches the SRV target with the original virtual address on the wire', async t => {
+  const { runSession } = require('../client/session')
+  const fixture = await startForgeFixture({
+    status: { fmlNetworkVersion: 3, channels: [{ res: 'lab:missing', version: '1', required: false }], mods: [] }
+  })
+  t.after(() => fixture.close())
+  await assert.rejects(runSession({ host: 'pw2.example', username: 'FixtureBot', timeout: 2 }, {
+    async resolveSrv (name) {
+      assert.equal(name, '_minecraft._tcp.pw2.example')
+      return [{ name: fixture.host, port: fixture.port, priority: 0, weight: 0 }]
+    }
+  }), { code: 'REQUIRED_CHANNEL_UNSUPPORTED' })
+  assert.equal(fixture.evidence.pings, 1)
+  assert.deepEqual(fixture.evidence.handshakes, [
+    { serverHost: 'pw2.example', serverPort: 25565, nextState: 1 }
+  ])
+  assert.deepEqual(fixture.evidence.logins, [])
 })

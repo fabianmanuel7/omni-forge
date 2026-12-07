@@ -87,14 +87,31 @@ async function runSession (input, dependencies = {}) {
   const report = options.report || (() => {})
   const decode = dependencies.decodePackedStatus || decodePackedStatus
   let status
+  let endpoint = { host: options.host, port: options.port }
+  if (options.signal?.aborted) fail('preflight', 'ABORTED', 'Interrupted.')
+  try {
+    if (input?.port === undefined && !options.localTest && !options.guestAuth && !net.isIP(options.host)) {
+      endpoint = await require('./endpoint').resolveEndpoint(options.host, options.port, {
+        srv: true, resolveSrv: dependencies.resolveSrv, signal: options.signal
+      })
+    }
+  } catch (err) {
+    if (options.signal?.aborted) fail('preflight', 'ABORTED', 'Interrupted.')
+    throw new ClientFailure('preflight', 'ENDPOINT_UNAVAILABLE', err.message)
+  }
+  // Keep the requested hostname on the wire; only the TCP destination is
+  // redirected. The same resolved endpoint is used for both status and login.
+  const openSocket = dependencies.openSocket ?? (target => net.createConnection(target))
   try {
     status = await protocol.ping({
       host: options.host, port: options.port, version: MC_VERSION,
-      closeTimeout: Math.min(10000, options.timeout * 1000), noPongTimeout: 1500
+      closeTimeout: Math.min(10000, options.timeout * 1000), noPongTimeout: 1500,
+      connect (statusClient) { statusClient.setSocket(openSocket(endpoint)) }
     })
   } catch (err) {
     throw new ClientFailure('preflight', 'STATUS_UNAVAILABLE', err.message)
   }
+  if (options.signal?.aborted) fail('preflight', 'ABORTED', 'Interrupted.')
   const inventory = checkStatus(status, policy, options, decode)
   report('preflight_ok', { protocol: 763, forge: Boolean(inventory), channels: inventory?.channels.size ?? 0 })
   if (inventory?.unsupportedChannels.length) {
@@ -170,11 +187,19 @@ async function runSession (input, dependencies = {}) {
         host: options.host, port: options.port, version: MC_VERSION,
         username: options.username, auth: options.localTest || options.guestAuth ? 'offline' : 'microsoft',
         keepAlive: true, checkTimeoutInterval: 35000, hideErrors: true, ...authOptions,
-        // Exact requested host; use no alternate target or proxy flag. Prevent
-        // late authentication from starting a new socket after timeout.
+        // Prevent late authentication from starting a socket after timeout.
         connect (activeClient) {
           if (settled) return
-          socket = net.createConnection({ host: options.host, port: options.port })
+          // The Microsoft client provides the licensed Java name before its
+          // connect callback. Do not open a login socket with a different
+          // account selected from the operator's private cache.
+          if (!options.localTest && !options.guestAuth && options.expectPlayer &&
+              activeClient.username !== options.expectPlayer) {
+            settle(new ClientFailure('authentication', 'WRONG_PLAYER_IDENTITY',
+              'Authenticated Minecraft profile does not match expected name.'))
+            return
+          }
+          socket = openSocket(endpoint)
           activeClient.setSocket(socket)
         }
       })
