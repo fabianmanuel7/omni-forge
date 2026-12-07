@@ -13,6 +13,85 @@ const PLATFORM_CHANNELS = new Set(['fml:play', HANDSHAKE, WRAPPER])
 const COMMANDS = 'minecraft:command_argument_type'
 const MOA = 'aether:moa_type'
 const PROFESSION = 'minecraft:villager_profession'
+const ITEMS = 'minecraft:item'
+const POTIONS = 'minecraft:potion'
+
+const POTION_SPECIMENS = Object.freeze({
+  vanilla: 'minecraft:swiftness',
+  modded: 'deep_aether:remedy_potion',
+  empty: 'minecraft:empty'
+})
+
+function isLocalInventoryReplayClient (client) {
+  return client.version === '1.20.1' && !client.socket && typeof client.setSocket !== 'function'
+}
+
+function cloneNativeEvidenceBuffer (body, max, what) {
+  if (!Buffer.isBuffer(body) || body.length < 1 || body.length > max) {
+    throw new Error('Missing or oversized original PW2 ' + what)
+  }
+  return Buffer.from(body)
+}
+
+// This is a socket-free replay observation, not a general item-stack
+// implementation, capability advertisement, or PLAY handler. An item
+// snapshot must match the full independent writer ID table, remappings,
+// and all audited inventory specimens before it can resolve a potion.
+function prepareLocalInventoryReplay (options, policy, client) {
+  if (!options?.item || !isLocalInventoryReplayClient(client) ||
+      Object.getPrototypeOf(options) !== Object.prototype ||
+      Object.keys(options).some(key => key !== 'item' && key !== 'potion') ||
+      policy.registries.has(ITEMS) || (options.potion !== undefined && policy.registries.has(POTIONS))) {
+    throw new Error('Expected exclusive PW2 inventory evidence on an in-memory client')
+  }
+  const { item, potion } = options
+  const itemAuthority = cloneNativeEvidenceBuffer(item.authority, 1024 * 1024, 'item authority')
+  const inventoryManifest = cloneNativeEvidenceBuffer(item.manifest, 64 * 1024, 'inventory manifest')
+  if (!item.packets || Object.getPrototypeOf(item.packets) !== Object.prototype ||
+      Object.keys(item.packets).length !== 10) throw new Error('Expected ten original PW2 inventory packets')
+  const itemPackets = Object.fromEntries(Object.entries(item.packets).map(([name, body]) =>
+    [name, cloneNativeEvidenceBuffer(body, 64 * 1024, 'inventory packet')]))
+  const i = require('./addons/pw2-item-inventory')
+  const itemProject = i.makePw2ItemInventoryInstaller(itemAuthority)
+  const installers = new Map()
+  installers.set(ITEMS, snapshot => {
+    if (!snapshot) throw new Error('Missing full item snapshot')
+    const view = itemProject(snapshot)
+    if (view.registry !== ITEMS || view.count !== 17064) throw new Error('Incomplete PW2 item view')
+    const proof = i.verifyPw2NativeInventory(view, inventoryManifest, itemPackets)
+    if (proof?.packets !== 10 || proof.slots !== 56) throw new Error('Incomplete PW2 native inventory probe')
+    return view
+  })
+  if (potion !== undefined) {
+    const potionAuthority = cloneNativeEvidenceBuffer(potion?.authority, 64 * 1024, 'potion authority')
+    if (!potion.samples || Object.getPrototypeOf(potion.samples) !== Object.prototype ||
+        Object.keys(potion.samples).length !== Object.keys(POTION_SPECIMENS).length) {
+      throw new Error('Expected three original PW2 potion specimens')
+    }
+    const specimens = Object.entries(POTION_SPECIMENS).map(([label, key]) => {
+      const body = cloneNativeEvidenceBuffer(potion.samples[label], 1024, 'potion specimen ' + label)
+      // Require the same packet body in both independently checked lanes.
+      const original = itemPackets['stock-inventory-potion-' + label + '.bin']
+      if (!original || !body.equals(original)) throw new Error('PW2 potion specimen does not match native inventory proof')
+      return { key, body }
+    })
+    const p = require('./addons/pw2-potion-data')
+    const potionProject = p.makePw2PotionInstaller(potionAuthority)
+    installers.set(POTIONS, (snapshot, itemView) => {
+      if (!snapshot || !itemView) throw new Error('Potion requires full snapshot and prior verified item state')
+      const view = potionProject(snapshot)
+      if (view.registry !== POTIONS || view.count !== 104) throw new Error('Incomplete PW2 potion view')
+      for (const { key, body } of specimens) {
+        const decoded = p.decodePw2PotionSetSlot(body, itemView, view)
+        if (decoded.potion.name !== key || !p.encodePw2PotionSetSlot(decoded, itemView, view).equals(body)) {
+          throw new Error('PW2 native potion consumer mismatch: ' + key)
+        }
+      }
+      return view
+    })
+  }
+  return installers
+}
 
 // Private, opt-in replay only. Take ownership of the bounded writer specimens
 // and use only the canonical codecs. Never register a network capability or
@@ -149,7 +228,7 @@ function readSnapshot (r) {
 }
 
 function attachFml3 (client, { inventory, policy, onFailure, report, localPlayObservers, localLoginExtensions,
-  localTierOrderDecoder, localDatapackBatch, localSessionCommands, localMobRegistryEvidence }) {
+  localTierOrderDecoder, localDatapackBatch, localSessionCommands, localMobRegistryEvidence, localInventoryRegistryEvidence }) {
   // An in-memory replay candidate, not a profile capability. Ordinary
   // sessions neither load PW2 readers nor forward raw NBT to this path.
   if (localDatapackBatch !== undefined &&
@@ -168,6 +247,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   }
   const mobReplay = localMobRegistryEvidence === undefined ? null : prepareLocalMobReplay(localMobRegistryEvidence, policy, client)
   const installedMobViews = mobReplay ? new Map() : null
+  const inventoryReplay = localInventoryRegistryEvidence === undefined ? null
+    : prepareLocalInventoryReplay(localInventoryRegistryEvidence, policy, client)
+  const installedInventoryViews = inventoryReplay ? new Map() : null
   let installedCommandSchema
   let batchInstalled = false
   let listed = false
@@ -184,7 +266,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   const postSeen = policy.postLogin?.size ? new Map() : null
   // The PW2 post-list lane uses Forge's single wrapped queue. Bound all
   // transaction IDs when enabled, including core frames; exclude raw queries.
-  const wrappedIds = postSeen || localSessionCommands || mobReplay ? new Set() : null
+  const wrappedIds = postSeen || localSessionCommands || mobReplay || inventoryReplay ? new Set() : null
   const receivedRegistries = new Set()
   let expectedRegistries = new Set()
   let expectedDatapackRegistries = []
@@ -213,6 +295,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   }
 
   client.on('login_plugin_request', guarded('forge_login', ({ messageId, channel, data }) => {
+    if (inventoryReplay && !isLocalInventoryReplayClient(client)) {
+      fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 inventory is only available in an in-memory replay')
+    }
     if (channel !== WRAPPER) {
       if (isLoginOnlyChannel(channel)) {
         fail('forge_login', 'UNKNOWN_LOGIN_CHANNEL', 'Expected Forge login wrapper for ' + channel)
@@ -300,7 +385,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       reply(messageId, response, inner)
       return
     }
-    const r = localSessionCommands || mobReplay ? new SessionRegistryReader(payload) : new Reader(payload)
+    const r = localSessionCommands || mobReplay || inventoryReplay ? new SessionRegistryReader(payload) : new Reader(payload)
     const id = r.count(255)
     if (id === 5) {
       // Forge sets noResponse() for display-only metadata.
@@ -352,6 +437,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       for (const name of mobReplay?.keys() ?? []) {
         if (!expectedRegistries.has(name)) fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + name)
       }
+      for (const name of inventoryReplay?.keys() ?? []) {
+        if (!expectedRegistries.has(name)) fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + name)
+      }
       listed = true
       report('forge_mod_list', { mods: remote.mods.length, channels: remote.channels.size,
         implementedChannels: negotiated.size, registries: remote.registries.length })
@@ -397,6 +485,14 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
           const install = mobReplay.get(name)
           if (!install) throw new Error('No independent native mob authority')
           installedMobViews.set(name, install(snapshot))
+        } catch (err) {
+          fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
+        }
+      } else if (inventoryReplay && (name === ITEMS || name === POTIONS)) {
+        try {
+          const install = inventoryReplay.get(name)
+          if (!install) throw new Error('No independent native inventory authority')
+          installedInventoryViews.set(name, install(snapshot, installedInventoryViews.get(ITEMS)))
         } catch (err) {
           fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
         }
@@ -528,6 +624,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     },
     getDatapackRegistry (name) {
       return installedDatapackRegistries.get(name)
+    },
+    getLocalInventoryRegistry (name) {
+      return installedInventoryViews?.get(name)
     },
     getLocalMobRegistry (name) {
       return installedMobViews?.get(name)

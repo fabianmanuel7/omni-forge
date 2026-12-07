@@ -99,6 +99,9 @@ public final class Pw2PostLoginProbe {
                     if ("1".equals(System.getenv("OMNI_PW2_STOCK_SOUND"))) {
                         sample("stock-sound", "omniforge.fixture.Pw2StockSoundProbe", staged);
                     }
+                    if ("1".equals(System.getenv("OMNI_PW2_ITEM_POTION"))) {
+                        sample("item-potion", "omniforge.fixture.Pw2ItemPotionProbe", staged);
+                    }
                     if ("1".equals(System.getenv("OMNI_PW2_MOB_TYPES"))) {
                         sample("mob-types", "omniforge.fixture.Pw2MobTypesProbe", staged);
                     }

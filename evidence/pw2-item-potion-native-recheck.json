@@ -1,0 +1,137 @@
+{
+  "scope": "Original stock Forge inventory and PotionUtils fixtures, no player, connection, profile activation or production.",
+  "initialRegistryOrder": [
+    {
+      "name": "minecraft:command_argument_type",
+      "ordinal": 1
+    },
+    {
+      "name": "aether:moa_type",
+      "ordinal": 2
+    },
+    {
+      "name": "minecraft:villager_profession",
+      "ordinal": 3
+    },
+    {
+      "name": "minecraft:item",
+      "ordinal": 4
+    },
+    {
+      "name": "minecraft:potion",
+      "ordinal": 5
+    },
+    {
+      "name": "lrtactical:melee_type",
+      "ordinal": 6
+    },
+    {
+      "name": "minecraft:block_entity_type",
+      "ordinal": 7
+    }
+  ],
+  "authorities": [
+    {
+      "registry": "minecraft:item",
+      "entries": 17064,
+      "wireFrame": {
+        "file": "forge-registry-4.bin",
+        "bytes": 599527,
+        "sha256": "3a5019f9be998d247b1e2ba878d2a5b9bdc64100bdfc506752ce206548fad160"
+      },
+      "originalAuthority": {
+        "file": "item-authority.tsv",
+        "bytes": 656014,
+        "sha256": "3a0ec0eca1bab055255602592ccca445ce59c7e3eb6545cfd540c3d973316a41"
+      },
+      "aliases": [
+        [
+          "farmersdelight:basket",
+          "farmersdelight:bamboo_basket"
+        ]
+      ],
+      "overrides": [
+        [
+          "minecraft:shulker_shell",
+          "supplementaries"
+        ]
+      ],
+      "blocked": []
+    },
+    {
+      "registry": "minecraft:potion",
+      "entries": 104,
+      "wireFrame": {
+        "file": "forge-registry-5.bin",
+        "bytes": 2853,
+        "sha256": "7539788b5de42146514db2466225bd7ed6d6767139aae79da41944bcb387d449"
+      },
+      "originalAuthority": {
+        "file": "potion-authority.tsv",
+        "bytes": 3040,
+        "sha256": "79b357ef813f9114ebfc404f5cb0c376c680ce9b5c34bb36e30a8c1604b1cb2e"
+      },
+      "aliases": [],
+      "overrides": [],
+      "blocked": []
+    }
+  ],
+  "inventoryManifest": {
+    "file": "stock-inventory.tsv",
+    "bytes": 4355,
+    "sha256": "72273c0f516cc048b8c6fbb9994bc328c906373f6cbba430d6fd706a4852d3ad"
+  },
+  "cases": 56,
+  "packets": [
+    {
+      "file": "stock-inventory-content.bin",
+      "bytes": 114,
+      "sha256": "bd073735a9400f0a85e7a2430d3e0dcc73499aa36150ead7a6c0596484589f99"
+    },
+    {
+      "file": "stock-inventory-empty.bin",
+      "bytes": 6,
+      "sha256": "2fcb68f8bc57b8963251da55b588eac8fc5b641fd3f0e6d209262ba53768f493"
+    },
+    {
+      "file": "stock-inventory-cursor.bin",
+      "bytes": 10,
+      "sha256": "a77fbf49d12b5888282c3bf8ef4c34b6d875fde5b4df4f203dea9f3c6bbc45be"
+    },
+    {
+      "file": "stock-inventory-modded.bin",
+      "bytes": 10,
+      "sha256": "c23b5af6033475f2552735efc54800c90c5f3f4d214eb2433f14e6a67fd7de72"
+    },
+    {
+      "file": "stock-inventory-damaged.bin",
+      "bytes": 57,
+      "sha256": "df278b929cbdee769d1066b9fe340ff8629d257444aeb80592f55b5c4f5479a0"
+    },
+    {
+      "file": "stock-inventory-basket.bin",
+      "bytes": 10,
+      "sha256": "49eb14bda8e3d04f803f8908ec391e3852aa8ad8340f42175b2d5969a1c58238"
+    },
+    {
+      "file": "stock-inventory-shulker.bin",
+      "bytes": 10,
+      "sha256": "935d493b6d39e107c2eb42936dcf8336d8c98a8b4e19c5722fb1262753c30199"
+    },
+    {
+      "file": "stock-inventory-potion-vanilla.bin",
+      "bytes": 43,
+      "sha256": "86bd3a2b43103de15d3caca8d30efb65965e6a44ae8155ee633c8b047b82703d"
+    },
+    {
+      "file": "stock-inventory-potion-modded.bin",
+      "bytes": 49,
+      "sha256": "e275a9a417bdbeb9808698ac4c67093011c56c8a139cd3d985045302873b5ccc"
+    },
+    {
+      "file": "stock-inventory-potion-empty.bin",
+      "bytes": 10,
+      "sha256": "c8b91cb88d0c2e7c78f94d5c1d142d44c72568d565762dd01f73ee05be4db7ec"
+    }
+  ]
+}
