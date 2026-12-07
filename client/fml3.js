@@ -15,6 +15,16 @@ const MOA = 'aether:moa_type'
 const PROFESSION = 'minecraft:villager_profession'
 const ITEMS = 'minecraft:item'
 const POTIONS = 'minecraft:potion'
+const BLOCK_ENTITIES = 'minecraft:block_entity_type'
+const MELEE_TYPES = 'lrtactical:melee_type'
+const MELEE_SYNC_CHANNEL = 'lrtactical:network'
+
+const BLOCK_ENTITY_SPECIMENS = Object.freeze([
+  'block-entity-chest-data',
+  'block-entity-chest-chunk',
+  'block-entity-vault-data',
+  'block-entity-vault-chunk'
+])
 
 const POTION_SPECIMENS = Object.freeze({
   vanilla: 'minecraft:swiftness',
@@ -22,7 +32,7 @@ const POTION_SPECIMENS = Object.freeze({
   empty: 'minecraft:empty'
 })
 
-function isLocalInventoryReplayClient (client) {
+function isSocketFreePw2ReplayClient (client) {
   return client.version === '1.20.1' && !client.socket && typeof client.setSocket !== 'function'
 }
 
@@ -38,7 +48,7 @@ function cloneNativeEvidenceBuffer (body, max, what) {
 // snapshot must match the full independent writer ID table, remappings,
 // and all audited inventory specimens before it can resolve a potion.
 function prepareLocalInventoryReplay (options, policy, client) {
-  if (!options?.item || !isLocalInventoryReplayClient(client) ||
+  if (!options?.item || !isSocketFreePw2ReplayClient(client) ||
       Object.getPrototypeOf(options) !== Object.prototype ||
       Object.keys(options).some(key => key !== 'item' && key !== 'potion') ||
       policy.registries.has(ITEMS) || (options.potion !== undefined && policy.registries.has(POTIONS))) {
@@ -91,6 +101,67 @@ function prepareLocalInventoryReplay (options, policy, client) {
     })
   }
   return installers
+}
+
+// Treat the native specimens as a witness for this typed registry projection,
+// not as block entity behavior or complete chunk support. Only an isolated
+// in-memory replay can opt in; there is no channel or public profile install.
+function prepareLocalBlockEntityReplay (options, policy, client) {
+  if (!options || !isSocketFreePw2ReplayClient(client) ||
+      Object.getPrototypeOf(options) !== Object.prototype ||
+      Object.keys(options).length !== 3 ||
+      Object.keys(options).some(key => !['authority', 'manifest', 'samples'].includes(key)) ||
+      policy.registries.has(BLOCK_ENTITIES)) {
+    throw new Error('Expected exclusive PW2 block entity evidence on an in-memory client')
+  }
+  const authority = cloneNativeEvidenceBuffer(options.authority, 128 * 1024, 'block entity authority')
+  const manifest = cloneNativeEvidenceBuffer(options.manifest, 8 * 1024, 'block entity manifest')
+  const specimens = options.samples
+  if (!specimens || Object.getPrototypeOf(specimens) !== Object.prototype ||
+      Object.keys(specimens).length !== BLOCK_ENTITY_SPECIMENS.length ||
+      BLOCK_ENTITY_SPECIMENS.some(name => !Object.hasOwn(specimens, name))) {
+    throw new Error('Expected four original PW2 block entity specimens')
+  }
+  const samples = Object.fromEntries(BLOCK_ENTITY_SPECIMENS.map(name =>
+    [name, cloneNativeEvidenceBuffer(specimens[name], 256, 'block entity specimen ' + name)]))
+  const { makePw2BlockEntityInstaller, verifyPw2NativeBlockEntities } = require('./pw2-block-entity-data')
+  const project = makePw2BlockEntityInstaller(authority)
+  return snapshot => {
+    if (!snapshot) throw new Error('Missing full block entity snapshot')
+    const view = project(snapshot)
+    if (view.registry !== BLOCK_ENTITIES || view.count !== 667) throw new Error('Incomplete PW2 block entity view')
+    if (verifyPw2NativeBlockEntities(manifest, samples, view).length !== BLOCK_ENTITY_SPECIMENS.length) {
+      throw new Error('Incomplete PW2 native block entity proof')
+    }
+    return view
+  }
+}
+
+// The detached audit resolves a videogame asset resource to the sole stock
+// type. This opt-in does not implement gameplay or enable lrtactical:network.
+function prepareLocalMeleeTypeReplay (options, policy, client) {
+  if (!options || !isSocketFreePw2ReplayClient(client) ||
+      Object.getPrototypeOf(options) !== Object.prototype ||
+      Object.keys(options).length !== 2 ||
+      Object.keys(options).some(key => !['authority', 'packSync'].includes(key)) ||
+      policy.registries.has(MELEE_TYPES) || policy.channels.has(MELEE_SYNC_CHANNEL)) {
+    throw new Error('Expected exclusive PW2 melee type evidence on an in-memory client')
+  }
+  const authority = cloneNativeEvidenceBuffer(options.authority, 128, 'melee type authority')
+  const packSync = cloneNativeEvidenceBuffer(options.packSync, 1024 * 1024, 'melee asset packet')
+  const { installPw2MeleeType, decodePw2MeleeSync } = require('./addons/pw2-lrt-melee')
+  return snapshot => {
+    if (!snapshot) throw new Error('Missing full melee type snapshot')
+    const view = installPw2MeleeType(snapshot, authority)
+    const only = view.getByName('lrtactical:normal')
+    if (view.registry !== MELEE_TYPES || view.count !== 1 || !only || view.getById(only.id) !== only) {
+      throw new Error('Incomplete PW2 melee type view')
+    }
+    const proof = decodePw2MeleeSync(packSync, view)
+    if (proof.groups !== 3 || !proof.melee.length ||
+        proof.melee.some(row => row.type !== only.name)) throw new Error('Incomplete PW2 native melee asset proof')
+    return view
+  }
 }
 
 // Private, opt-in replay only. Take ownership of the bounded writer specimens
@@ -228,7 +299,8 @@ function readSnapshot (r) {
 }
 
 function attachFml3 (client, { inventory, policy, onFailure, report, localPlayObservers, localLoginExtensions,
-  localTierOrderDecoder, localDatapackBatch, localSessionCommands, localMobRegistryEvidence, localInventoryRegistryEvidence }) {
+  localTierOrderDecoder, localDatapackBatch, localSessionCommands, localMobRegistryEvidence, localInventoryRegistryEvidence,
+  localBlockEntityRegistryEvidence, localMeleeTypeRegistryEvidence }) {
   // An in-memory replay candidate, not a profile capability. Ordinary
   // sessions neither load PW2 readers nor forward raw NBT to this path.
   if (localDatapackBatch !== undefined &&
@@ -250,6 +322,12 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   const inventoryReplay = localInventoryRegistryEvidence === undefined ? null
     : prepareLocalInventoryReplay(localInventoryRegistryEvidence, policy, client)
   const installedInventoryViews = inventoryReplay ? new Map() : null
+  const blockEntityReplay = localBlockEntityRegistryEvidence === undefined ? null
+    : prepareLocalBlockEntityReplay(localBlockEntityRegistryEvidence, policy, client)
+  const meleeTypeReplay = localMeleeTypeRegistryEvidence === undefined ? null
+    : prepareLocalMeleeTypeReplay(localMeleeTypeRegistryEvidence, policy, client)
+  let installedBlockEntityView
+  let installedMeleeTypeView
   let installedCommandSchema
   let batchInstalled = false
   let listed = false
@@ -266,17 +344,25 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   const postSeen = policy.postLogin?.size ? new Map() : null
   // The PW2 post-list lane uses Forge's single wrapped queue. Bound all
   // transaction IDs when enabled, including core frames; exclude raw queries.
-  const wrappedIds = postSeen || localSessionCommands || mobReplay || inventoryReplay ? new Set() : null
+  const registryTypeReplay = blockEntityReplay || meleeTypeReplay
+  const wrappedIds = postSeen || localSessionCommands || mobReplay || inventoryReplay || registryTypeReplay ? new Set() : null
   const receivedRegistries = new Set()
   let expectedRegistries = new Set()
   let expectedDatapackRegistries = []
   let installedDatapackRegistries = new Map()
   const remoteRegisteredChannels = new Set()
   const syncedConfig = new Set()
-  const reply = (id, payload, channel = HANDSHAKE) => client.write('login_plugin_response', {
-    messageId: id,
-    data: wrap(channel, payload)
-  })
+  const requireSocketFreeTypeReplay = () => {
+    if (registryTypeReplay && !isSocketFreePw2ReplayClient(client)) {
+      installedBlockEntityView = undefined
+      installedMeleeTypeView = undefined
+      fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 registry type proofs are only available in an in-memory replay')
+    }
+  }
+  const reply = (id, payload, channel = HANDSHAKE) => {
+    requireSocketFreeTypeReplay()
+    client.write('login_plugin_response', { messageId: id, data: wrap(channel, payload) })
+  }
   const ack = id => reply(id, integer(99))
 
   client.tagHost = '\0FML3\0'
@@ -295,7 +381,8 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   }
 
   client.on('login_plugin_request', guarded('forge_login', ({ messageId, channel, data }) => {
-    if (inventoryReplay && !isLocalInventoryReplayClient(client)) {
+    requireSocketFreeTypeReplay()
+    if (inventoryReplay && !isSocketFreePw2ReplayClient(client)) {
       fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 inventory is only available in an in-memory replay')
     }
     if (channel !== WRAPPER) {
@@ -309,6 +396,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       if (!extension) fail('forge_login', 'UNKNOWN_LOGIN_CHANNEL', 'Unsupported login channel ' + channel)
       const response = extension(data, report)
       if (!Buffer.isBuffer(response)) throw new Error('Local raw login handler must return a Buffer')
+      requireSocketFreeTypeReplay()
       client.write('login_plugin_response', { messageId, data: response })
       return
     }
@@ -385,7 +473,8 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       reply(messageId, response, inner)
       return
     }
-    const r = localSessionCommands || mobReplay || inventoryReplay ? new SessionRegistryReader(payload) : new Reader(payload)
+    const r = localSessionCommands || mobReplay || inventoryReplay || registryTypeReplay
+      ? new SessionRegistryReader(payload) : new Reader(payload)
     const id = r.count(255)
     if (id === 5) {
       // Forge sets noResponse() for display-only metadata.
@@ -439,6 +528,12 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       }
       for (const name of inventoryReplay?.keys() ?? []) {
         if (!expectedRegistries.has(name)) fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + name)
+      }
+      if (blockEntityReplay && !expectedRegistries.has(BLOCK_ENTITIES)) {
+        fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + BLOCK_ENTITIES)
+      }
+      if (meleeTypeReplay && !expectedRegistries.has(MELEE_TYPES)) {
+        fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + MELEE_TYPES)
       }
       listed = true
       report('forge_mod_list', { mods: remote.mods.length, channels: remote.channels.size,
@@ -496,6 +591,22 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
         } catch (err) {
           fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
         }
+      } else if (blockEntityReplay && name === BLOCK_ENTITIES) {
+        try {
+          installedBlockEntityView = blockEntityReplay(snapshot)
+        } catch (err) {
+          fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
+        }
+      } else if (meleeTypeReplay && name === MELEE_TYPES) {
+        try {
+          installedMeleeTypeView = meleeTypeReplay(snapshot)
+        } catch (err) {
+          fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
+        }
+      } else if (registryTypeReplay && (name === BLOCK_ENTITIES || name === MELEE_TYPES)) {
+        // One typed proof cannot cover the other registry even when a
+        // snapshot is missing, empty, or lists a plausible vanilla subset.
+        fail('forge_login', 'UNSUPPORTED_REGISTRY', 'No local registry decoder for ' + name)
       } else if (name === COMMANDS && snapshot && !policy.registries.has(name)) {
         if (snapshot.aliases.size || snapshot.overrides.size || snapshot.blocked.length) {
           fail('forge_login', 'UNSUPPORTED_REGISTRY', 'Command registry includes unsupported remappings.')
@@ -627,6 +738,12 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     },
     getLocalInventoryRegistry (name) {
       return installedInventoryViews?.get(name)
+    },
+    getLocalBlockEntityRegistry () {
+      return installedBlockEntityView
+    },
+    getLocalMeleeTypeRegistry () {
+      return installedMeleeTypeView
     },
     getLocalMobRegistry (name) {
       return installedMobViews?.get(name)

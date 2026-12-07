@@ -1,0 +1,76 @@
+{
+  "scope": "Stock, detached same-boot data only. No network connection, vanilla handlers, player, mod profile activation, or production changes.",
+  "pack": "Prehistoric World 2 9.3.0",
+  "forge": "1.20.1-47.4.20",
+  "tests": {
+    "tests": 605,
+    "pass": 577,
+    "fail": 0,
+    "skipped": 28
+  },
+  "inventory": [
+    {
+      "file": "forge-registry-6.bin",
+      "bytes": 47,
+      "sha256": "55062c4bbf44c3103e24624deebcb1c330c024bde9c0bc81c4164ddb71f251ee"
+    },
+    {
+      "file": "forge-registry-7.bin",
+      "bytes": 18245,
+      "sha256": "61372dffc231c63d91394e208510f669114912b78e37361cfe67a7a2bc87d88e"
+    },
+    {
+      "file": "block-entity-chest-chunk.bin",
+      "bytes": 5,
+      "sha256": "e165ce9f60309b1fb0597316140a3c7c3689fcdd4673ce11038791939ae0dce9"
+    },
+    {
+      "file": "block-entity-chest-data.bin",
+      "bytes": 10,
+      "sha256": "1e497a961ea13dde65bd6c8ea04d45b44c49a75c09aacc6afe4771751346cd51"
+    },
+    {
+      "file": "block-entity-type-authority.tsv",
+      "bytes": 22146,
+      "sha256": "89e8689840661cd2ad722a1d5afc0047adb85c3de6d8b247f9394df4b4f5f44a"
+    },
+    {
+      "file": "block-entity-vault-chunk.bin",
+      "bytes": 46,
+      "sha256": "a03ef77e5a015d6b4b0605ddfbc1f43b2ef74e53f0e6b8e0dd25f235bed6a35b"
+    },
+    {
+      "file": "block-entity-vault-data.bin",
+      "bytes": 51,
+      "sha256": "6a178900c3727339a4f195ef5d3b9c7914420b3c8e65bae7b91d2a59b2776ac2"
+    },
+    {
+      "file": "block-entity-writer-evidence.tsv",
+      "bytes": 571,
+      "sha256": "9ad9a5eba8082e2df8f7eb8375509137973253708de1b31be25b42002dfdd9fe"
+    },
+    {
+      "file": "lrt-melee-authority.tsv",
+      "bytes": 28,
+      "sha256": "f31600afd168ca3f1e489d2d349a63febdfe17d0edc0cb1b4728a29271ba8102"
+    },
+    {
+      "file": "lrt-melee-summary.tsv",
+      "bytes": 161,
+      "sha256": "55c9ae342951bcb9676b89a0b8be776fc2f69cbdbd60cad6b7cc998542581269"
+    },
+    {
+      "file": "lrt-pack-sync.bin",
+      "bytes": 9286,
+      "sha256": "9c43c14ac92a703ea4a9cce2a9441f38b60f0f1832973a93aa456a40909aba37"
+    }
+  ],
+  "lrtMeleeIndexRows": 3,
+  "forgeBuiltInBlockEntityTypeRows": 667,
+  "nativeSpecimens": [
+    "block-entity-chest-data\tdata\tminecraft:chest\t-19\t-7\t42\t-\t-\t10\t1e497a961ea13dde65bd6c8ea04d45b44c49a75c09aacc6afe4771751346cd51",
+    "block-entity-chest-chunk\tchunk\tminecraft:chest\t-19\t-7\t42\t-\t-\t5\te165ce9f60309b1fb0597316140a3c7c3689fcdd4673ce11038791939ae0dce9",
+    "block-entity-vault-data\tdata\tcreate:item_vault\t-19\t-7\t42\t1\t1\t51\t6a178900c3727339a4f195ef5d3b9c7914420b3c8e65bae7b91d2a59b2776ac2",
+    "block-entity-vault-chunk\tchunk\tcreate:item_vault\t-19\t-7\t42\t1\t1\t46\ta03ef77e5a015d6b4b0605ddfbc1f43b2ef74e53f0e6b8e0dd25f235bed6a35b"
+  ]
+}
