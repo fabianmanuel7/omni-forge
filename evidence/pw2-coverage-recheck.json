@@ -1,0 +1,40 @@
+{
+  "scope": "Two isolated stock PW2 boots with offline writers; no player, authentication attempt or join.",
+  "captureSha256": [
+    "180a4ac6dc4399a4b862b0636206e846359a0935762312d9126316a39d1cec8c",
+    "fd4992f4f6ff9a5ed423d5e1bc6510a84270b5f0aee66ed56d0152711b6a7720"
+  ],
+  "sortedCaptureSha256": "1bcf569383c2ae92457a8e52d56d3303f599cc955ef0e86b6c2a3994b17ad9f0",
+  "counts": {
+    "forgeRegistrySnapshots": 28,
+    "datapackRegistries": 56,
+    "forgeConfigDocs": 36
+  },
+  "identicalNamedArtifacts": [
+    {
+      "name": "exposure-lens.nbt",
+      "bytes": 184,
+      "sha256": "54d148a3cc47ae7d46afb59710bc4e293ab8bfa5e93f00679c434af9c7d8047a"
+    },
+    {
+      "name": "create-projectile.nbt",
+      "bytes": 10784,
+      "sha256": "0c0e77c1127d332ebccbd80ad72ae2c87b007da5a32873dfa3332c8734f93722"
+    },
+    {
+      "name": "moonlight-soft-fluids.nbt",
+      "bytes": 46171,
+      "sha256": "0359e115421a06c90c86f3aa30ed80c29590e57f7a75a2dcb5529d1cf7344a47"
+    },
+    {
+      "name": "moonlight-map-markers.nbt",
+      "bytes": 3893,
+      "sha256": "5d12903e72979ce5ad6f90835408d2cc20c072d3c173818dcea14dad70a5b276"
+    },
+    {
+      "name": "framework-play-entity-registry.txt",
+      "bytes": 1122,
+      "sha256": "81fbbac550f7e94a24e1500f8d43f4009d49c5c71ca739188a390d056c46f95b"
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+'use strict'
+
+const assert = require('node:assert/strict')
+const test = require('node:test')
+const { parseRequirements, coverage } = require('./pw2-coverage')
+
+const source = [
+  'kind\tname\tvalue\taux',
+  'mod-list\t-\t371\t175',
+  'registry-advertised\tminecraft:block\t-\t-',
+  'datapack-registry\texposure:lens\t-\t-',
+  'registry-frame\tminecraft:block\t620011\t14696',
+  'forge-config\tforge-server.toml\t1000\t-'
+].join('\n') + '\n'
+
+test('stock requirements parser records registries/configs without contents', () => {
+  const r = parseRequirements(Buffer.from(source))
+  assert.deepEqual(r.modList, { mods: 371, channels: 175 })
+  assert.deepEqual(r.registries, [{ name: 'minecraft:block', entries: 14696, bytes: 620011 }])
+  assert.deepEqual(r.datapackRegistries, ['exposure:lens'])
+  assert.deepEqual(r.configs, [{ name: 'forge-server.toml', bytes: 1000 }])
+  assert.match(r.sha256, /^[0-9a-f]{64}$/)
+})
+
+test('malformed, changed, repeated and incomplete manifest rows are rejected', () => {
+  for (const text of [
+    '\uFEFF' + source,
+    source.replace('371\t175', '371\t99999'),
+    source.replace('registry-frame\tminecraft:block', 'registry-frame\tminecraft:item'),
+    source.replace('620011\t14696', '620011\t60000'),
+    source.replace('datapack-registry\texposure:lens', 'invented\texposure:lens'),
+    source.replace(/registry-frame.*\n/, ''),
+    source + 'forge-config\tforge-server.toml\t1\t-\n',
+    source.slice(0, -1)
+  ]) assert.throws(() => parseRequirements(Buffer.from(text)))
+  assert.throws(() => parseRequirements(Buffer.alloc(129 * 1024)), /size/)
+})
+
+test('coverage classifies every stock-required channel once and never treats a partial review as admission', () => {
+  const scope = coverage(parseRequirements(Buffer.from(source)))
+  assert.equal(scope.joinVerified, false)
+  assert.equal(scope.completeProfile, false)
+  assert.equal(scope.requiredStatusChannels, 93)
+  assert.equal(scope.matchingCoreChannelVersions, 1)
+  assert.equal(scope.channels.length, new Set(scope.channels.map(c => c.name)).size)
+  assert.equal(scope.partiallyReviewedChannels + scope.matchingCoreChannelVersions + scope.otherChannels, 93)
+  assert.deepEqual(scope.channels.find(c => c.name === 'framework:handshake'), {
+    name: 'framework:handshake', version: '1', coverage: 'partial-reviewed', phase: 'four config frames', evidence: 'pw2-audit-framework.md'
+  })
+  assert.equal(scope.forgeRegistries[0].nameKnownToStockValidator, true)
+})
+
+test('committed stock ModList requirements inventory is complete for the recorded Forge queue', () => {
+  const stock = require('../evidence/fixtures/pw2-stock-login-requirements.json')
+  const scope = coverage(stock)
+  assert.equal(scope.forgeRegistrySnapshots, 28)
+  assert.equal(scope.forgeConfigDocs, 36)
+  assert.equal(scope.syncedDatapackRegistries, 56)
+  assert.equal(scope.datapackRegistries.filter(x => x.startsWith('naturalist:')).length, 48)
+  assert.ok(scope.datapackRegistries.includes('exposure:lens'))
+})

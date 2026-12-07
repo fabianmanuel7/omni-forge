@@ -1,0 +1,354 @@
+{
+  "source": "Original Forge login queue in stock PW2 laboratory; no player or login.",
+  "sha256": "180a4ac6dc4399a4b862b0636206e846359a0935762312d9126316a39d1cec8c",
+  "modList": {
+    "mods": 371,
+    "channels": 175
+  },
+  "registries": [
+    {
+      "name": "minecraft:command_argument_type",
+      "bytes": 2005,
+      "entries": 85
+    },
+    {
+      "name": "aether:moa_type",
+      "bytes": 118,
+      "entries": 5
+    },
+    {
+      "name": "minecraft:villager_profession",
+      "bytes": 424,
+      "entries": 18
+    },
+    {
+      "name": "minecraft:item",
+      "bytes": 599527,
+      "entries": 17064
+    },
+    {
+      "name": "minecraft:potion",
+      "bytes": 2853,
+      "entries": 104
+    },
+    {
+      "name": "lrtactical:melee_type",
+      "bytes": 47,
+      "entries": 1
+    },
+    {
+      "name": "minecraft:block_entity_type",
+      "bytes": 18245,
+      "entries": 667
+    },
+    {
+      "name": "forge:display_contexts",
+      "bytes": 241,
+      "entries": 9
+    },
+    {
+      "name": "backpacked:augment_types",
+      "bytes": 311,
+      "entries": 13
+    },
+    {
+      "name": "minecraft:stat_type",
+      "bytes": 193,
+      "entries": 9
+    },
+    {
+      "name": "twilightforest:enforcement",
+      "bytes": 150,
+      "entries": 5
+    },
+    {
+      "name": "minecraft:menu",
+      "bytes": 7183,
+      "entries": 257
+    },
+    {
+      "name": "ae2:keytypes",
+      "bytes": 33,
+      "entries": 2
+    },
+    {
+      "name": "minecraft:fluid",
+      "bytes": 1482,
+      "entries": 52
+    },
+    {
+      "name": "aether:advancement_sound_override",
+      "bytes": 137,
+      "entries": 5
+    },
+    {
+      "name": "minecraft:recipe_serializer",
+      "bytes": 5663,
+      "entries": 177
+    },
+    {
+      "name": "minecraft:sound_event",
+      "bytes": 187854,
+      "entries": 5004
+    },
+    {
+      "name": "minecraft:particle_type",
+      "bytes": 22290,
+      "entries": 731
+    },
+    {
+      "name": "twilightforest:tiny_bird_variant",
+      "bytes": 123,
+      "entries": 4
+    },
+    {
+      "name": "minecraft:painting_variant",
+      "bytes": 3926,
+      "entries": 160
+    },
+    {
+      "name": "forge:fluid_type",
+      "bytes": 607,
+      "entries": 25
+    },
+    {
+      "name": "minecraft:block",
+      "bytes": 546496,
+      "entries": 14696
+    },
+    {
+      "name": "forge:entity_data_serializers",
+      "bytes": 721,
+      "entries": 22
+    },
+    {
+      "name": "minecraft:mob_effect",
+      "bytes": 3908,
+      "entries": 149
+    },
+    {
+      "name": "lrtactical:throwable_type",
+      "bytes": 131,
+      "entries": 5
+    },
+    {
+      "name": "twilightforest:dwarf_rabbit_variant",
+      "bytes": 108,
+      "entries": 3
+    },
+    {
+      "name": "minecraft:enchantment",
+      "bytes": 3565,
+      "entries": 140
+    },
+    {
+      "name": "minecraft:entity_type",
+      "bytes": 35339,
+      "entries": 1216
+    }
+  ],
+  "datapackRegistries": [
+    "moonlight:soft_fluids",
+    "exposure:filter",
+    "naturalist:giraffe_variant",
+    "naturalist:piranha_variant",
+    "naturalist:capybara_variant",
+    "naturalist:ant_variant",
+    "naturalist:bird_variant",
+    "moonlight:map_markers",
+    "naturalist:crab_variant",
+    "naturalist:snake_variant",
+    "naturalist:rhino_variant",
+    "naturalist:lizard_variant",
+    "exposure:color_palette",
+    "twilight:restrictions",
+    "naturalist:alligator_variant",
+    "naturalist:ostrich_variant",
+    "naturalist:snail_variant",
+    "naturalist:dragonfly_variant",
+    "exposure:lens",
+    "naturalist:catfish_variant",
+    "naturalist:komodo_dragon_variant",
+    "naturalist:duck_variant",
+    "naturalist:tiger_variant",
+    "naturalist:deer_variant",
+    "naturalist:vulture_variant",
+    "naturalist:hippo_variant",
+    "naturalist:whale_variant",
+    "naturalist:lion_variant",
+    "naturalist:black_bear_variant",
+    "naturalist:elephant_variant",
+    "naturalist:starfish_variant",
+    "create:potato_projectile/type",
+    "naturalist:jungle_scorpion_variant",
+    "twilight:magic_paintings",
+    "naturalist:bass_variant",
+    "naturalist:hedgehog_variant",
+    "naturalist:tortoise_variant",
+    "naturalist:butterfly_variant",
+    "naturalist:jellyfish_variant",
+    "naturalist:clam_variant",
+    "naturalist:desert_scorpion_variant",
+    "naturalist:lizard_tail_variant",
+    "naturalist:turkey_variant",
+    "naturalist:firefly_variant",
+    "naturalist:giant_isopod_variant",
+    "naturalist:rat_variant",
+    "naturalist:ray_variant",
+    "naturalist:bear_variant",
+    "naturalist:blobfish_variant",
+    "naturalist:mammoth_variant",
+    "naturalist:mole_variant",
+    "naturalist:great_white_shark_variant",
+    "naturalist:anglerfish_variant",
+    "naturalist:caterpillar_variant",
+    "naturalist:zebra_variant",
+    "naturalist:boar_variant"
+  ],
+  "configs": [
+    {
+      "name": "quarryplus-server.toml",
+      "bytes": 119
+    },
+    {
+      "name": "sophisticatedstorage-server.toml",
+      "bytes": 25079
+    },
+    {
+      "name": "wan_ancient_beasts-server.toml",
+      "bytes": 2201
+    },
+    {
+      "name": "charginggadgets-server.toml",
+      "bytes": 112
+    },
+    {
+      "name": "mutantmonsters-server.toml",
+      "bytes": 760
+    },
+    {
+      "name": "create_hypertube-server.toml",
+      "bytes": 1829
+    },
+    {
+      "name": "create_enchantment_industry-server.toml",
+      "bytes": 2177
+    },
+    {
+      "name": "netherchested-server.toml",
+      "bytes": 530
+    },
+    {
+      "name": "create-server.toml",
+      "bytes": 15126
+    },
+    {
+      "name": "exposure-server.toml",
+      "bytes": 5045
+    },
+    {
+      "name": "puzzlesapi-iteminteractions-server.toml",
+      "bytes": 667
+    },
+    {
+      "name": "railways-server.toml",
+      "bytes": 1778
+    },
+    {
+      "name": "forge-server.toml",
+      "bytes": 1765
+    },
+    {
+      "name": "smallships-server.toml",
+      "bytes": 12614
+    },
+    {
+      "name": "lrtactical-server.toml",
+      "bytes": 438
+    },
+    {
+      "name": "securitycraft-server.toml",
+      "bytes": 9091
+    },
+    {
+      "name": "copycats-server.toml",
+      "bytes": 369
+    },
+    {
+      "name": "illagerinvasion-server.toml",
+      "bytes": 1360
+    },
+    {
+      "name": "block_factorys_bosses-server.toml",
+      "bytes": 816
+    },
+    {
+      "name": "lost_aether_content-server.toml",
+      "bytes": 462
+    },
+    {
+      "name": "aether-server.toml",
+      "bytes": 3534
+    },
+    {
+      "name": "easyanvils-server.toml",
+      "bytes": 3420
+    },
+    {
+      "name": "inventorysorter-server.toml",
+      "bytes": 133
+    },
+    {
+      "name": "curios-server.toml",
+      "bytes": 564
+    },
+    {
+      "name": "journeymap-server.toml",
+      "bytes": 543
+    },
+    {
+      "name": "barteringstation-server.toml",
+      "bytes": 521
+    },
+    {
+      "name": "elevatorid-server.toml",
+      "bytes": 608
+    },
+    {
+      "name": "toms_storage-server.toml",
+      "bytes": 1300
+    },
+    {
+      "name": "sophisticatedbackpacks-server.toml",
+      "bytes": 21767
+    },
+    {
+      "name": "universalbonemeal-server.toml",
+      "bytes": 1564
+    },
+    {
+      "name": "tradingpost-server.toml",
+      "bytes": 979
+    },
+    {
+      "name": "corpse-server.toml",
+      "bytes": 988
+    },
+    {
+      "name": "xptome-server.toml",
+      "bytes": 1053
+    },
+    {
+      "name": "easymagic-server.toml",
+      "bytes": 1877
+    },
+    {
+      "name": "tacz-server.toml",
+      "bytes": 3020
+    },
+    {
+      "name": "signpost-server.toml",
+      "bytes": 4551
+    }
+  ]
+}

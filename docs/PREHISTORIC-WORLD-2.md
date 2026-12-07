@@ -135,6 +135,43 @@ identifica qué implementar primero. Captura solo metadatos y no abre
 una conexión de juego: aún falta comprobar la negociación con una cuenta
 autorizada y su consumo mientras carga el mundo.
 
+## Inventario de lo que falta
+
+```sh
+node tools/pw2-coverage.js
+```
+
+El reporte recorre los **93 canales obligatorios** del STATUS de stock:
+1 coincide en versión con el núcleo, 15 tienen revisión parcial del pack y
+77 no figuran con revisión específica. El reporte enlaza
+las revisiones parciales contra los JAR originales. «Revisado» significa
+que se verificaron los mensajes indicados, no que el cliente pueda anunciar
+el canal. Una versión que coincida con el núcleo tampoco prueba un ingreso.
+
+El [inventario de la cola real de Forge](../evidence/fixtures/pw2-stock-login-requirements.json)
+enumera 28 snapshots Forge, 56 registros de datapack y 36 configuraciones.
+48 de los registros de datapack son variantes de Naturalist y usan una
+familia de codecs compartida: conviene tratarlos juntos, sin asumir que
+sus IDs o valores son los mismos en todos los arranques.
+En [dos arranques de prueba](../evidence/pw2-coverage-recheck.json) coincidieron
+los nombres, tamaños y cantidades del inventario cuando se ignoró el orden.
+El orden de los datapacks cambió; las cuatro muestras NBT indicadas abajo
+y la tabla de Framework fueron idénticas en ambos ensayos. Un nombre conocido por el validador base no
+significa que ya acepte las entradas añadidas por mods. Se reproduce así:
+
+```sh
+RUN=$(OMNI_PW2_CAPTURE_REQUIREMENTS=1 \
+  bash tools/real-pw2-post-login.sh /ruta/pack /ruta/jdk17 /ruta/eula.txt /ruta/resultados)
+node tools/pw2-coverage.js --capture "$RUN/pw2-stock-post-frames/requirements.tsv"
+```
+
+- [Exposure](../evidence/pw2-audit-exposure-lens.md): registro de lentes del
+  pack, independiente de su canal de juego. La misma captura verificó los
+  proyectiles de Create, los fluidos y los marcadores de Moonlight.
+- [Backpacked PLAY](../evidence/pw2-audit-backpacked-play.md) y
+  [Framework PLAY](../evidence/pw2-audit-framework-play.md): lectores
+  parciales en laboratorio, nunca anunciados.
+
 ## Laboratorio de adaptadores
 
 - [Create y Steam 'n' Rails](../evidence/pw2-audit-create.md)

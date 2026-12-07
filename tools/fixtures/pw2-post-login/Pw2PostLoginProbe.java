@@ -42,8 +42,11 @@ public final class Pw2PostLoginProbe {
             if (!gather.trySetAccessible()) throw new IllegalAccessException();
             List<byte[]> configs = new ArrayList<>();
             byte[] catalog = null;
+            var requirements = "1".equals(System.getenv("OMNI_PW2_CAPTURE_REQUIREMENTS"))
+                ? new Pw2LoginRequirements() : null;
             for (Object item : (List<?>) gather.invoke(null, NetworkDirection.LOGIN_TO_CLIENT, false)) {
                 if (!(item instanceof NetworkRegistry.LoginPayload payload)) throw new IllegalStateException("Unexpected queue");
+                if (requirements != null) requirements.accept(payload);
                 var buf = payload.getData();
                 String key = payload.getChannelName().toString();
                 int length = buf.readableBytes(), start = buf.readerIndex();
@@ -70,6 +73,15 @@ public final class Pw2PostLoginProbe {
                 Files.write(staged.resolve("backpacked.bin"), catalog);
                 Files.writeString(staged.resolve("ack.txt"), HexFormat.of().formatHex(frameworkAck) + "\n" +
                     HexFormat.of().formatHex(backpackedAck) + "\n");
+                if (requirements != null) requirements.write(staged);
+                if (requirements != null) {
+                    sample("backpacked-play", "omniforge.fixture.Pw2BackpackedPlayEncoder", staged);
+                    sample("framework-play", "omniforge.fixture.Pw2FrameworkPlayEncoder", staged);
+                    if ("1".equals(System.getenv("OMNI_PW2_EXPOSURE_LENS"))) {
+                        try { Pw2ExposureLensProbe.capture(event.getServer(), staged); }
+                        catch (Exception | LinkageError failure) { sampleFailure(staged, "exposure-lens", failure); }
+                    }
+                }
                 Files.move(staged, OUTPUT, StandardCopyOption.ATOMIC_MOVE);
             } finally {
                 if (Files.exists(staged)) {
@@ -82,6 +94,41 @@ public final class Pw2PostLoginProbe {
             try { Files.writeString(Path.of("pw2-stock-post.failed"), error.getClass().getSimpleName() + "\n"); }
             catch (IOException ignored) { System.err.println("PW2 post-login codec fixture failed"); }
         }
+    }
+
+    private static void sample(String prefix, String name, Path staged) throws IOException {
+        Class<?> type;
+        try { type = Class.forName(name); } catch (ClassNotFoundException missing) { return; }
+        catch (LinkageError failure) { sampleFailure(staged, prefix, failure); return; }
+        // Optional writers are isolated; none may spoil the primary login
+        // requirements capture or leave a half-written successful sample.
+        Path scratch = Files.createTempDirectory(staged, ".sample-");
+        try {
+            type.getDeclaredMethod("capture", Path.class).invoke(null, scratch);
+            try (var outputs = Files.list(scratch)) {
+                for (var file : outputs.toList()) Files.move(file, staged.resolve(file.getFileName()));
+            }
+        } catch (Exception | LinkageError failure) {
+            sampleFailure(staged, prefix, failure);
+        } finally {
+            try (var outputs = Files.list(scratch)) { for (var file : outputs.toList()) Files.delete(file); }
+            Files.delete(scratch);
+        }
+    }
+
+    private static void sampleFailure(Path target, String label, Throwable error) throws IOException {
+        Throwable cause = error;
+        for (int i = 0; i < 6 && cause.getCause() != null; i++) cause = cause.getCause();
+        if (cause instanceof VirtualMachineError fatal) throw fatal;
+        if (cause instanceof ThreadDeath fatal) throw fatal;
+        String where = "";
+        for (var element : cause.getStackTrace()) {
+            if (element.getClassName().startsWith("omniforge.fixture.")) {
+                where = " " + element.getClassName() + ":" + element.getLineNumber();
+                break;
+            }
+        }
+        Files.writeString(target.resolve(label + ".failed"), cause.getClass().getSimpleName() + where + "\n");
     }
 
     private static byte[] ack(String networkClass, String getter, int expected) throws Exception {

@@ -9,6 +9,12 @@ fail() { printf '%s\n' "$*" >&2; exit 1; }
 pack=$(realpath -e -- "$1"); jdk=$(realpath -e -- "$2")
 eula=$(realpath -e -- "$3"); results=$(realpath -e -- "$4")
 port=${5:-25743}
+requirements=${OMNI_PW2_CAPTURE_REQUIREMENTS:-0}
+[[ "$requirements" == 0 || "$requirements" == 1 ]] || fail 'OMNI_PW2_CAPTURE_REQUIREMENTS must be 0 or 1'
+samples=${OMNI_PW2_CAPTURE_PLAY_SAMPLES:-0}
+exposure=${OMNI_PW2_EXPOSURE_LENS:-0}
+[[ "$exposure" == 0 || ( "$exposure" == 1 && "$requirements" == 1 ) ]] || fail 'Exposure sample requires the stock lab requirements capture'
+[[ "$samples" == 0 || ( "$samples" == 1 && "$requirements" == 1 ) ]] || fail 'PLAY samples require the stock lab requirements capture'
 [[ "$port" =~ ^[1-9][0-9]{0,4}$ ]] && (( port >= 1024 && port <= 65535 )) || fail 'Invalid port'
 [[ -d "$pack" && -d "$results" && "$results" != "$pack" && "$results" != "$pack/"* && -f "$eula" ]] || fail "$usage"
 for tool in java javac jar; do [[ -x "$jdk/bin/$tool" ]] || fail 'Use a complete Java 17 JDK'; done
@@ -56,7 +62,13 @@ cp -- "$eula" eula.txt
 mkdir -p probe/META-INF home tmp
 cp -- "$fixture/mods.toml" probe/META-INF/
 classpath="$forge/forge-1.20.1-47.4.20-server.jar:$(find libraries -type f -name '*.jar' | LC_ALL=C sort | paste -sd:)"
-"$jdk/bin/javac" --release 17 -proc:none -cp "$classpath" -d probe "$fixture/Pw2PostLoginProbe.java"
+sources=("$fixture/Pw2PostLoginProbe.java" "$fixture/Pw2LoginRequirements.java" "$fixture/Pw2ExposureLensProbe.java")
+if [[ "$samples" == 1 ]]; then
+  for src in pw2-backpacked-play-encoder.java pw2-framework-play-encoder.java; do
+    if [[ -f "$here/../client/addons/$src" ]]; then sources+=("$here/../client/addons/$src"); fi
+  done
+fi
+"$jdk/bin/javac" --release 17 -proc:none -cp "$classpath" -d probe "${sources[@]}"
 "$jdk/bin/jar" --create --file mods/omni-pw2-local-post-probe.jar -C probe .
 cat > server.properties <<PROPS
 server-ip=127.0.0.1
@@ -78,7 +90,7 @@ sed -i -E "s/^port=.*/port=$port/; s/^bind_address=.*/bind_address=127.0.0.1/" "
 grep -Fxq "port=$port" "$voice" && grep -Fxq 'bind_address=127.0.0.1' "$voice" || fail 'Voice Chat must bind to loopback'
 mkfifo commands
 exec 3<>commands
-HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" OMNI_PW2_POST_CAPTURE=1 \
+HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" OMNI_PW2_POST_CAPTURE=1 OMNI_PW2_CAPTURE_REQUIREMENTS="$requirements" OMNI_PW2_EXPOSURE_LENS="$exposure" \
   "$jdk/bin/java" -Xms128M -Xmx2048M -XX:ActiveProcessorCount=2 -XX:+ExitOnOutOfMemoryError \
   -Dforge.disableUpdateCheck=true "-Duser.home=$server/home" "-Djava.io.tmpdir=$server/tmp" \
   @"$forge/unix_args.txt" nogui <&3 3<&- >"$run/console.log" 2>&1 &
