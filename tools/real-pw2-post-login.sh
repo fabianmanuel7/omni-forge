@@ -18,6 +18,8 @@ remaining=${OMNI_PW2_REMAINING_DATAPACKS:-0}
 libraries_play=${OMNI_PW2_LIBRARY_PLAY:-0}
 registry_frames=${OMNI_PW2_REGISTRY_FRAMES:-0}
 phase_proof=${OMNI_PW2_PHASE_PROOF:-0}
+mob_types=${OMNI_PW2_MOB_TYPES:-0}
+[[ "$mob_types" == 0 || ( "$mob_types" == 1 && "$registry_frames" == 1 ) ]] || fail 'Mob metadata requires same-boot registry frames'
 stock_sound=${OMNI_PW2_STOCK_SOUND:-0}
 stock_command_tree=${OMNI_PW2_FULL_COMMAND_TREE:-0}
 [[ "$stock_sound" == 0 || ( "$stock_sound" == 1 && "$registry_frames" == 1 ) ]] || fail 'Stock sound samples require same-boot registry frames'
@@ -103,6 +105,10 @@ fi
 if [[ "$phase_proof" == 1 ]]; then
   sources+=("$fixture/Pw2CommandArgumentsProbe.java")
 fi
+if [[ "$mob_types" == 1 ]]; then
+  sources+=("$fixture/Pw2MobTypesProbe.java")
+  classpath="$classpath:mods/aether-1.20.1-1.5.2-neoforge.jar"
+fi
 if [[ "$stock_sound" == 1 ]]; then sources+=("$fixture/Pw2StockSoundProbe.java"); fi
 if [[ "$stock_command_tree" == 1 ]]; then sources+=("$fixture/Pw2FullCommandTreeProbe.java"); fi
 if [[ "$full_login" == 1 ]]; then sources+=("$fixture/Pw2FullLoginProbe.java"); fi
@@ -136,7 +142,7 @@ sed -i -E "s/^port=.*/port=$port/; s/^bind_address=.*/bind_address=127.0.0.1/" "
 grep -Fxq "port=$port" "$voice" && grep -Fxq 'bind_address=127.0.0.1' "$voice" || fail 'Voice Chat must bind to loopback'
 mkfifo commands
 exec 3<>commands
-HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" OMNI_PW2_POST_CAPTURE=1 OMNI_PW2_CAPTURE_REQUIREMENTS="$requirements" OMNI_PW2_EXPOSURE_LENS="$exposure" OMNI_PW2_NATURALIST="$naturalist" OMNI_PW2_REMAINING_DATAPACKS="$remaining" OMNI_PW2_LIBRARY_PLAY="$libraries_play" OMNI_PW2_REGISTRY_FRAMES="$registry_frames" OMNI_PW2_PHASE_PROOF="$phase_proof" OMNI_PW2_STOCK_SOUND="$stock_sound" OMNI_PW2_FULL_COMMAND_TREE="$stock_command_tree" OMNI_PW2_FULL_LOGIN="$full_login" OMNI_PW2_REMAINING_COMMANDS="$remaining_commands" OMNI_PW2_COMMAND_CATALOG="$command_catalog" OMNI_PW2_FLUID_RELATIONS="$fluid_relations" OMNI_PW2_CHANNEL_INVENTORY="$channel_inventory" OMNI_PW2_BAGUS_PLAY="$bagus_play" OMNI_PW2_BAGUS_ITEM_DIALOG="$bagus_item_dialog" \
+HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" OMNI_PW2_POST_CAPTURE=1 OMNI_PW2_CAPTURE_REQUIREMENTS="$requirements" OMNI_PW2_EXPOSURE_LENS="$exposure" OMNI_PW2_NATURALIST="$naturalist" OMNI_PW2_REMAINING_DATAPACKS="$remaining" OMNI_PW2_LIBRARY_PLAY="$libraries_play" OMNI_PW2_REGISTRY_FRAMES="$registry_frames" OMNI_PW2_PHASE_PROOF="$phase_proof" OMNI_PW2_STOCK_SOUND="$stock_sound" OMNI_PW2_FULL_COMMAND_TREE="$stock_command_tree" OMNI_PW2_FULL_LOGIN="$full_login" OMNI_PW2_MOB_TYPES="$mob_types" OMNI_PW2_REMAINING_COMMANDS="$remaining_commands" OMNI_PW2_COMMAND_CATALOG="$command_catalog" OMNI_PW2_FLUID_RELATIONS="$fluid_relations" OMNI_PW2_CHANNEL_INVENTORY="$channel_inventory" OMNI_PW2_BAGUS_PLAY="$bagus_play" OMNI_PW2_BAGUS_ITEM_DIALOG="$bagus_item_dialog" \
   "$jdk/bin/java" -Xms128M -Xmx2048M -XX:ActiveProcessorCount=2 -XX:+ExitOnOutOfMemoryError \
   -Dforge.disableUpdateCheck=true "-Duser.home=$server/home" "-Djava.io.tmpdir=$server/tmp" \
   @"$forge/unix_args.txt" nogui <&3 3<&- >"$run/console.log" 2>&1 &
@@ -214,6 +220,12 @@ if [[ "$remaining_commands" == 1 ]]; then
   [[ ! -f pw2-stock-post-frames/remaining-commands.failed ]] || fail "Remaining commands fixture failed: $(cat pw2-stock-post-frames/remaining-commands.failed) ($run)"
   [[ -s pw2-stock-post-frames/remaining-commands.tsv ]] && compgen -G 'pw2-stock-post-frames/remaining-command-*.bin' >/dev/null ||
     fail "Missing remaining command evidence: $run"
+fi
+if [[ "$mob_types" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/mob-types.failed ]] || fail "Mob metadata failed: $(cat pw2-stock-post-frames/mob-types.failed) ($run)"
+  for file in moa-types.tsv villager-types.tsv villager-professions.tsv villager-data.tsv; do
+    [[ -s "pw2-stock-post-frames/$file" ]] || fail "Missing native mob records: $file ($run)"
+  done
 fi
 if [[ "$stock_sound" == 1 ]]; then
   [[ ! -f pw2-stock-post-frames/stock-sound.failed ]] || fail "Stock sound writer failed: $(cat pw2-stock-post-frames/stock-sound.failed) ($run)"

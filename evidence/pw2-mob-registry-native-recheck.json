@@ -1,0 +1,179 @@
+{
+  "scope": "Original stock Forge and entity metadata writers, no socket/client/player/profile or production.",
+  "firstRegistryFrames": [
+    {
+      "name": "minecraft:command_argument_type",
+      "frame": "forge-registry-1.bin",
+      "bytes": 2005,
+      "sha256": "c3ebf4dfb455e483e950cc5745da3d8aa796c183f8b8246373cf13a6b70de5e3"
+    },
+    {
+      "name": "aether:moa_type",
+      "frame": "forge-registry-2.bin",
+      "bytes": 118,
+      "sha256": "b99085cc1a9bbcb360d36c878ea19baa3b62e47d2ec5d97b7c63c2a916339c80"
+    },
+    {
+      "name": "minecraft:villager_profession",
+      "frame": "forge-registry-3.bin",
+      "bytes": 424,
+      "sha256": "e6c05e047e212063d380fd6afdbf3b371ffe8dbfc083a7e29c590b8465f8c91d"
+    },
+    {
+      "name": "minecraft:item",
+      "frame": "forge-registry-4.bin",
+      "bytes": 599527,
+      "sha256": "c19b732e9d89e5160e1b95791027aeefe90d4bed861231819acbba5a57f8badf"
+    },
+    {
+      "name": "minecraft:potion",
+      "frame": "forge-registry-5.bin",
+      "bytes": 2853,
+      "sha256": "7539788b5de42146514db2466225bd7ed6d6767139aae79da41944bcb387d449"
+    }
+  ],
+  "moaTypes": 5,
+  "villagerTypes": 7,
+  "villagerProfessions": 18,
+  "manifest": [
+    {
+      "name": "moa-types.tsv",
+      "length": 947,
+      "sha256": "7b0a34961951e1611d6664c9f3e6018c0b266891f1eb248fd1e5d1c0a1d688ed"
+    },
+    {
+      "name": "villager-types.tsv",
+      "length": 138,
+      "sha256": "5e4ffc7eaea5a962e144e0a2a926f0c65a5587cb99d970051a15c70a234dd857"
+    },
+    {
+      "name": "villager-professions.tsv",
+      "length": 422,
+      "sha256": "1f1d2c578f7e96530a770cf5ed95effdce3bc4b62c80249fe2975ac3ec50418f"
+    },
+    {
+      "name": "villager-data.tsv",
+      "length": 1449,
+      "sha256": "47841f71a63c4400a289a6a5d0b294bec3f8db228e52c8f9989a2756bb83bcda"
+    }
+  ],
+  "moaSamples": [
+    {
+      "name": "moa-type-2.bin",
+      "length": 13,
+      "sha256": "6518c3d97f53b361e73358dbb16eda6d2f3b5ba77452ff34b88174ae7441163c"
+    },
+    {
+      "name": "moa-type-0.bin",
+      "length": 12,
+      "sha256": "6c120289f685c2113afa9de8615cb60d6ca3b03bd29595130718c5bab68f041d"
+    },
+    {
+      "name": "moa-type-3.bin",
+      "length": 26,
+      "sha256": "67224aee905cf9c2ded6fccc54ccb7ddb8211d41752d05a626a179ac9db63adb"
+    },
+    {
+      "name": "moa-type-4.bin",
+      "length": 27,
+      "sha256": "0125b592e06f75353d28de4621fd92eec24beda3ac141e05d34f3e560577b977"
+    },
+    {
+      "name": "moa-type-1.bin",
+      "length": 13,
+      "sha256": "c40f46be6f5854ca2ca6caae8202b2e41b3775149156498a94a05580bbb81373"
+    }
+  ],
+  "villagerSamples": [
+    {
+      "name": "villager-data-16.bin",
+      "length": 3,
+      "sha256": "e276a6d2382bbd8fab854aaf3c767c9d59d495b81175feeb2ee67860b0c10ed8"
+    },
+    {
+      "name": "villager-data-1.bin",
+      "length": 3,
+      "sha256": "5e98aaa886032724db1ffd795b2f63b93a1d90f236e77eabfcc2913e4dd6e1d6"
+    },
+    {
+      "name": "villager-data-2.bin",
+      "length": 3,
+      "sha256": "f63893d26c31b9b18b52648ea348b6184f9f02f0c53334e512ea2081c357a371"
+    },
+    {
+      "name": "villager-data-3.bin",
+      "length": 3,
+      "sha256": "03a8dfd0eafc7079dade6653c6e50078b38ae800342c2919f7a8fab6e4dc3b99"
+    },
+    {
+      "name": "villager-data-4.bin",
+      "length": 3,
+      "sha256": "d6071db5fcb6c3de706eb9a2405fc0a663ac1029cdec4cc383fa8d4a7a2d5b9c"
+    },
+    {
+      "name": "villager-data-5.bin",
+      "length": 3,
+      "sha256": "81cf3a1a030218e4edfbcf812b23063b577153b7691be27de8499ea4fe8d5603"
+    },
+    {
+      "name": "villager-data-6.bin",
+      "length": 3,
+      "sha256": "72ac1169057e3bca8f98689aa6a49d7c1ec3cafe54c8da47a5db627d60a19ae9"
+    },
+    {
+      "name": "villager-data-7.bin",
+      "length": 3,
+      "sha256": "4dd4a31390bf6d87ee6396dc0c9e37d9d2c650a8ae1f5346bc9a647c22d257be"
+    },
+    {
+      "name": "villager-data-15.bin",
+      "length": 3,
+      "sha256": "f70d8f25a546c0e2b5fd8f3ffd1ef1a68644bd71c7209aeefc3d60352805afec"
+    },
+    {
+      "name": "villager-data-8.bin",
+      "length": 3,
+      "sha256": "84e85460ff228de9939be9ec1d38f231947680aa98fb59442934a849f4cca81c"
+    },
+    {
+      "name": "villager-data-9.bin",
+      "length": 3,
+      "sha256": "f7cb873b038ae4c1fdab3c30fc7a967b9a6171f9ac2ef0332bb6594883959b89"
+    },
+    {
+      "name": "villager-data-10.bin",
+      "length": 3,
+      "sha256": "79f5752bb79c68d9092859cc76c1ab105af96c26f17e7d2226db07e6d4f04a62"
+    },
+    {
+      "name": "villager-data-11.bin",
+      "length": 3,
+      "sha256": "c632e8f45aa3bf1f6b2b3790c690d3a13b2467de2a95a701d24217d61620e7e3"
+    },
+    {
+      "name": "villager-data-0.bin",
+      "length": 3,
+      "sha256": "c7e90950c96b0d7141ab3533ededbb3517f2c2a1b1e0a50eb48c17cd70019429"
+    },
+    {
+      "name": "villager-data-17.bin",
+      "length": 3,
+      "sha256": "7907d35d07fe76f7d8607bbf9041ba70a761086751c1fb66555c807ca3dc8d87"
+    },
+    {
+      "name": "villager-data-12.bin",
+      "length": 3,
+      "sha256": "3a3c41b6ba3e729f977cd1864893c959e17a42b25faeb964611929d45d788659"
+    },
+    {
+      "name": "villager-data-13.bin",
+      "length": 3,
+      "sha256": "8e5786a9c931329f4e2027d1c76aebbd5323b0fbc03de00ed0a7aafdb90fa024"
+    },
+    {
+      "name": "villager-data-14.bin",
+      "length": 3,
+      "sha256": "25e8ff26ab9bccffd1bf32325e800082d3173d695b975b899727a65107a8a674"
+    }
+  ]
+}

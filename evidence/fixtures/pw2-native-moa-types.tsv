@@ -1,0 +1,6 @@
+name	id	egg	maxJumps	speedBits	spawnChance	moaTexture	saddleTexture	file
+aether:black	2	aether:black_moa_egg	8	1042200658	25	aether:textures/entity/mobs/moa/black_moa.png	aether:textures/entity/mobs/moa/black_moa_saddle.png	moa-type-2.bin
+aether:blue	0	aether:blue_moa_egg	3	1042200658	100	aether:textures/entity/mobs/moa/blue_moa.png	aether:textures/entity/mobs/moa/moa_saddle.png	moa-type-0.bin
+lost_aether_content:brown	3	lost_aether_content:brown_moa_egg	3	1045220557	0	lost_aether_content:textures/entity/moa/brown_moa.png	aether:textures/entity/mobs/moa/moa_saddle.png	moa-type-3.bin
+lost_aether_content:orange	4	lost_aether_content:orange_moa_egg	2	1050253722	30	lost_aether_content:textures/entity/moa/orange_moa.png	aether:textures/entity/mobs/moa/moa_saddle.png	moa-type-4.bin
+aether:white	1	aether:white_moa_egg	4	1042200658	50	aether:textures/entity/mobs/moa/white_moa.png	aether:textures/entity/mobs/moa/moa_saddle.png	moa-type-1.bin

@@ -11,6 +11,68 @@ const WRAPPER = 'fml:loginwrapper'
 const HANDSHAKE = 'fml:handshake'
 const PLATFORM_CHANNELS = new Set(['fml:play', HANDSHAKE, WRAPPER])
 const COMMANDS = 'minecraft:command_argument_type'
+const MOA = 'aether:moa_type'
+const PROFESSION = 'minecraft:villager_profession'
+
+// Private, opt-in replay only. Take ownership of the bounded writer specimens
+// and use only the canonical codecs. Never register a network capability or
+// retain raw registry frames. The lab supplies both sources from one boot.
+function prepareLocalMobReplay (options, policy, client) {
+  if (!options || client.version !== '1.20.1' || client.socket || typeof client.setSocket === 'function' ||
+      Object.getPrototypeOf(options) !== Object.prototype || !Object.keys(options).length ||
+      Object.keys(options).some(key => ![MOA, PROFESSION].includes(key) || policy.registries.has(key))) {
+    throw new Error('Expected exclusive PW2 mob evidence on an in-memory client')
+  }
+  const installers = new Map()
+  for (const [registry, evidence] of Object.entries(options)) {
+    const isMoa = registry === MOA
+    const count = isMoa ? 5 : 18
+    if (!evidence || !Array.isArray(evidence.samples) || evidence.samples.length !== count) {
+      throw new Error('Missing original PW2 mob specimens')
+    }
+    const samples = new Map()
+    for (const row of evidence.samples) {
+      if (!row || typeof row.name !== 'string' || row.name.length > 256 ||
+          !RESOURCE.test(row.name) || /\s/.test(row.name) || samples.has(row.name) ||
+          !Buffer.isBuffer(row.body) || !row.body.length || row.body.length > (isMoa ? 520 : 15) ||
+          (!isMoa && (typeof row.type !== 'string' || row.type.length > 256 || !RESOURCE.test(row.type) ||
+            /\s/.test(row.type) || !Number.isSafeInteger(row.level) || row.level < 1 || row.level > 0x7fffffff))) {
+        throw new Error('Invalid original PW2 mob specimen')
+      }
+      samples.set(row.name, { body: Buffer.from(row.body), type: row.type, level: row.level })
+    }
+    let project, verify
+    if (isMoa) {
+      project = require('./addons/pw2-moa-types').makePw2MoaTypeInstaller(evidence.types)
+      verify = (view, name, id, sample) => {
+        const row = view.resolveEntityType(sample.body)
+        return row.id === id && row.name === name && row === view.getById(id) &&
+          view.encodeEntityType(row).equals(sample.body)
+      }
+    } else {
+      const v = require('./addons/pw2-villager-data')
+      const tables = v.createPw2VillagerRegistryEvidence(evidence.types, evidence.professions)
+      project = snapshot => v.projectPw2VillagerData(snapshot, tables)
+      verify = (view, name, id, sample) => {
+        const row = v.decodePw2VillagerData(sample.body, view)
+        return row.profession.id === id && row.profession.name === name &&
+          row.type.name === sample.type && row.level === sample.level &&
+          v.encodePw2VillagerData(row, view).equals(sample.body)
+      }
+    }
+    installers.set(registry, snapshot => {
+      if (!snapshot) throw new Error('Missing full snapshot')
+      const view = project(snapshot)
+      if (view.count !== count || snapshot.entries.size !== count) throw new Error('Incomplete PW2 mob projection')
+      for (const [name, id] of snapshot.entries) {
+        const sample = samples.get(name)
+        if (!sample || !verify(view, name, id, sample)) throw new Error('PW2 native consumer mismatch: ' + name)
+      }
+      return view
+    })
+  }
+  return installers
+}
 
 // A leading UTF-8 BOM is not part of any real Forge registry key. Do not
 // normalize one into the name of an audited parser in the private replay.
@@ -87,7 +149,7 @@ function readSnapshot (r) {
 }
 
 function attachFml3 (client, { inventory, policy, onFailure, report, localPlayObservers, localLoginExtensions,
-  localTierOrderDecoder, localDatapackBatch, localSessionCommands }) {
+  localTierOrderDecoder, localDatapackBatch, localSessionCommands, localMobRegistryEvidence }) {
   // An in-memory replay candidate, not a profile capability. Ordinary
   // sessions neither load PW2 readers nor forward raw NBT to this path.
   if (localDatapackBatch !== undefined &&
@@ -104,6 +166,8 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
      client.socket || typeof client.setSocket === 'function')) {
     throw new Error('Expected an exclusive original PW2 command decoder on an in-memory client')
   }
+  const mobReplay = localMobRegistryEvidence === undefined ? null : prepareLocalMobReplay(localMobRegistryEvidence, policy, client)
+  const installedMobViews = mobReplay ? new Map() : null
   let installedCommandSchema
   let batchInstalled = false
   let listed = false
@@ -120,7 +184,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   const postSeen = policy.postLogin?.size ? new Map() : null
   // The PW2 post-list lane uses Forge's single wrapped queue. Bound all
   // transaction IDs when enabled, including core frames; exclude raw queries.
-  const wrappedIds = postSeen || localSessionCommands ? new Set() : null
+  const wrappedIds = postSeen || localSessionCommands || mobReplay ? new Set() : null
   const receivedRegistries = new Set()
   let expectedRegistries = new Set()
   let expectedDatapackRegistries = []
@@ -236,7 +300,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       reply(messageId, response, inner)
       return
     }
-    const r = localSessionCommands ? new SessionRegistryReader(payload) : new Reader(payload)
+    const r = localSessionCommands || mobReplay ? new SessionRegistryReader(payload) : new Reader(payload)
     const id = r.count(255)
     if (id === 5) {
       // Forge sets noResponse() for display-only metadata.
@@ -285,6 +349,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       if (localSessionCommands && !expectedRegistries.has(COMMANDS)) {
         fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise its command argument registry')
       }
+      for (const name of mobReplay?.keys() ?? []) {
+        if (!expectedRegistries.has(name)) fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + name)
+      }
       listed = true
       report('forge_mod_list', { mods: remote.mods.length, channels: remote.channels.size,
         implementedChannels: negotiated.size, registries: remote.registries.length })
@@ -324,6 +391,14 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
           installedCommandSchema = localSessionCommands.install(snapshot)
         } catch (err) {
           fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 command registry: ' + err.message)
+        }
+      } else if (mobReplay && (name === MOA || name === PROFESSION)) {
+        try {
+          const install = mobReplay.get(name)
+          if (!install) throw new Error('No independent native mob authority')
+          installedMobViews.set(name, install(snapshot))
+        } catch (err) {
+          fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
         }
       } else if (name === COMMANDS && snapshot && !policy.registries.has(name)) {
         if (snapshot.aliases.size || snapshot.overrides.size || snapshot.blocked.length) {
@@ -453,6 +528,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     },
     getDatapackRegistry (name) {
       return installedDatapackRegistries.get(name)
+    },
+    getLocalMobRegistry (name) {
+      return installedMobViews?.get(name)
     },
     getLocalCommandSchema () {
       return installedCommandSchema

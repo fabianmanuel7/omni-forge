@@ -1,0 +1,11 @@
+{
+  "source": "PW2 9.3.0, Forge 47.4.20. Original RegistryData body; Pw2MobTypesProbe native getters and original entity data value writers from the same isolated startup. Numeric IDs are examples from this one capture.",
+  "registryHex": "030f6165746865723a6d6f615f7479706501050c6165746865723a626c61636b020b6165746865723a626c7565000c6165746865723a776869746501196c6f73745f6165746865725f636f6e74656e743a62726f776e031a6c6f73745f6165746865725f636f6e74656e743a6f72616e676504000000",
+  "entityBodyHex": {
+    "aether:black": "0c6165746865723a626c61636b",
+    "aether:blue": "0b6165746865723a626c7565",
+    "lost_aether_content:brown": "196c6f73745f6165746865725f636f6e74656e743a62726f776e",
+    "lost_aether_content:orange": "1a6c6f73745f6165746865725f636f6e74656e743a6f72616e6765",
+    "aether:white": "0c6165746865723a7768697465"
+  }
+}
