@@ -1,0 +1,80 @@
+{
+  "pack": "Prehistoric World 2 9.3.0",
+  "forge": "47.4.20",
+  "scope": "Original registered writers and detached readers on a stock disposable server. No player login, live handlers, or actual channel admission.",
+  "verifiedSyntheticFrames": {
+    "comforts": {
+      "comforts-auto-sleep.bin": {
+        "bytes": 13,
+        "sha256": "04534a8aa5b5f4d12f245bf48d5a47b470430839af8fc4a7c1dcc18031eaffbe"
+      },
+      "comforts-auto-sleep-extremes.bin": {
+        "bytes": 13,
+        "sha256": "e2a280414920213b5004b0630fc718f345a2820c78c4041daaf776e91d7091d3"
+      },
+      "comforts-place-bag.bin": {
+        "bytes": 28,
+        "sha256": "d4c42c059df68b2165afe3f7307d0af40fc94ff804eabded3a504a5c66890485"
+      },
+      "comforts-place-bag-origin.bin": {
+        "bytes": 28,
+        "sha256": "dca08276f891ad66b6611cd2ccde0a5a3d9b3b417a80ea6e1c66bb71a11c41c1"
+      }
+    },
+    "mezzConfig": {
+      "mezz-chunks-native-a.bin": {
+        "bytes": 207,
+        "sha256": "20cc19f0769526b830776373d09aa6007cf8fe6350eb30f0100710626edc7240"
+      },
+      "mezz-chunks-native-b.bin": {
+        "bytes": 208,
+        "sha256": "b9fefb3b6d75206a118a69cae86a5085b24d1dea984cdc25fc9f705ceee96c48"
+      }
+    },
+    "disenchanting": {
+      "disenchanting-config-all-off.bin": {
+        "bytes": 9,
+        "sha256": "a536aa3cede6ea3c1f3e0357c3c60e0f216a8c89b853df13b29daa8f85065dfb"
+      },
+      "disenchanting-config-alternating.bin": {
+        "bytes": 9,
+        "sha256": "8083a1deb8516a14d88dce0f1a17dbce735745cded40d9c8b9f1bd3edcfd6bb2"
+      },
+      "disenchanting-config-reverse.bin": {
+        "bytes": 9,
+        "sha256": "2a199a7cb4ac6e25bdf5dc148cff6b43bcedf0753457798df6d5b03049934a03"
+      },
+      "disenchanting-config-cross.bin": {
+        "bytes": 9,
+        "sha256": "4701d689a85969f2990bfe88265f773ffdc4b6a12daf465561082b54e210a524"
+      }
+    },
+    "tacz": {
+      "tacz-clock-notice.bin": {
+        "bytes": 1,
+        "sha256": "ffe679bb831c95b67dc17819c63c5090d221aac6f4c7bf530f594ab43d21fa1e"
+      },
+      "tacz-clock-ack.bin": {
+        "bytes": 1,
+        "sha256": "36a9e7f1c95b82ffb99743e0c5c4ce95d83c9a430aac59f84ef3cbfab6145068"
+      },
+      "tacz-assets-empty.bin": {
+        "bytes": 42,
+        "sha256": "d817689e6bbda63e6928515f253235ab06a7d5db1b431e0d58bd39501f28a604"
+      }
+    }
+  },
+  "mezzConfigSynchronizedSchemas": 1,
+  "mezzConfigSyntheticBooleanFields": 3,
+  "disenchantingSameBootStockFrameVerified": true,
+  "taczDetachedMultipartFrames": 2,
+  "taczStockCacheShape": {
+    "parts": 1,
+    "compressedBytes": 27493,
+    "uncompressedBytes": 206665,
+    "maxExpectedPartBytes": 27493
+  },
+  "joinVerified": false,
+  "defaultAdmissionChanged": false,
+  "ec2RssMeasured": false
+}

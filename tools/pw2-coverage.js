@@ -7,6 +7,7 @@ const { createHash } = require('node:crypto')
 const { RESOURCE } = require('../client/codecs')
 const { BASE_REGISTRIES } = require('../client/forge-stock')
 const { CORE } = require('../client/policy')
+const { CHANNELS: verifiedServerMarkers } = require('../client/addons/pw2-marker-channels')
 const { fingerprint } = require('./prehistoric-status')
 const status = require('../evidence/prehistoric-world-2-9.3.0.json')
 
@@ -20,19 +21,25 @@ const reviewed = Object.freeze({
   'blueprint:net': ['BP1', 'three passive play sample IDs', 'pw2-audit-library-play.md'],
   'backpacked:play': ['1', 'catalog and play samples', 'pw2-audit-backpacked-play.md'],
   'citadel:main_channel': ['1', 'play samples', 'pw2-audit-citadel.md'],
-  'comforts:main': ['1', 'play samples', 'pw2-audit-polymorph-comforts.md'],
+  'comforts:main': ['1', 'two native sleeping-bag PLAY messages; not sent at login', 'pw2-startup-config-recheck.json'],
   'create:main': ['3', 'play samples', 'pw2-audit-create.md'],
   'curios:main': ['1', 'play samples', 'pw2-audit-curios.md'],
+  'disenchanting_table:disenchanting_table': ['1', 'native PLAY ID 1 settings; ID 2 not implemented', 'pw2-startup-config-recheck.json'],
   'exposure:packets': ['1', 'three passive play samples', 'pw2-audit-exposure-twilight.md'],
   'framework:play': ['1', 'play samples', 'pw2-audit-framework-play.md'],
   'framework:handshake': ['1', 'four config frames', 'pw2-audit-framework.md'],
   'geckolib:main': ['2', 'twelve passive animation sample IDs', 'pw2-audit-library-play.md'],
   'glitchcore:config_sync': ['1', 'same-boot native receive and session-local config projection', 'pw2-audit-glitchcore.md'],
   'lootr:main_network_channel': ['2', 'play samples', 'pw2-audit-lootr.md'],
+  'mezz_config:server_config': ['2', 'native ID 0 identity and ID 1 scoped JEI schema; passive presence only', 'pw2-startup-config-recheck.json'],
+  'moonlight:channel': ['0', 'native PLAY ID 4 startup notice only', 'pw2-startup-play-recheck.json'],
   'polymorph:main': ['1', 'play samples', 'pw2-audit-polymorph-comforts.md'],
   'sereneseasons:main': ['1', 'same-boot native receive and dimension-bound cycle projection', 'pw2-audit-serene-seasons-native.md'],
-  'supermartijn642configlib:sync_configs': ['1.1.8', 'play samples', 'pw2-audit-supermartijn.md'],
+  'signpost:main': ['1', 'native PLAY ID 206 startup notice only', 'pw2-startup-play-recheck.json'],
+  'supplementaries:channel': ['0', 'native PLAY ID 2 username-map framing only', 'pw2-startup-play-recheck.json'],
+  'supermartijn642configlib:sync_configs': ['1.1.8', 'native PLAY ID 0; 25 scoped Better Archeology fields', 'pw2-audit-supermartijn.md'],
   'tacz:handshake': ['1.0.14', 'early entity mapping', 'pw2-audit-tacz-entity-sync.md'],
+  'tacz:network': ['1.0.14', 'native PLAY ID 23 metadata and clock IDs 31/32; no outgoing reply or asset install', 'pw2-startup-config-recheck.json'],
   'tacztweaks:handshake': ['2.15', 'early config frame', 'pw2-audit-tacz-tweaks.md'],
   'twilightforest:channel': ['2', 'two passive play message IDs', 'pw2-audit-exposure-twilight.md'],
   'unearthed_journey:unearthed_journey': ['1', 'play samples', 'pw2-audit-unearthed.md'],
@@ -120,7 +127,15 @@ function coverage (requirements) {
   const channels = status.inventory.channels.filter(([, , allowedAbsent]) => allowedAbsent === false)
     .map(([name, version]) => {
       const review = Object.hasOwn(reviewed, name) && reviewed[name]
-      if (Object.hasOwn(CORE, name) && CORE[name] === version) return { name, version, coverage: 'core-version' }
+      if (Object.hasOwn(CORE, name) && CORE[name] === version) {
+        // A negotiated version alone does not make the vanilla tier decoder work with PW2.
+        return name === 'forge:tier_sorting'
+          ? { name, version, coverage: 'core-version', knownCorePlayMismatch: true, evidence: 'pw2-startup-play-recheck.json' }
+          : { name, version, coverage: 'core-version' }
+      }
+      if (version === '1' && verifiedServerMarkers.includes(name)) {
+        return { name, version, coverage: 'server-declared-zero-indexed', evidence: 'pw2-marker-declarations-recheck.md' }
+      }
       if (review && review[0] === version) return { name, version, coverage: 'partial-reviewed', phase: review[1], evidence: review[2] }
       return { name, version, coverage: 'not-listed-as-reviewed' }
     })
@@ -129,6 +144,9 @@ function coverage (requirements) {
     joinVerified: false, completeProfile: false,
     requiredStatusChannels: channels.length,
     matchingCoreChannelVersions: channels.filter(c => c.coverage === 'core-version').length,
+    requiredChannelsMissingInCoreClient: channels.filter(c => c.coverage !== 'core-version').length,
+    matchingCoreChannelsWithKnownPlayMismatch: channels.filter(c => c.knownCorePlayMismatch === true).length,
+    verifiedServerMarkerChannels: channels.filter(c => c.coverage === 'server-declared-zero-indexed').length,
     partiallyReviewedChannels: channels.filter(c => c.coverage === 'partial-reviewed').length,
     otherChannels: channels.filter(c => c.coverage === 'not-listed-as-reviewed').length,
     forgeRegistrySnapshots: requirements.registries.length,

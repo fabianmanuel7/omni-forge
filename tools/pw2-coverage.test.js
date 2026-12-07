@@ -42,15 +42,25 @@ test('coverage classifies every stock-required channel once and never treats a p
   assert.equal(scope.completeProfile, false)
   assert.equal(scope.requiredStatusChannels, 93)
   assert.equal(scope.matchingCoreChannelVersions, 1)
-  assert.equal(scope.partiallyReviewedChannels, 21)
-  assert.equal(scope.otherChannels, 71)
+  assert.equal(scope.partiallyReviewedChannels, 27)
+  assert.equal(scope.otherChannels, 61)
+  assert.equal(scope.verifiedServerMarkerChannels, 4)
+  assert.equal(scope.requiredChannelsMissingInCoreClient, 92)
+  assert.equal(scope.matchingCoreChannelsWithKnownPlayMismatch, 1)
   assert.equal(scope.channels.length, new Set(scope.channels.map(c => c.name)).size)
-  assert.equal(scope.partiallyReviewedChannels + scope.matchingCoreChannelVersions + scope.otherChannels, 93)
+  assert.equal(scope.partiallyReviewedChannels + scope.matchingCoreChannelVersions + scope.otherChannels + scope.verifiedServerMarkerChannels, 93)
   assert.deepEqual(scope.channels.find(c => c.name === 'framework:handshake'), {
     name: 'framework:handshake', version: '1', coverage: 'partial-reviewed', phase: 'four config frames', evidence: 'pw2-audit-framework.md'
   })
   assert.equal(scope.channels.find(c => c.name === 'sereneseasons:main').coverage, 'partial-reviewed')
   assert.equal(scope.channels.find(c => c.name === 'supermartijn642configlib:sync_configs').coverage, 'partial-reviewed')
+  assert.equal(scope.channels.find(c => c.name === 'forge:tier_sorting').knownCorePlayMismatch, true)
+  assert.equal(scope.channels.find(c => c.name === 'deep_aether:deep_aether').coverage, 'server-declared-zero-indexed')
+  assert.notEqual(scope.channels.find(c => c.name === 'deep_aether:main').coverage, 'server-declared-zero-indexed')
+  for (const name of ['moonlight:channel', 'supplementaries:channel', 'signpost:main', 'mezz_config:server_config',
+    'disenchanting_table:disenchanting_table', 'tacz:network']) {
+    assert.equal(scope.channels.find(c => c.name === name).coverage, 'partial-reviewed')
+  }
   assert.equal(scope.forgeRegistries[0].nameKnownToStockValidator, true)
   assert.equal(scope.forgeRegistries[0].hasPassivePw2Projection, true)
 })

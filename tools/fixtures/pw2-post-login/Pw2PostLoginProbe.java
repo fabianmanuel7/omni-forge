@@ -100,6 +100,18 @@ public final class Pw2PostLoginProbe {
                     if ("1".equals(System.getenv("OMNI_PW2_SIGNPOST_NATIVE"))) {
                         sample("signpost-native", "omniforge.fixture.Pw2SignpostProbe", staged);
                     }
+                    if ("1".equals(System.getenv("OMNI_PW2_TACZ_STARTUP_NATIVE"))) {
+                        sample("tacz-startup-native", "omniforge.fixture.Pw2TaCzStartupProbe", staged);
+                    }
+                    if ("1".equals(System.getenv("OMNI_PW2_DISENCHANT_NATIVE"))) {
+                        sample("disenchanting-native", "omniforge.fixture.Pw2DisenchantingProbe", staged);
+                    }
+                    if ("1".equals(System.getenv("OMNI_PW2_MEZZ_CHUNKS_NATIVE"))) {
+                        sample("mezz-chunks-native", "omniforge.fixture.Pw2MezzChunksProbe", staged);
+                    }
+                    if ("1".equals(System.getenv("OMNI_PW2_COMFORTS_NATIVE"))) {
+                        sample("comforts-native", "omniforge.fixture.Pw2ComfortsNativeProbe", staged);
+                    }
                     if ("1".equals(System.getenv("OMNI_PW2_MEZZ_CONFIG_NATIVE"))) {
                         sample("mezz-config-native", "omniforge.fixture.Pw2MezzConfigProbe", staged);
                     }
