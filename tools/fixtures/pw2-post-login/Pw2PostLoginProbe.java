@@ -100,6 +100,15 @@ public final class Pw2PostLoginProbe {
                     if ("1".equals(System.getenv("OMNI_PW2_STOCK_SOUND"))) {
                         sample("stock-sound", "omniforge.fixture.Pw2StockSoundProbe", staged);
                     }
+                    if ("1".equals(System.getenv("OMNI_PW2_PARTICLE_TYPE"))) {
+                        sample("particle-type", "omniforge.fixture.Pw2ParticleTypeProbe", staged);
+                    }
+                    if ("1".equals(System.getenv("OMNI_PW2_TF_TINY_BIRD_VARIANT"))) {
+                        sample("tf-tiny-bird-variant", "omniforge.fixture.Pw2TinyBirdVariantProbe", staged);
+                    }
+                    if ("1".equals(System.getenv("OMNI_PW2_PAINTING_VARIANT"))) {
+                        sample("painting-variant", "omniforge.fixture.Pw2PaintingVariantProbe", staged);
+                    }
                     if ("1".equals(System.getenv("OMNI_PW2_AETHER_ADVANCEMENT_SOUND"))) {
                         sample("aether-advancement-sound", "omniforge.fixture.Pw2AetherAdvancementSoundProbe", staged, event.getServer());
                     }

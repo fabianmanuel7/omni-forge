@@ -28,11 +28,16 @@ const FLUID_TYPES = 'forge:fluid_type'
 const AETHER_ADVANCEMENT_SOUNDS = 'aether:advancement_sound_override'
 const RECIPE_SERIALIZERS = 'minecraft:recipe_serializer'
 const SOUND_EVENTS = 'minecraft:sound_event'
+const PARTICLE_TYPES = 'minecraft:particle_type'
+const TINY_BIRD_VARIANTS = 'twilightforest:tiny_bird_variant'
+const PAINTING_VARIANTS = 'minecraft:painting_variant'
 const PW2_NATIVE_CATALOG_PREFIX = Object.freeze([
   COMMANDS, MOA, PROFESSION, ITEMS, POTIONS, MELEE_TYPES, BLOCK_ENTITIES, 'forge:display_contexts',
   AUGMENT_TYPES, 'minecraft:stat_type', TF_ENFORCEMENT, MENU_TYPES, AE_KEY_TYPES, FLUIDS,
-  AETHER_ADVANCEMENT_SOUNDS, RECIPE_SERIALIZERS, SOUND_EVENTS
+  AETHER_ADVANCEMENT_SOUNDS, RECIPE_SERIALIZERS, SOUND_EVENTS, PARTICLE_TYPES, TINY_BIRD_VARIANTS, PAINTING_VARIANTS,
+  FLUID_TYPES
 ])
+const PW2_DETACHED_CATALOGS = new Set(PW2_NATIVE_CATALOG_PREFIX.slice(14))
 
 const BLOCK_ENTITY_SPECIMENS = Object.freeze([
   'block-entity-chest-data',
@@ -365,6 +370,61 @@ function prepareLocalSoundEventReplay (options, policy, client) {
   }
 }
 
+function prepareLocalParticleTypeReplay (options, policy, client) {
+  const label = 'particle type'
+  validateLocalCatalogEvidence(options, policy, client, PARTICLE_TYPES, ['authority', 'manifest', 'bodies'], label)
+  const { makePw2ParticleTypeWitness, PW2_PARTICLE_TYPE_AUTHORITY_MAX, PW2_PARTICLE_TYPE_SAMPLES_MAX,
+    PW2_PARTICLE_TYPE_BODY_MAX, PW2_PARTICLE_TYPE_SAMPLE_FILES } = require('./pw2-particle-type')
+  const authority = cloneNativeEvidenceBuffer(options.authority, PW2_PARTICLE_TYPE_AUTHORITY_MAX, label + ' authority')
+  const manifest = cloneNativeEvidenceBuffer(options.manifest, PW2_PARTICLE_TYPE_SAMPLES_MAX, label + ' writer manifest')
+  const bodies = cloneLocalCatalogSamples(options.bodies, PW2_PARTICLE_TYPE_SAMPLE_FILES, PW2_PARTICLE_TYPE_BODY_MAX, label)
+  return snapshot => {
+    if (!snapshot) throw new Error('Missing full particle type snapshot')
+    const view = makePw2ParticleTypeWitness(snapshot, authority, manifest, bodies)
+    if (view.registry !== PARTICLE_TYPES || view.count !== 731 || view.behaviorApplied !== false ||
+        view.observations?.length !== PW2_PARTICLE_TYPE_SAMPLE_FILES.length) {
+      throw new Error('Incomplete PW2 native particle type proof')
+    }
+    return view
+  }
+}
+
+function prepareLocalTinyBirdVariantReplay (options, policy, client) {
+  const label = 'Twilight tiny bird variant'
+  validateLocalCatalogEvidence(options, policy, client, TINY_BIRD_VARIANTS, ['manifest', 'samples'], label)
+  const { makePw2TfTinyBirdVariantInstaller, PW2_TF_TINY_BIRD_VARIANT_MAX_MANIFEST,
+    PW2_TF_TINY_BIRD_VARIANT_MAX_BODY, PW2_TF_TINY_BIRD_VARIANT_FILES } = require('./pw2-tf-tiny-bird-variant')
+  const project = makePw2TfTinyBirdVariantInstaller(
+    cloneNativeEvidenceBuffer(options.manifest, PW2_TF_TINY_BIRD_VARIANT_MAX_MANIFEST, label + ' writer manifest'),
+    cloneLocalCatalogSamples(options.samples, PW2_TF_TINY_BIRD_VARIANT_FILES, PW2_TF_TINY_BIRD_VARIANT_MAX_BODY, label))
+  return snapshot => {
+    if (!snapshot) throw new Error('Missing full Twilight tiny bird variant snapshot')
+    const view = project(snapshot)
+    if (view.registry !== TINY_BIRD_VARIANTS || view.count !== 4 || view.observations?.length !== 4) {
+      throw new Error('Incomplete PW2 native Twilight tiny bird variant proof')
+    }
+    return view
+  }
+}
+
+function prepareLocalPaintingVariantReplay (options, policy, client) {
+  const label = 'painting variant'
+  validateLocalCatalogEvidence(options, policy, client, PAINTING_VARIANTS, ['manifest', 'bodies'], label)
+  const { makePw2PaintingVariantInstaller, PW2_PAINTING_VARIANT_MAX_MANIFEST,
+    PW2_PAINTING_VARIANT_MAX_BODIES } = require('./pw2-painting-variant')
+  const project = makePw2PaintingVariantInstaller(
+    cloneNativeEvidenceBuffer(options.manifest, PW2_PAINTING_VARIANT_MAX_MANIFEST, label + ' writer manifest'),
+    cloneNativeEvidenceBuffer(options.bodies, PW2_PAINTING_VARIANT_MAX_BODIES, label + ' writer bodies'))
+  return snapshot => {
+    if (!snapshot) throw new Error('Missing full painting variant snapshot')
+    const view = project(snapshot)
+    if (view.registry !== PAINTING_VARIANTS || view.count !== 160 || view.behaviorApplied !== false) {
+      throw new Error('Incomplete PW2 native painting variant proof')
+    }
+    return view
+  }
+}
+
 // Private, opt-in replay only. Take ownership of the bounded writer specimens
 // and use only the canonical codecs. Never register a network capability or
 // retain raw registry frames. The lab supplies both sources from one boot.
@@ -503,7 +563,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   localTierOrderDecoder, localDatapackBatch, localSessionCommands, localMobRegistryEvidence, localInventoryRegistryEvidence,
   localBlockEntityRegistryEvidence, localMeleeTypeRegistryEvidence, localAugmentRegistryEvidence,
   localEnforcementRegistryEvidence, localMenuRegistryEvidence, localAeKeyRegistryEvidence, localFluidRegistryEvidence,
-  localAetherAdvancementSoundRegistryEvidence, localRecipeSerializerRegistryEvidence, localSoundEventRegistryEvidence }) {
+  localAetherAdvancementSoundRegistryEvidence, localRecipeSerializerRegistryEvidence, localSoundEventRegistryEvidence,
+  localParticleTypeRegistryEvidence, localTinyBirdVariantRegistryEvidence, localPaintingVariantRegistryEvidence,
+  localFluidTypeRegistryReplay }) {
   // An in-memory replay candidate, not a profile capability. Ordinary
   // sessions neither load PW2 readers nor forward raw NBT to this path.
   if (localDatapackBatch !== undefined &&
@@ -539,8 +601,15 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     : prepareLocalFluidReplay(localFluidRegistryEvidence, policy, client)
   const aeKeyReplay = localAeKeyRegistryEvidence === undefined ? null
     : prepareLocalAeKeyReplay(localAeKeyRegistryEvidence, policy, client)
+  const fluidTypeReplay = localFluidTypeRegistryReplay === true
+  if (localFluidTypeRegistryReplay !== undefined && (!fluidTypeReplay || !fluidReplay ||
+    !isSocketFreePw2ReplayClient(client) || policy.registries.has(FLUID_TYPES))) {
+    throw new Error('Expected exclusive PW2 fluid type evidence on an in-memory client with the original fluid witness')
+  }
   const hasNativeCatalogs = localAetherAdvancementSoundRegistryEvidence !== undefined ||
-    localRecipeSerializerRegistryEvidence !== undefined || localSoundEventRegistryEvidence !== undefined
+    localRecipeSerializerRegistryEvidence !== undefined || localSoundEventRegistryEvidence !== undefined ||
+    localParticleTypeRegistryEvidence !== undefined || localTinyBirdVariantRegistryEvidence !== undefined ||
+    localPaintingVariantRegistryEvidence !== undefined || fluidTypeReplay
   const nativeCatalogs = hasNativeCatalogs ? new Map() : null
   if (localAetherAdvancementSoundRegistryEvidence !== undefined) {
     nativeCatalogs.set(AETHER_ADVANCEMENT_SOUNDS,
@@ -552,6 +621,15 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   if (localSoundEventRegistryEvidence !== undefined) {
     nativeCatalogs.set(SOUND_EVENTS, prepareLocalSoundEventReplay(localSoundEventRegistryEvidence, policy, client))
   }
+  if (localParticleTypeRegistryEvidence !== undefined) {
+    nativeCatalogs.set(PARTICLE_TYPES, prepareLocalParticleTypeReplay(localParticleTypeRegistryEvidence, policy, client))
+  }
+  if (localTinyBirdVariantRegistryEvidence !== undefined) {
+    nativeCatalogs.set(TINY_BIRD_VARIANTS, prepareLocalTinyBirdVariantReplay(localTinyBirdVariantRegistryEvidence, policy, client))
+  }
+  if (localPaintingVariantRegistryEvidence !== undefined) {
+    nativeCatalogs.set(PAINTING_VARIANTS, prepareLocalPaintingVariantReplay(localPaintingVariantRegistryEvidence, policy, client))
+  }
   const installedNativeCatalogs = hasNativeCatalogs ? new Map() : null
   let installedAeKeyView
   let installedFluidView
@@ -561,6 +639,17 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   let installedBlockEntityView
   let installedMeleeTypeView
   let installedCommandSchema
+  if (fluidTypeReplay) {
+    const { installPw2FluidTypeView } = require('./pw2-fluid-session-witness')
+    nativeCatalogs.set(FLUID_TYPES, snapshot => {
+      if (!snapshot || !installedFluidView) throw new Error('Fluid type requires the actual full snapshot and the installed original fluid view')
+      const view = installPw2FluidTypeView(snapshot, fluidReplay, installedFluidView)
+      if (view.registry !== FLUID_TYPES || view.count !== 25 || view.relationCount !== 52) {
+        throw new Error('Incomplete PW2 native fluid type proof')
+      }
+      return view
+    })
+  }
   let batchInstalled = false
   let listed = false
   let failed = false
@@ -897,8 +986,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
           if (!installedAeKeyView || !installedFluidView ||
               prefix.length !== PW2_NATIVE_CATALOG_PREFIX.indexOf(name) ||
               prefix.some((entry, i) => entry !== PW2_NATIVE_CATALOG_PREFIX[i]) ||
-              (name !== AETHER_ADVANCEMENT_SOUNDS && !installedNativeCatalogs.has(AETHER_ADVANCEMENT_SOUNDS)) ||
-              (name === SOUND_EVENTS && !installedNativeCatalogs.has(RECIPE_SERIALIZERS))) {
+              prefix.some(entry => PW2_DETACHED_CATALOGS.has(entry) && !installedNativeCatalogs.has(entry))) {
             throw new Error('Expected original verified PW2 registry order before ' + name)
           }
           installedNativeCatalogs.set(name, nativeCatalogs.get(name)(snapshot, installedInventoryViews?.get(ITEMS)))
@@ -907,8 +995,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
         }
       } else if (registryTypeReplay && (name === BLOCK_ENTITIES || name === MELEE_TYPES || name === AUGMENT_TYPES ||
           name === TF_ENFORCEMENT || name === MENU_TYPES || name === AE_KEY_TYPES || name === FLUIDS ||
-          name === AETHER_ADVANCEMENT_SOUNDS || name === RECIPE_SERIALIZERS || name === SOUND_EVENTS ||
-          (fluidReplay && name === FLUID_TYPES) || (hasNativeCatalogs && !PW2_NATIVE_CATALOG_PREFIX.includes(name)))) {
+          PW2_DETACHED_CATALOGS.has(name) || (hasNativeCatalogs && !PW2_NATIVE_CATALOG_PREFIX.includes(name)))) {
         // One typed proof cannot cover another registry even when a
         // snapshot is missing, empty, or lists a plausible vanilla subset.
         fail('forge_login', 'UNSUPPORTED_REGISTRY', 'No local registry decoder for ' + name)
@@ -1075,6 +1162,18 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     },
     getLocalSoundEventRegistry () {
       return installedNativeCatalogs?.get(SOUND_EVENTS)
+    },
+    getLocalParticleTypeRegistry () {
+      return installedNativeCatalogs?.get(PARTICLE_TYPES)
+    },
+    getLocalTinyBirdVariantRegistry () {
+      return installedNativeCatalogs?.get(TINY_BIRD_VARIANTS)
+    },
+    getLocalPaintingVariantRegistry () {
+      return installedNativeCatalogs?.get(PAINTING_VARIANTS)
+    },
+    getLocalFluidTypeRegistry () {
+      return installedNativeCatalogs?.get(FLUID_TYPES)
     },
     getLocalAugmentRegistry () {
       return installedAugmentTypeView

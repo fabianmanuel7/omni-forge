@@ -27,7 +27,10 @@ menu_types=${OMNI_PW2_MENU_TYPES:-0}
 ae_keys=${OMNI_PW2_AE_KEYS:-0}
 aether_advancement_sound=${OMNI_PW2_AETHER_ADVANCEMENT_SOUND:-0}
 recipe_serializer=${OMNI_PW2_RECIPE_SERIALIZER:-0}
-for capture in "$aether_advancement_sound" "$recipe_serializer" "$lrt_melee" "$block_entities" "$augments" "$tf_enforcement" "$menu_types" "$ae_keys"; do
+particle_type=${OMNI_PW2_PARTICLE_TYPE:-0}
+tf_tiny_bird_variant=${OMNI_PW2_TF_TINY_BIRD_VARIANT:-0}
+painting_variant=${OMNI_PW2_PAINTING_VARIANT:-0}
+for capture in "$particle_type" "$tf_tiny_bird_variant" "$painting_variant" "$aether_advancement_sound" "$recipe_serializer" "$lrt_melee" "$block_entities" "$augments" "$tf_enforcement" "$menu_types" "$ae_keys"; do
   [[ "$capture" == 0 || ( "$capture" == 1 && "$registry_frames" == 1 ) ]] ||
     fail 'Detached registry samples require same-boot registry frames'
 done
@@ -145,6 +148,12 @@ if [[ "$aether_advancement_sound" == 1 ]]; then
   if [[ "$mob_types" == 0 ]]; then classpath="$classpath:mods/aether-1.20.1-1.5.2-neoforge.jar"; fi
 fi
 if [[ "$recipe_serializer" == 1 ]]; then sources+=("$fixture/Pw2RecipeSerializerProbe.java"); fi
+if [[ "$particle_type" == 1 ]]; then sources+=("$fixture/Pw2ParticleTypeProbe.java"); fi
+if [[ "$tf_tiny_bird_variant" == 1 ]]; then
+  sources+=("$fixture/Pw2TinyBirdVariantProbe.java")
+  if [[ "$tf_enforcement" == 0 ]]; then classpath="$classpath:mods/twilightforest-1.20.1-4.3.2508-universal.jar"; fi
+fi
+if [[ "$painting_variant" == 1 ]]; then sources+=("$fixture/Pw2PaintingVariantProbe.java"); fi
 if [[ "$stock_sound" == 1 ]]; then sources+=("$fixture/Pw2StockSoundProbe.java"); fi
 if [[ "$stock_command_tree" == 1 ]]; then sources+=("$fixture/Pw2FullCommandTreeProbe.java"); fi
 if [[ "$full_login" == 1 ]]; then sources+=("$fixture/Pw2FullLoginProbe.java"); fi
@@ -178,7 +187,7 @@ sed -i -E "s/^port=.*/port=$port/; s/^bind_address=.*/bind_address=127.0.0.1/" "
 grep -Fxq "port=$port" "$voice" && grep -Fxq 'bind_address=127.0.0.1' "$voice" || fail 'Voice Chat must bind to loopback'
 mkfifo commands
 exec 3<>commands
-HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" OMNI_PW2_POST_CAPTURE=1 OMNI_PW2_CAPTURE_REQUIREMENTS="$requirements" OMNI_PW2_EXPOSURE_LENS="$exposure" OMNI_PW2_NATURALIST="$naturalist" OMNI_PW2_REMAINING_DATAPACKS="$remaining" OMNI_PW2_LIBRARY_PLAY="$libraries_play" OMNI_PW2_REGISTRY_FRAMES="$registry_frames" OMNI_PW2_PHASE_PROOF="$phase_proof" OMNI_PW2_STOCK_SOUND="$stock_sound" OMNI_PW2_FULL_COMMAND_TREE="$stock_command_tree" OMNI_PW2_FULL_LOGIN="$full_login" OMNI_PW2_MOB_TYPES="$mob_types" OMNI_PW2_ITEM_POTION="$item_potion" OMNI_PW2_LRT_MELEE="$lrt_melee" OMNI_PW2_BLOCK_ENTITIES="$block_entities" OMNI_PW2_AUGMENTS="$augments" OMNI_PW2_TF_ENFORCEMENT="$tf_enforcement" OMNI_PW2_MENU_TYPES="$menu_types" OMNI_PW2_AE_KEYS="$ae_keys" OMNI_PW2_AETHER_ADVANCEMENT_SOUND="$aether_advancement_sound" OMNI_PW2_RECIPE_SERIALIZER="$recipe_serializer" OMNI_PW2_REMAINING_COMMANDS="$remaining_commands" OMNI_PW2_COMMAND_CATALOG="$command_catalog" OMNI_PW2_FLUID_RELATIONS="$fluid_relations" OMNI_PW2_CHANNEL_INVENTORY="$channel_inventory" OMNI_PW2_BAGUS_PLAY="$bagus_play" OMNI_PW2_BAGUS_ITEM_DIALOG="$bagus_item_dialog" \
+HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" OMNI_PW2_POST_CAPTURE=1 OMNI_PW2_CAPTURE_REQUIREMENTS="$requirements" OMNI_PW2_EXPOSURE_LENS="$exposure" OMNI_PW2_NATURALIST="$naturalist" OMNI_PW2_REMAINING_DATAPACKS="$remaining" OMNI_PW2_LIBRARY_PLAY="$libraries_play" OMNI_PW2_REGISTRY_FRAMES="$registry_frames" OMNI_PW2_PHASE_PROOF="$phase_proof" OMNI_PW2_STOCK_SOUND="$stock_sound" OMNI_PW2_FULL_COMMAND_TREE="$stock_command_tree" OMNI_PW2_FULL_LOGIN="$full_login" OMNI_PW2_MOB_TYPES="$mob_types" OMNI_PW2_ITEM_POTION="$item_potion" OMNI_PW2_LRT_MELEE="$lrt_melee" OMNI_PW2_BLOCK_ENTITIES="$block_entities" OMNI_PW2_AUGMENTS="$augments" OMNI_PW2_TF_ENFORCEMENT="$tf_enforcement" OMNI_PW2_MENU_TYPES="$menu_types" OMNI_PW2_AE_KEYS="$ae_keys" OMNI_PW2_AETHER_ADVANCEMENT_SOUND="$aether_advancement_sound" OMNI_PW2_RECIPE_SERIALIZER="$recipe_serializer" OMNI_PW2_PARTICLE_TYPE="$particle_type" OMNI_PW2_TF_TINY_BIRD_VARIANT="$tf_tiny_bird_variant" OMNI_PW2_PAINTING_VARIANT="$painting_variant" OMNI_PW2_REMAINING_COMMANDS="$remaining_commands" OMNI_PW2_COMMAND_CATALOG="$command_catalog" OMNI_PW2_FLUID_RELATIONS="$fluid_relations" OMNI_PW2_CHANNEL_INVENTORY="$channel_inventory" OMNI_PW2_BAGUS_PLAY="$bagus_play" OMNI_PW2_BAGUS_ITEM_DIALOG="$bagus_item_dialog" \
   "$jdk/bin/java" -Xms128M -Xmx2048M -XX:ActiveProcessorCount=2 -XX:+ExitOnOutOfMemoryError \
   -Dforge.disableUpdateCheck=true "-Duser.home=$server/home" "-Djava.io.tmpdir=$server/tmp" \
   @"$forge/unix_args.txt" nogui <&3 3<&- >"$run/console.log" 2>&1 &
@@ -258,6 +267,24 @@ if [[ "$remaining_commands" == 1 ]]; then
   [[ ! -f pw2-stock-post-frames/remaining-commands.failed ]] || fail "Remaining commands fixture failed: $(cat pw2-stock-post-frames/remaining-commands.failed) ($run)"
   [[ -s pw2-stock-post-frames/remaining-commands.tsv ]] && compgen -G 'pw2-stock-post-frames/remaining-command-*.bin' >/dev/null ||
     fail "Missing remaining command evidence: $run"
+fi
+if [[ "$particle_type" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/particle-type.failed ]] || fail "Native particle type failed: $(cat pw2-stock-post-frames/particle-type.failed) ($run)"
+  for file in particle-type-{authority,samples}.tsv particle-type-{flame,dust,air-flow}.bin; do
+    [[ -s "pw2-stock-post-frames/$file" ]] || fail "Missing particle evidence: $file ($run)"
+  done
+fi
+if [[ "$tf_tiny_bird_variant" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/tf-tiny-bird-variant.failed ]] || fail "Native tiny bird variants failed: $(cat pw2-stock-post-frames/tf-tiny-bird-variant.failed) ($run)"
+  for file in tf-tiny-bird-variants.tsv tf-tiny-bird-{blue,brown,gold,red}.bin; do
+    [[ -s "pw2-stock-post-frames/$file" ]] || fail "Missing tiny bird evidence: $file ($run)"
+  done
+fi
+if [[ "$painting_variant" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/painting-variant.failed ]] || fail "Native painting variants failed: $(cat pw2-stock-post-frames/painting-variant.failed) ($run)"
+  for file in pw2-painting-variants.tsv pw2-painting-variant-data.bin; do
+    [[ -s "pw2-stock-post-frames/$file" ]] || fail "Missing painting variant evidence: $file ($run)"
+  done
 fi
 if [[ "$aether_advancement_sound" == 1 ]]; then
   [[ ! -f pw2-stock-post-frames/aether-advancement-sound.failed ]] || fail "Native Aether selector failed: $(cat pw2-stock-post-frames/aether-advancement-sound.failed) ($run)"

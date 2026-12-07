@@ -1,0 +1,124 @@
+{
+  "scope": "One disposable exact PW2 9.3.0 Forge 47.4.20 boot and ordered in-memory replay with explicit optional #21 input; no user connection or PLAY.",
+  "framesVerified": 21,
+  "frameTotal": 28,
+  "registries": {
+    "minecraft:particle_type": {
+      "sequence": 18,
+      "entries": 731,
+      "originalBoundedBodies": 3
+    },
+    "twilightforest:tiny_bird_variant": {
+      "sequence": 19,
+      "entries": 4,
+      "originalDataValues": 4
+    },
+    "minecraft:painting_variant": {
+      "sequence": 20,
+      "entries": 160,
+      "originalDataValues": 160
+    },
+    "forge:fluid_type": {
+      "sequence": 21,
+      "entries": 25,
+      "originalFluidRelationships": 52
+    }
+  },
+  "nextRefusal": {
+    "sequence": 22,
+    "registry": "minecraft:block",
+    "entries": 14696
+  },
+  "bootEvidence": {
+    "particle-type-authority.tsv": {
+      "bytes": 23739,
+      "sha256": "315fbd8bd8ba9c5edb185fa76332408809615fb52c626a0d9740815283a70fc2"
+    },
+    "particle-type-samples.tsv": {
+      "bytes": 183,
+      "sha256": "16187083670347eb76083ac2990e0720d58cf0b1c1a4008d8f438cca62dd20fa"
+    },
+    "particle-type-flame.bin": {
+      "bytes": 46,
+      "sha256": "08483f340946956969171ab698a266fca93b024f270e5086017971347aae1779"
+    },
+    "particle-type-dust.bin": {
+      "bytes": 62,
+      "sha256": "048ee8d13b5a2c7b1d74a63ed582742fc439e7a45dd4f22159dde6a85587fd3e"
+    },
+    "particle-type-air-flow.bin": {
+      "bytes": 59,
+      "sha256": "76a5b378b8a3505ee6a97a36756e89c054afdc40ce3c9e19b0bd61d6f0627aab"
+    },
+    "tf-tiny-bird-variants.tsv": {
+      "bytes": 714,
+      "sha256": "ffa1c580eb1a0e225b9d72c10c5d97472260e786a8d1581e5dc70bef03cdb1c5"
+    },
+    "tf-tiny-bird-blue.bin": {
+      "bytes": 22,
+      "sha256": "7a80ee1818901895b6e133bf47c5e3edceb1be6c7d40cef31ed013122ca2dd3d"
+    },
+    "tf-tiny-bird-brown.bin": {
+      "bytes": 23,
+      "sha256": "a87f02f5cdaebc57545182e40593f63cd7c2ab11066bdc1a722694ea5bc5ebce"
+    },
+    "tf-tiny-bird-gold.bin": {
+      "bytes": 22,
+      "sha256": "3a871e009826410d18ec87578939eaaa6bebe8eece7f9f6b4a39bacf9a9432ef"
+    },
+    "tf-tiny-bird-red.bin": {
+      "bytes": 21,
+      "sha256": "9f38e1a4219321c3db6ee424a0363e6508de86e455862f84fa311deb3c639eda"
+    },
+    "pw2-painting-variants.tsv": {
+      "bytes": 17541,
+      "sha256": "7d0d4b2eed449e1cd8f4f3cd1b7bbc319f3e1ec5a4cf820ac2b5cd8830dbee8c"
+    },
+    "pw2-painting-variant-data.bin": {
+      "bytes": 512,
+      "sha256": "50be4c11815088430d85ac9e1751c45e6eb695571f27445113427b0d4fd20f1c"
+    },
+    "forge-fluid-authority.tsv": {
+      "bytes": 3452,
+      "sha256": "202c85aca0f24e460cefdc8f1facffaf07f55c5b917efed28c90905c441791fa"
+    },
+    "forge-fluid-relations.tsv": {
+      "bytes": 2558,
+      "sha256": "961ad40d6dc29eb9290aeb6430f33784940a5ee675e7fed68fbe66a7b94308bc"
+    },
+    "forge-registry-18.bin": {
+      "bytes": 22290,
+      "sha256": "819289fed22033a9315621de9e3be84a34a9212b5ba3acf6eed1e5771787ae51"
+    },
+    "forge-registry-19.bin": {
+      "bytes": 123,
+      "sha256": "56ca63da0bd514b62596d2a6883f9febe400e16a246ac5cdbf07b4e5eb07bffc"
+    },
+    "forge-registry-20.bin": {
+      "bytes": 3926,
+      "sha256": "35feb95360a4ed68dc860ef133015d304759daca2a0fa36077c4c8e27e26881a"
+    },
+    "forge-registry-21.bin": {
+      "bytes": 607,
+      "sha256": "97b6195d774a306572278fa5e8d076e834d369e9cfeaf76c89093948d7cd9632"
+    },
+    "forge-registry-22.bin": {
+      "bytes": 546496,
+      "sha256": "a7c9b171a86468cfd4571f0f1dedc3e9524bd595d779e4c31237e9d7fe7c8a3d"
+    }
+  },
+  "focused": {
+    "tests": 27,
+    "pass": 27,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  "regression": {
+    "tests": 692,
+    "pass": 664,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 28
+  }
+}

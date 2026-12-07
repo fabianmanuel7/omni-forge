@@ -8,7 +8,7 @@ const { Reader } = require('./codecs')
 const { readSnapshot } = require('./fml3')
 const { MAX_FRAME_BYTES, FLUID, FLUID_TYPE } = require('./addons/pw2-fluid-registries')
 const {
-  PW2_FLUID_AUTHORITY_MAX_BYTES, makePw2FluidSessionWitness, isPw2FluidSessionWitness
+  PW2_FLUID_AUTHORITY_MAX_BYTES, makePw2FluidSessionWitness, isPw2FluidSessionWitness, installPw2FluidTypeView
 } = require('./pw2-fluid-session-witness')
 
 const lab = process.env.OMNI_PW2_FLUID_SESSION_DIR
@@ -45,6 +45,7 @@ test('the exact stock relation and branded evidence are required even for detach
   const guessed = { registry: FLUID, count: 52, getById () {} }
   assert.equal(isPw2FluidSessionWitness(guessed), false)
   assert.equal(isPw2FluidSessionWitness(null), false)
+  assert.throws(() => installPw2FluidTypeView(null, guessed, guessed), /branded witness/)
   for (const wrong of [undefined, Buffer.alloc(2557), Buffer.alloc(2558), Buffer.alloc(2559)]) {
     assert.throws(() => makePw2FluidSessionWitness(null, null, wrong, null), /stock relation evidence/)
   }
@@ -126,10 +127,90 @@ test('both original frames must agree with the complete native authority and pin
     assert.throws(() => parse({ native: badId }), /authority identity or native ID/)
     const leadingZero = Buffer.from(text.replace(prefix + oldId + '\n', prefix + '0' + oldId + '\n'))
     assert.throws(() => parse({ native: leadingZero }), /authority order or row/)
+    const cr = Buffer.from(text.replace(prefix + oldId + '\n', prefix + oldId + '\r\n'))
+    assert.throws(() => parse({ native: cr }), /authority order or row/)
   }
   const subtlyChangedRelation = Buffer.from(relations.toString('latin1')
     .replace('minecraft:water\tminecraft:water\n', 'minecraft:water\tminecraft:empty\n'))
   assert.equal(subtlyChangedRelation.length, relations.length)
   assert.notDeepEqual(subtlyChangedRelation, relations)
   assert.throws(() => parse({ relation: subtlyChangedRelation }), /stock relation evidence/)
+})
+
+test('actual #21 snapshot completes an immutable 25-type reverse relation only after the exact prior #14 view', { skip: !lab }, () => {
+  const input = evidence()
+  const fluidFrame = actualSnapshot(input[0], FLUID)
+  const typeFrame = actualSnapshot(input[1], FLUID_TYPE)
+  const witness = makePw2FluidSessionWitness(...input)
+  assert.equal(witness.fluidsForType, undefined)
+  assert.equal(witness.fluidTypes, undefined)
+  assert.throws(() => installPw2FluidTypeView(typeFrame, witness), /exact prior installed fluid view/)
+  const prior = witness.install(fluidFrame)
+  assert.equal(prior.fluidsForType, undefined)
+  assert.equal(prior.fluidTypes, undefined)
+  assert.throws(() => installPw2FluidTypeView(typeFrame, witness, { ...prior }), /exact prior installed fluid view/)
+  assert.throws(() => installPw2FluidTypeView(typeFrame, witness,
+    makePw2FluidSessionWitness(...input).install(fluidFrame)), /exact prior installed fluid view/)
+
+  const view = installPw2FluidTypeView(typeFrame, witness, prior)
+  assert.ok(Object.isFrozen(view))
+  assert.equal(view.registry, FLUID_TYPE)
+  assert.equal(view.count, 25)
+  assert.equal(view.relationCount, 52)
+  const encountered = new Set()
+  for (const [name, id] of typeFrame.entries) {
+    const type = view.getById(id)
+    assert.ok(Object.isFrozen(type))
+    assert.deepEqual(type, { id, name })
+    assert.equal(view.getByName(name), type)
+    const group = view.fluidsForType(name)
+    assert.ok(Object.isFrozen(group) && group.length > 0, name)
+    assert.equal(view.fluidsForType(id), group)
+    for (const fluid of group) {
+      assert.equal(prior.getByName(fluid.name), fluid)
+      assert.equal(prior.getById(fluid.id), fluid)
+      assert.equal(prior.typeForFluid(fluid.name), type)
+      assert.ok(!encountered.has(fluid), fluid.name)
+      encountered.add(fluid)
+    }
+  }
+  assert.equal(encountered.size, fluidFrame.entries.size, 'complete forward and reverse coverage')
+  assert.deepEqual(view.fluidsForType('minecraft:water').map(fluid => fluid.name), [
+    'minecraft:flowing_water', 'minecraft:water', 'securitycraft:fake_water', 'securitycraft:flowing_fake_water'
+  ])
+  assert.equal(view.fluidsForType('minecraft:unsupported'), undefined)
+  assert.equal(view.fluidsForType(-1), undefined)
+  for (const bytes of input) bytes.fill(0)
+  typeFrame.entries.clear()
+  assert.equal(view.fluidsForType('minecraft:water').length, 4)
+})
+
+test('the optional #21 lane fails closed on wrong, missing, stale or remapped incoming type authority', { skip: !lab }, () => {
+  const input = evidence()
+  const fluidFrame = actualSnapshot(input[0], FLUID)
+  const witness = makePw2FluidSessionWitness(...input)
+  const fluid = witness.install(fluidFrame)
+  const typeSnapshot = () => actualSnapshot(input[1], FLUID_TYPE)
+  const install = candidate => installPw2FluidTypeView(candidate, witness, fluid)
+  assert.throws(() => install(undefined), /snapshot shape/)
+  assert.throws(() => install(fluidFrame), /snapshot shape/)
+  assert.throws(() => installPw2FluidTypeView(typeSnapshot(), { ...witness }, fluid), /branded witness/)
+  const stale = typeSnapshot()
+  const water = stale.entries.get('minecraft:water')
+  const lava = stale.entries.get('minecraft:lava')
+  stale.entries.set('minecraft:water', lava)
+  stale.entries.set('minecraft:lava', water)
+  assert.throws(() => install(stale), /snapshot identity or native ID/)
+  stale.entries.delete('minecraft:water')
+  assert.throws(() => install(stale), /snapshot shape/)
+  stale.entries.set('fixture:fake_water', lava)
+  assert.throws(() => install(stale), /snapshot identity or native ID/)
+  stale.entries.set('fixture:fake_water', water)
+  assert.throws(() => install(stale), /duplicate/)
+  for (const field of ['aliases', 'overrides', 'blocked']) {
+    const remapped = typeSnapshot()
+    if (field === 'blocked') remapped[field].push(water)
+    else remapped[field].set('minecraft:water', 'minecraft:lava')
+    assert.throws(() => install(remapped), /snapshot shape or remapping/)
+  }
 })
