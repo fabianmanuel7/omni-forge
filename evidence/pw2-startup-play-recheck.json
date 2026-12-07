@@ -1,0 +1,52 @@
+{
+  "pack": "Prehistoric World 2 9.3.0",
+  "forge": "47.4.20",
+  "scope": "Original registered PLAY writers and detached readers. No live receiver callbacks or client connection.",
+  "verifiedSamples": {
+    "moonlight-login-notice.bin": {
+      "bytes": 1,
+      "sha256": "e52d9c508c502347344d8c07ad91cbd6068afc75ff6292f062a09ca381c89e71"
+    },
+    "supplementaries-login-empty.bin": {
+      "bytes": 2,
+      "sha256": "99be5efb88ca2013bd8e4eb035fd42d5245468fe9afa70d8ba9c1c419a48c4e8"
+    },
+    "supplementaries-login-ascii.bin": {
+      "bytes": 26,
+      "sha256": "07f922e2e5fed327ff4fd5a6e965795382e191dc2c6bd6bfafba7808fb845a24"
+    },
+    "supplementaries-login-utf8.bin": {
+      "bytes": 32,
+      "sha256": "c8e7bcf935842a825d6123ac6314c8eaecb141d4931a6339e3d1fe7bcf7889bb"
+    },
+    "signpost-play-join-notice.bin": {
+      "bytes": 1,
+      "sha256": "c337ded6f56c07205fb7b391654d7d463c9e0c726869523ae6024c9bec878878"
+    },
+    "mezz-id-zero.bin": {
+      "bytes": 17,
+      "sha256": "0a88111852095cae045340ea1f0b279944b2a756a213d9b50107d7489771e159"
+    },
+    "mezz-id-order.bin": {
+      "bytes": 17,
+      "sha256": "c6552ca56b0b754f201b53fa24c30a8e0dee9f2c8558639fa0d6bcd5528fdd74"
+    },
+    "mezz-id-extremes.bin": {
+      "bytes": 17,
+      "sha256": "dcff1aca172d372d4df3c04d62ce473ab6a1db91477087fe56d7377467eb6adc"
+    },
+    "tier-sorting-native.bin": {
+      "bytes": 543,
+      "sha256": "83673ece4051259de3845f91b28867e14b22c2591cc59e8c8beed2fbb3230ff9"
+    }
+  },
+  "tierBootComparison": {
+    "sameTierNameSet": true,
+    "distinctOrders": true,
+    "count": 24,
+    "otherSha256": "f7f11400a1eca8174b2c4d3bd08fc2f4a6b70e0c020e29b2b27e9f990ea9ac7c"
+  },
+  "normalPolicyChanged": false,
+  "joinVerified": false,
+  "ec2RssMeasured": false
+}

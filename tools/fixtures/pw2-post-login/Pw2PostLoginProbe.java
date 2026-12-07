@@ -91,6 +91,18 @@ public final class Pw2PostLoginProbe {
                     if ("1".equals(System.getenv("OMNI_PW2_SERENE_SEASONS_NATIVE"))) {
                         sample("serene-seasons-native", "omniforge.fixture.Pw2SereneSeasonsProbe", staged);
                     }
+                    if ("1".equals(System.getenv("OMNI_PW2_MOONLIGHT_SUPPLEMENTARIES_NATIVE"))) {
+                        sample("moonlight-supplementaries-native", "omniforge.fixture.Pw2MoonlightSupplementariesProbe", staged);
+                    }
+                    if ("1".equals(System.getenv("OMNI_PW2_TIER_SORTING_NATIVE"))) {
+                        sample("tier-sorting-native", "omniforge.fixture.Pw2TierSortingProbe", staged);
+                    }
+                    if ("1".equals(System.getenv("OMNI_PW2_SIGNPOST_NATIVE"))) {
+                        sample("signpost-native", "omniforge.fixture.Pw2SignpostProbe", staged);
+                    }
+                    if ("1".equals(System.getenv("OMNI_PW2_MEZZ_CONFIG_NATIVE"))) {
+                        sample("mezz-config-native", "omniforge.fixture.Pw2MezzConfigProbe", staged);
+                    }
                     if ("1".equals(System.getenv("OMNI_PW2_CONFIGLIB_NATIVE"))) {
                         sample("configlib-native", "omniforge.fixture.Pw2ConfigLibProbe", staged);
                     }
