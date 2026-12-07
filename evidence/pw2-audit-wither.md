@@ -34,7 +34,39 @@ sin árbol NBT genérico) y reporta escalares. Rechaza IDs, tipos, campos y
 longitudes desconocidos. No conserva datos de sesión, no anuncia el canal
 ni responde. Los altares personalizados, sus entidades y cualquier
 registro/estado/render asociado siguen fuera de este decodificador. La
-prueba no inicia un servidor ni verifica ingreso al modpack.
+prueba aislada de abajo no inicia un servidor ni verifica ingreso al modpack.
+
+## Repetición con el canal registrado del modpack
+
+La opción `OMNI_PW2_WITHER_NATIVE=1` del arranque de laboratorio
+`tools/real-pw2-post-login.sh` activa `Pw2WitherProbe`. Esta sonda comprueba el canal
+en el registro y STATUS reales de Forge, verifica que solo hay un ID y no hay
+mensajes LOGIN registrados, lee la dirección PLAY_TO_CLIENT de los tres
+distribuidores usados por el código del mod, y usa los codificadores y el lector
+del canal registrado para las tres muestras. Forge deja sin especificar la
+dirección en el registro del mensaje; no se confunde ese dato con la dirección
+de sus llamadas S2C. No se invoca ningún `send`, listener, handler, contexto,
+acción de mundo ni conexión. La propia sonda no crea jugadores.
+
+El modo explícito `createPw2WitherSyncSession` exige un comprobante verificado de
+esa captura; actualiza únicamente el booleano del mapa y la constancia de un
+registro de mundo vacío en memoria, reproduciendo las sustituciones originales
+sin usar el cliente. No responde a esta sincronización. El canal normal no se
+anuncia de forma predeterminada y el preflight del modpack todavía rechaza los
+otros canales obligatorios. Altares, entidades, animaciones y cambio real de
+dimensión siguen fuera de alcance. El modo observador antiguo sigue siendo
+pasivo y sin estado.
+
+Con los artefactos de una ejecución completa de la sonda:
+
+```sh
+OMNI_PW2_WITHER_NATIVE_DIR="$RUN/pw2-stock-post-frames" \
+  node --test client/addons/pw2-wither.test.js
+```
+
+La última prueba usa el recorrido de política, ModList y payloads de un
+fixture en memoria de un único canal; no afirma que el modpack completo
+acepte ese ModList ni prueba un ingreso real.
 
 ## Regenerar bytes Java
 
@@ -89,8 +121,8 @@ env -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JAVA_OPTIONS \
   "$JAVA" -Xmx128m -cp "$cp" WitherProbe.java
 ```
 
-En el checkout, las cinco pruebas de Node cubren las formas emitidas,
-truncado, alteraciones, relleno y ausencia de acceso al cliente:
+En el checkout, las pruebas unitarias de Node cubren las formas emitidas,
+truncado, alteraciones, relleno, aislamiento de sesión y ausencia de acceso al cliente:
 
 ```sh
 node --test client/addons/pw2-wither.test.js

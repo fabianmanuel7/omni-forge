@@ -58,6 +58,12 @@ command_catalog=${OMNI_PW2_COMMAND_CATALOG:-0}
 [[ "$command_catalog" == 0 || ( "$command_catalog" == 1 && "$registry_frames" == 1 ) ]] || fail 'Command argument catalog requires same-boot registry frames'
 fluid_relations=${OMNI_PW2_FLUID_RELATIONS:-0}
 channel_inventory=${OMNI_PW2_CHANNEL_INVENTORY:-0}
+glitchcore_native=${OMNI_PW2_GLITCHCORE_NATIVE:-0}
+wither_native=${OMNI_PW2_WITHER_NATIVE:-0}
+for native in "$glitchcore_native" "$wither_native"; do
+  [[ "$native" == 0 || ( "$native" == 1 && "$channel_inventory" == 1 ) ]] ||
+    fail 'Native channel writers require the same-boot channel registration inventory'
+done
 bagus_play=${OMNI_PW2_BAGUS_PLAY:-0}
 bagus_item_dialog=${OMNI_PW2_BAGUS_ITEM_DIALOG:-0}
 [[ "$bagus_item_dialog" == 0 || ( "$bagus_item_dialog" == 1 && "$registry_frames" == 1 ) ]] || fail 'Bagus item dialog samples require same-boot registry frames'
@@ -124,6 +130,13 @@ if [[ "$samples" == 1 ]]; then
   for src in pw2-backpacked-play-encoder.java pw2-framework-play-encoder.java; do
     if [[ -f "$here/../client/addons/$src" ]]; then sources+=("$here/../client/addons/$src"); fi
   done
+fi
+if [[ "$glitchcore_native" == 1 ]]; then
+  sources+=("$fixture/Pw2GlitchCoreProbe.java")
+fi
+if [[ "$wither_native" == 1 ]]; then
+  sources+=("$fixture/Pw2WitherProbe.java")
+  classpath="$classpath:mods/wither_spawn_animation-1.6.2-forge-1.20.1.jar"
 fi
 if [[ "$libraries_play" == 1 ]]; then
   sources+=("$fixture/Pw2BlueprintPlayProbe.java" "$fixture/Pw2GeckoLibPlayProbe.java")
@@ -211,7 +224,7 @@ sed -i -E "s/^port=.*/port=$port/; s/^bind_address=.*/bind_address=127.0.0.1/" "
 grep -Fxq "port=$port" "$voice" && grep -Fxq 'bind_address=127.0.0.1' "$voice" || fail 'Voice Chat must bind to loopback'
 mkfifo commands
 exec 3<>commands
-HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" OMNI_PW2_POST_CAPTURE=1 OMNI_PW2_CAPTURE_REQUIREMENTS="$requirements" OMNI_PW2_EXPOSURE_LENS="$exposure" OMNI_PW2_NATURALIST="$naturalist" OMNI_PW2_REMAINING_DATAPACKS="$remaining" OMNI_PW2_LIBRARY_PLAY="$libraries_play" OMNI_PW2_REGISTRY_FRAMES="$registry_frames" OMNI_PW2_PHASE_PROOF="$phase_proof" OMNI_PW2_STOCK_SOUND="$stock_sound" OMNI_PW2_FULL_COMMAND_TREE="$stock_command_tree" OMNI_PW2_FULL_LOGIN="$full_login" OMNI_PW2_MOB_TYPES="$mob_types" OMNI_PW2_ITEM_POTION="$item_potion" OMNI_PW2_LRT_MELEE="$lrt_melee" OMNI_PW2_BLOCK_ENTITIES="$block_entities" OMNI_PW2_AUGMENTS="$augments" OMNI_PW2_TF_ENFORCEMENT="$tf_enforcement" OMNI_PW2_MENU_TYPES="$menu_types" OMNI_PW2_AE_KEYS="$ae_keys" OMNI_PW2_AETHER_ADVANCEMENT_SOUND="$aether_advancement_sound" OMNI_PW2_RECIPE_SERIALIZER="$recipe_serializer" OMNI_PW2_PARTICLE_TYPE="$particle_type" OMNI_PW2_TF_TINY_BIRD_VARIANT="$tf_tiny_bird_variant" OMNI_PW2_PAINTING_VARIANT="$painting_variant" OMNI_PW2_BLOCK_CATALOG="$block_catalog" OMNI_PW2_ENTITY_DATA_SERIALIZER="$entity_data_serializer" OMNI_PW2_MOB_EFFECT="$mob_effect" OMNI_PW2_THROWABLE_TYPE="$throwable_type" OMNI_PW2_DWARF_RABBIT_VARIANT="$dwarf_rabbit_variant" OMNI_PW2_ENCHANTMENT="$enchantment" OMNI_PW2_ENTITY_TYPE="$entity_type" OMNI_PW2_FORGE_CONFIG_QUEUE="$forge_config_queue" OMNI_PW2_REMAINING_COMMANDS="$remaining_commands" OMNI_PW2_COMMAND_CATALOG="$command_catalog" OMNI_PW2_FLUID_RELATIONS="$fluid_relations" OMNI_PW2_CHANNEL_INVENTORY="$channel_inventory" OMNI_PW2_BAGUS_PLAY="$bagus_play" OMNI_PW2_BAGUS_ITEM_DIALOG="$bagus_item_dialog" \
+HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" OMNI_PW2_POST_CAPTURE=1 OMNI_PW2_CAPTURE_REQUIREMENTS="$requirements" OMNI_PW2_EXPOSURE_LENS="$exposure" OMNI_PW2_NATURALIST="$naturalist" OMNI_PW2_REMAINING_DATAPACKS="$remaining" OMNI_PW2_LIBRARY_PLAY="$libraries_play" OMNI_PW2_REGISTRY_FRAMES="$registry_frames" OMNI_PW2_PHASE_PROOF="$phase_proof" OMNI_PW2_STOCK_SOUND="$stock_sound" OMNI_PW2_FULL_COMMAND_TREE="$stock_command_tree" OMNI_PW2_FULL_LOGIN="$full_login" OMNI_PW2_MOB_TYPES="$mob_types" OMNI_PW2_ITEM_POTION="$item_potion" OMNI_PW2_LRT_MELEE="$lrt_melee" OMNI_PW2_BLOCK_ENTITIES="$block_entities" OMNI_PW2_AUGMENTS="$augments" OMNI_PW2_TF_ENFORCEMENT="$tf_enforcement" OMNI_PW2_MENU_TYPES="$menu_types" OMNI_PW2_AE_KEYS="$ae_keys" OMNI_PW2_AETHER_ADVANCEMENT_SOUND="$aether_advancement_sound" OMNI_PW2_RECIPE_SERIALIZER="$recipe_serializer" OMNI_PW2_PARTICLE_TYPE="$particle_type" OMNI_PW2_TF_TINY_BIRD_VARIANT="$tf_tiny_bird_variant" OMNI_PW2_PAINTING_VARIANT="$painting_variant" OMNI_PW2_BLOCK_CATALOG="$block_catalog" OMNI_PW2_ENTITY_DATA_SERIALIZER="$entity_data_serializer" OMNI_PW2_MOB_EFFECT="$mob_effect" OMNI_PW2_THROWABLE_TYPE="$throwable_type" OMNI_PW2_DWARF_RABBIT_VARIANT="$dwarf_rabbit_variant" OMNI_PW2_ENCHANTMENT="$enchantment" OMNI_PW2_ENTITY_TYPE="$entity_type" OMNI_PW2_FORGE_CONFIG_QUEUE="$forge_config_queue" OMNI_PW2_REMAINING_COMMANDS="$remaining_commands" OMNI_PW2_COMMAND_CATALOG="$command_catalog" OMNI_PW2_FLUID_RELATIONS="$fluid_relations" OMNI_PW2_CHANNEL_INVENTORY="$channel_inventory" OMNI_PW2_GLITCHCORE_NATIVE="$glitchcore_native" OMNI_PW2_WITHER_NATIVE="$wither_native" OMNI_PW2_BAGUS_PLAY="$bagus_play" OMNI_PW2_BAGUS_ITEM_DIALOG="$bagus_item_dialog" \
   "$jdk/bin/java" -Xms128M -Xmx2048M -XX:ActiveProcessorCount=2 -XX:+ExitOnOutOfMemoryError \
   -Dforge.disableUpdateCheck=true "-Duser.home=$server/home" "-Djava.io.tmpdir=$server/tmp" \
   @"$forge/unix_args.txt" nogui <&3 3<&- >"$run/console.log" 2>&1 &
@@ -263,6 +276,18 @@ if [[ "$channel_inventory" == 1 ]]; then
   [[ ! -f pw2-stock-post-frames/channel-inventory.failed ]] || fail "Channel inventory failed: $(cat pw2-stock-post-frames/channel-inventory.failed) ($run)"
   for file in channel-inventory.tsv channel-packets.tsv; do
     [[ -s "pw2-stock-post-frames/$file" ]] || fail "Missing channel inventory: $file ($run)"
+  done
+fi
+if [[ "$glitchcore_native" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/glitchcore-native.failed ]] || fail "GlitchCore native writer failed: $(cat pw2-stock-post-frames/glitchcore-native.failed) ($run)"
+  for file in glitchcore-config-{seasons,fertility}.{bin,sha256}; do
+    [[ -s "pw2-stock-post-frames/$file" ]] || fail "Missing GlitchCore native writer: $file ($run)"
+  done
+fi
+if [[ "$wither_native" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/wither-native.failed ]] || fail "Wither native writer failed: $(cat pw2-stock-post-frames/wither-native.failed) ($run)"
+  for file in wither-native-manifest.tsv wither-{map-false,map-true,world}.bin; do
+    [[ -s "pw2-stock-post-frames/$file" ]] || fail "Missing Wither native writer: $file ($run)"
   done
 fi
 if [[ "$bagus_play" == 1 ]]; then

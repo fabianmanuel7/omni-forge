@@ -25,3 +25,20 @@ classes=$(mktemp -d)
 cmp "$classes/vectors.hex" client/addons/pw2-glitchcore-writers.hex
 node --test client/addons/pw2-glitchcore.test.js
 ```
+
+## Registered channel and headless config state (PW2 fixture)
+
+The native inventory lists exactly one entry for this channel: version `1`, absent client rejected, wire/registered ID `1`, `glitchcore.network.SyncConfigPacket`; encoder and decoder present, Forge registration direction unspecified. The dedicated-server join producer sends clientbound and the message handler returns immediately on the server side. This is not a login acknowledgement.
+
+`Pw2GlitchCoreProbe` verifies the two actual keys in the initialized Linux `ConfigSync.CONFIGS_BY_PATH` map and uses each registered object's **`Config.encode()`** output, exactly as the join producer does. This distinction matters: the writer re-serializes the in-memory configuration, rather than copying the bytes of the files in `config/`. The probe constructs the original message, asks the original mixed-in handler's registered `SimpleChannel` to write it (including discriminator), and writes two frames only to the disposable fixture directory. No dispatch, client connection, or changes to the configured values. The optional `.sha256` sidecars derive independently from public fields of the loaded mod objects and the original `getSeasonProperties` result for all twelve enum members, using the exact float bit patterns.
+
+`createGlitchCoreConfigHandler()` applies a successfully parsed config to one of two session-local slots. It retains immutable typed fields for fertility, weather, time and aesthetics, whitelisted dimensions and all twelve unique season-property records, not the original text. Unknown names, missing or duplicated sections/keys/subseasons, wrong types, invalid weather intervals, and unsupported TOML constructs fail without replacing the prior state. Limits are deliberate: two paths, 64 KiB of text per frame, 1,024 lines, 4,096 characters per line and 64 dimension keys. This is the shape of the complete stock corpus, **not a general TOML parser or a replacement for client rendering, crop, or weather simulation**. No reply, disk write, or channel advertisement. The original metadata-only observer remains distinct for its limited audit use.
+
+From the repository root, with the disposable native captures:
+
+```bash
+OMNI_PW2_GLITCHCORE_FRAMES="$frames" OMNI_PW2_GLITCHCORE_ORACLE=1 \
+  node --test client/addons/pw2-glitchcore*.test.js
+```
+
+Omit the oracle flag to validate just the two registered-writer frames (older probe), or both variables for the authored cases only. Never commit the server config frames or console logs. This test does not exercise a connected player or change the production profile.

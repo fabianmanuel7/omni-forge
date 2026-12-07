@@ -1,0 +1,79 @@
+{
+  "scope": "Exact disposable PW2 stock Forge 47.4.20 runtime registry/writer/state evidence. Passive per-session replay only, no player/socket, replies, profile activation, game effects, or config application outside memory.",
+  "channels": {
+    "glitchcore:config_sync": {
+      "version": "1",
+      "ids": [
+        1
+      ],
+      "stockSpecimens": 2,
+      "sereneSubseasons": 12,
+      "normalizedNativeFieldSha256": {
+        "seasons": "f2c4f00064be60ac1522ef558ea7ef938cfe0adfb083e401e8f1434acfc96025",
+        "fertility": "cf995f08a7bd99fe041ea263fa73d777a47a822f7aff6de61af22ac999b8a466"
+      }
+    },
+    "wither_spawn_animation:wither_spawn_animation": {
+      "version": "1",
+      "ids": [
+        0
+      ],
+      "stockSpecimens": 3,
+      "projectedScopes": [
+        "map-false",
+        "map-true",
+        "world-empty"
+      ]
+    }
+  },
+  "replyCount": 0,
+  "runtimeAdmissionChanged": false,
+  "bootArtifacts": {
+    "channel-inventory.tsv": {
+      "bytes": 7843,
+      "sha256": "6da41337d493e2a6abce8598bd9f3ca3923266b7bf8a95ab19cf2ab81def030d"
+    },
+    "channel-packets.tsv": {
+      "bytes": 117107,
+      "sha256": "c6a766cd2b6f511a8ed259eb7965baf4617a7795bbffc1323c2c1c991736e26d"
+    },
+    "glitchcore-config-seasons.bin": {
+      "bytes": 6580,
+      "sha256": "58475a3f0bec30e58c68576cc5d7b9fa2d7c93a9ea82433231bbbde066b7493e"
+    },
+    "glitchcore-config-fertility.bin": {
+      "bytes": 503,
+      "sha256": "109f8584488416a6f28176c479b47f6333fe95195c5f8df2de3bbe8fc083de55"
+    },
+    "wither-native-manifest.tsv": {
+      "bytes": 605,
+      "sha256": "7513aceba3b2c6380bf5f70eadb2f7159c547ecdee14d9fc53e77f63cebe4d2b"
+    },
+    "wither-map-false.bin": {
+      "bytes": 22,
+      "sha256": "1a2ae8aca8b6f33413479dc8322b4aca4c406d467977393f57123f6a1f4929a9"
+    },
+    "wither-map-true.bin": {
+      "bytes": 22,
+      "sha256": "a77377116798c8d92ac573784b8702604ee12e05f814ca79873e5925c874a678"
+    },
+    "wither-world.bin": {
+      "bytes": 9,
+      "sha256": "4e9e58b541aa84fcda04eac0c546cfccedcd6fbd1a5aa502875260043608c8c7"
+    }
+  },
+  "focused": {
+    "tests": 23,
+    "pass": 23,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  "regression": {
+    "tests": 756,
+    "pass": 727,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 29
+  }
+}

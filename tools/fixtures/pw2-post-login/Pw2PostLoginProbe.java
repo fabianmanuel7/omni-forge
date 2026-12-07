@@ -88,6 +88,12 @@ public final class Pw2PostLoginProbe {
                     if ("1".equals(System.getenv("OMNI_PW2_CHANNEL_INVENTORY"))) {
                         sample("channel-inventory", "omniforge.fixture.Pw2ChannelInventory", staged);
                     }
+                    if ("1".equals(System.getenv("OMNI_PW2_GLITCHCORE_NATIVE"))) {
+                        sample("glitchcore-native", "omniforge.fixture.Pw2GlitchCoreProbe", staged);
+                    }
+                    if ("1".equals(System.getenv("OMNI_PW2_WITHER_NATIVE"))) {
+                        sample("wither-native", "omniforge.fixture.Pw2WitherProbe", staged);
+                    }
                     if ("1".equals(System.getenv("OMNI_PW2_BAGUS_PLAY"))) {
                         sample("bagus-play", "omniforge.fixture.Pw2BagusPlayProbe", staged);
                     }

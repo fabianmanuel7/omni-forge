@@ -27,7 +27,7 @@ const reviewed = Object.freeze({
   'framework:play': ['1', 'play samples', 'pw2-audit-framework-play.md'],
   'framework:handshake': ['1', 'four config frames', 'pw2-audit-framework.md'],
   'geckolib:main': ['2', 'twelve passive animation sample IDs', 'pw2-audit-library-play.md'],
-  'glitchcore:config_sync': ['1', 'play samples', 'pw2-audit-glitchcore.md'],
+  'glitchcore:config_sync': ['1', 'same-boot native receive and session-local config projection', 'pw2-audit-glitchcore.md'],
   'lootr:main_network_channel': ['2', 'play samples', 'pw2-audit-lootr.md'],
   'polymorph:main': ['1', 'play samples', 'pw2-audit-polymorph-comforts.md'],
   'supermartijn642configlib:sync_configs': ['1.1.8', 'play samples', 'pw2-audit-supermartijn.md'],
@@ -35,7 +35,7 @@ const reviewed = Object.freeze({
   'tacztweaks:handshake': ['2.15', 'early config frame', 'pw2-audit-tacz-tweaks.md'],
   'twilightforest:channel': ['2', 'two passive play message IDs', 'pw2-audit-exposure-twilight.md'],
   'unearthed_journey:unearthed_journey': ['1', 'play samples', 'pw2-audit-unearthed.md'],
-  'wither_spawn_animation:wither_spawn_animation': ['1', 'play samples', 'pw2-audit-wither.md']
+  'wither_spawn_animation:wither_spawn_animation': ['1', 'same-boot native receive and session-local SavedData projection', 'pw2-audit-wither.md']
 })
 
 function readCapture (file) {

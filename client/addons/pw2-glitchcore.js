@@ -2,6 +2,7 @@
 
 const { createHash } = require('node:crypto')
 const { Reader } = require('../codecs')
+const { parseStockConfig } = require('./pw2-glitchcore-config')
 
 const CHANNEL = 'glitchcore:config_sync'
 const VERSION = '1'
@@ -18,17 +19,36 @@ const configs = new Map([
   ['sereneseasons\\fertility.toml', 'fertility']
 ])
 
-function decodeGlitchCoreConfig (packet) {
+function readFrame (packet) {
   const r = new Reader(packet)
   if (r.byte() !== SYNC_CONFIG) throw new Error('Unknown GlitchCore config discriminator')
   const config = configs.get(utf8.decode(r.bytes(64)))
   if (!config) throw new Error('Unknown PW2 GlitchCore config identifier')
   const data = r.bytes(MAX_CONFIG_BYTES)
   r.finish()
-  // Validate the declared character encoding but do not load TOML or keep config values.
   if (!data.length || data.includes(0)) throw new Error('Invalid GlitchCore config text')
-  utf8.decode(data)
-  return { config, bytes: data.length, sha256: createHash('sha256').update(data).digest('hex') }
+  const text = utf8.decode(data)
+  const meta = { config, bytes: data.length, sha256: createHash('sha256').update(data).digest('hex') }
+  return { text, meta }
+}
+
+function decodeGlitchCoreConfig (packet) { return readFrame(packet).meta }
+
+// Session-local semantic replay for the exact stock corpus, distinct from the
+// legacy metadata-only observer. No protocol advertisement, I/O, or replies.
+function createGlitchCoreConfigHandler () {
+  const state = new Map()
+  return Object.freeze({
+    version: VERSION,
+    play (packet, _client, report) {
+      const { text, meta } = readFrame(packet)
+      const next = parseStockConfig(meta.config, text)
+      state.set(meta.config, next)
+      report('pw2_glitchcore_config_applied', meta)
+    },
+    getConfig (config) { return state.get(config) ?? null },
+    reset () { state.clear() }
+  })
 }
 
 const glitchCoreObserver = Object.freeze({
@@ -38,4 +58,4 @@ const glitchCoreObserver = Object.freeze({
   }
 })
 
-module.exports = { CHANNEL, VERSION, MOD_SHA256, MAX_CONFIG_BYTES, decodeGlitchCoreConfig, glitchCoreObserver }
+module.exports = { CHANNEL, VERSION, MOD_SHA256, MAX_CONFIG_BYTES, decodeGlitchCoreConfig, glitchCoreObserver, createGlitchCoreConfigHandler }
