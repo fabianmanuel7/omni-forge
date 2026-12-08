@@ -73,6 +73,15 @@ command_catalog=${OMNI_PW2_COMMAND_CATALOG:-0}
 [[ "$command_catalog" == 0 || ( "$command_catalog" == 1 && "$registry_frames" == 1 ) ]] || fail 'Command argument catalog requires same-boot registry frames'
 fluid_relations=${OMNI_PW2_FLUID_RELATIONS:-0}
 channel_inventory=${OMNI_PW2_CHANNEL_INVENTORY:-0}
+createaddition_native=${OMNI_PW2_CREATEADDITION_NATIVE:-0}
+[[ "$createaddition_native" == 0 || ( "$createaddition_native" == 1 && "$channel_inventory" == 1 ) ]] ||
+  fail 'CreateAddition native writers require same-boot channel registration'
+disenchant_placed=${OMNI_PW2_DISENCHANT_PLACED:-0}
+[[ "$disenchant_placed" == 0 || ( "$disenchant_placed" == 1 && "$channel_inventory" == 1 && "$registry_frames" == 1 ) ]] ||
+  fail 'disenchant-placed needs same-boot channel registration and registry evidence'
+platform_variants=${OMNI_PW2_PLATFORM_VARIANTS_NATIVE:-0}
+[[ "$platform_variants" == 0 || ( "$platform_variants" == 1 && "$channel_inventory" == 1 && "$entity_type" == 1 ) ]] ||
+  fail 'platform-variants-native needs same-boot channel registration and registry evidence'
 lootr_cart_native=${OMNI_PW2_LOOTR_CART_NATIVE:-0}
 [[ "$lootr_cart_native" == 0 || ( "$lootr_cart_native" == 1 && "$entity_type" == 1 && "$channel_inventory" == 1 ) ]] ||
   fail 'Lootr cart capture requires same-boot entity types and channel registrations'
@@ -235,6 +244,17 @@ fi
 if [[ "$quarryplus_config_view" == 1 ]]; then sources+=("$fixture/Pw2QuarryPlusConfigProbe.java"); fi
 if [[ "$enchantment" == 1 ]]; then sources+=("$fixture/Pw2EnchantmentProbe.java"); fi
 if [[ "$entity_type" == 1 ]]; then sources+=("$fixture/Pw2EntityTypeProbe.java"); fi
+if [[ "$createaddition_native" == 1 ]]; then
+  sources+=("$here/../client/addons/pw2-createaddition-java/Pw2CreateAdditionNative.java")
+  classpath="$classpath:mods/createaddition-1.20.1-1.3.3.jar"
+fi
+if [[ "$disenchant_placed" == 1 ]]; then
+  sources+=("$fixture/Pw2DisenchantPlaced.java")
+fi
+if [[ "$platform_variants" == 1 ]]; then
+  sources+=("$fixture/Pw2PlatformVariantsProbe.java")
+  classpath="$classpath:mods/Platform-forge-1.20.1-1.4.2.jar:mods/VanillaBackport-forge-1.20.1-1.2.2.jar"
+fi
 if [[ "$lootr_cart_native" == 1 ]]; then
   sources+=("$fixture/Pw2LootrCartProbe.java")
   classpath="$classpath:mods/lootr-forge-1.20-0.7.35.94.jar"
@@ -303,7 +323,7 @@ sed -i -E "s/^port=.*/port=$port/; s/^bind_address=.*/bind_address=127.0.0.1/" "
 grep -Fxq "port=$port" "$voice" && grep -Fxq 'bind_address=127.0.0.1' "$voice" || fail 'Voice Chat must bind to loopback'
 mkfifo commands
 exec 3<>commands
-HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" OMNI_PW2_POST_CAPTURE=1 OMNI_PW2_QUARRYPLUS_CONFIG_VIEW="$quarryplus_config_view" OMNI_PW2_JEA_NATIVE="$jea_native" OMNI_PW2_EASY_MAGIC_NATIVE="$easy_magic_native" OMNI_PW2_CAPTURE_REQUIREMENTS="$requirements" OMNI_PW2_EXPOSURE_LENS="$exposure" OMNI_PW2_NATURALIST="$naturalist" OMNI_PW2_REMAINING_DATAPACKS="$remaining" OMNI_PW2_LIBRARY_PLAY="$libraries_play" OMNI_PW2_REGISTRY_FRAMES="$registry_frames" OMNI_PW2_PHASE_PROOF="$phase_proof" OMNI_PW2_STOCK_SOUND="$stock_sound" OMNI_PW2_FULL_COMMAND_TREE="$stock_command_tree" OMNI_PW2_FULL_LOGIN="$full_login" OMNI_PW2_MOB_TYPES="$mob_types" OMNI_PW2_ITEM_POTION="$item_potion" OMNI_PW2_LRT_MELEE="$lrt_melee" OMNI_PW2_BLOCK_ENTITIES="$block_entities" OMNI_PW2_AUGMENTS="$augments" OMNI_PW2_TF_ENFORCEMENT="$tf_enforcement" OMNI_PW2_MENU_TYPES="$menu_types" OMNI_PW2_AE_KEYS="$ae_keys" OMNI_PW2_AETHER_ADVANCEMENT_SOUND="$aether_advancement_sound" OMNI_PW2_RECIPE_SERIALIZER="$recipe_serializer" OMNI_PW2_PARTICLE_TYPE="$particle_type" OMNI_PW2_TF_TINY_BIRD_VARIANT="$tf_tiny_bird_variant" OMNI_PW2_PAINTING_VARIANT="$painting_variant" OMNI_PW2_BLOCK_CATALOG="$block_catalog" OMNI_PW2_ENTITY_DATA_SERIALIZER="$entity_data_serializer" OMNI_PW2_MOB_EFFECT="$mob_effect" OMNI_PW2_THROWABLE_TYPE="$throwable_type" OMNI_PW2_DWARF_RABBIT_VARIANT="$dwarf_rabbit_variant" OMNI_PW2_ENCHANTMENT="$enchantment" OMNI_PW2_ENTITY_TYPE="$entity_type" OMNI_PW2_LOOTR_CART_NATIVE="$lootr_cart_native" OMNI_PW2_LOST_AETHER_HOLDERS="$lost_aether_holders" OMNI_PW2_FORGE_CONFIG_QUEUE="$forge_config_queue" OMNI_PW2_REMAINING_COMMANDS="$remaining_commands" OMNI_PW2_COMMAND_CATALOG="$command_catalog" OMNI_PW2_FLUID_RELATIONS="$fluid_relations" OMNI_PW2_CHANNEL_INVENTORY="$channel_inventory" OMNI_PW2_GLITCHCORE_NATIVE="$glitchcore_native" OMNI_PW2_WITHER_NATIVE="$wither_native" OMNI_PW2_SERENE_SEASONS_NATIVE="$serene_seasons_native" OMNI_PW2_CONFIGLIB_NATIVE="$configlib_native" OMNI_PW2_MOONLIGHT_SUPPLEMENTARIES_NATIVE="$moon_supp_native" OMNI_PW2_TIER_SORTING_NATIVE="$tier_native" OMNI_PW2_SIGNPOST_NATIVE="$signpost_native" OMNI_PW2_MEZZ_CONFIG_NATIVE="$mezz_native" OMNI_PW2_COMFORTS_NATIVE="$comforts_native" OMNI_PW2_MEZZ_CHUNKS_NATIVE="$mezz_chunks_native" OMNI_PW2_DISENCHANT_NATIVE="$disenchant_native" OMNI_PW2_TACZ_STARTUP_NATIVE="$tacz_startup_native" OMNI_PW2_SUPPLEMENTARIES_DATAPACK_NATIVE="$supp_datapack_native" OMNI_PW2_TACZ_DATA_NATIVE="$tacz_data_native" OMNI_PW2_BAGUS_PLAY="$bagus_play" OMNI_PW2_CEI_EDITS="$cei_edits" OMNI_PW2_BAGUS_ITEM_DIALOG="$bagus_item_dialog" \
+HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" OMNI_PW2_POST_CAPTURE=1 OMNI_PW2_QUARRYPLUS_CONFIG_VIEW="$quarryplus_config_view" OMNI_PW2_JEA_NATIVE="$jea_native" OMNI_PW2_EASY_MAGIC_NATIVE="$easy_magic_native" OMNI_PW2_CAPTURE_REQUIREMENTS="$requirements" OMNI_PW2_EXPOSURE_LENS="$exposure" OMNI_PW2_NATURALIST="$naturalist" OMNI_PW2_REMAINING_DATAPACKS="$remaining" OMNI_PW2_LIBRARY_PLAY="$libraries_play" OMNI_PW2_REGISTRY_FRAMES="$registry_frames" OMNI_PW2_PHASE_PROOF="$phase_proof" OMNI_PW2_STOCK_SOUND="$stock_sound" OMNI_PW2_FULL_COMMAND_TREE="$stock_command_tree" OMNI_PW2_FULL_LOGIN="$full_login" OMNI_PW2_MOB_TYPES="$mob_types" OMNI_PW2_ITEM_POTION="$item_potion" OMNI_PW2_LRT_MELEE="$lrt_melee" OMNI_PW2_BLOCK_ENTITIES="$block_entities" OMNI_PW2_AUGMENTS="$augments" OMNI_PW2_TF_ENFORCEMENT="$tf_enforcement" OMNI_PW2_MENU_TYPES="$menu_types" OMNI_PW2_AE_KEYS="$ae_keys" OMNI_PW2_AETHER_ADVANCEMENT_SOUND="$aether_advancement_sound" OMNI_PW2_RECIPE_SERIALIZER="$recipe_serializer" OMNI_PW2_PARTICLE_TYPE="$particle_type" OMNI_PW2_TF_TINY_BIRD_VARIANT="$tf_tiny_bird_variant" OMNI_PW2_PAINTING_VARIANT="$painting_variant" OMNI_PW2_BLOCK_CATALOG="$block_catalog" OMNI_PW2_ENTITY_DATA_SERIALIZER="$entity_data_serializer" OMNI_PW2_MOB_EFFECT="$mob_effect" OMNI_PW2_THROWABLE_TYPE="$throwable_type" OMNI_PW2_DWARF_RABBIT_VARIANT="$dwarf_rabbit_variant" OMNI_PW2_ENCHANTMENT="$enchantment" OMNI_PW2_ENTITY_TYPE="$entity_type" OMNI_PW2_CREATEADDITION_NATIVE="$createaddition_native" OMNI_PW2_PLATFORM_VARIANTS_NATIVE="$platform_variants" OMNI_PW2_DISENCHANT_PLACED="$disenchant_placed" OMNI_PW2_LOOTR_CART_NATIVE="$lootr_cart_native" OMNI_PW2_LOST_AETHER_HOLDERS="$lost_aether_holders" OMNI_PW2_FORGE_CONFIG_QUEUE="$forge_config_queue" OMNI_PW2_REMAINING_COMMANDS="$remaining_commands" OMNI_PW2_COMMAND_CATALOG="$command_catalog" OMNI_PW2_FLUID_RELATIONS="$fluid_relations" OMNI_PW2_CHANNEL_INVENTORY="$channel_inventory" OMNI_PW2_GLITCHCORE_NATIVE="$glitchcore_native" OMNI_PW2_WITHER_NATIVE="$wither_native" OMNI_PW2_SERENE_SEASONS_NATIVE="$serene_seasons_native" OMNI_PW2_CONFIGLIB_NATIVE="$configlib_native" OMNI_PW2_MOONLIGHT_SUPPLEMENTARIES_NATIVE="$moon_supp_native" OMNI_PW2_TIER_SORTING_NATIVE="$tier_native" OMNI_PW2_SIGNPOST_NATIVE="$signpost_native" OMNI_PW2_MEZZ_CONFIG_NATIVE="$mezz_native" OMNI_PW2_COMFORTS_NATIVE="$comforts_native" OMNI_PW2_MEZZ_CHUNKS_NATIVE="$mezz_chunks_native" OMNI_PW2_DISENCHANT_NATIVE="$disenchant_native" OMNI_PW2_TACZ_STARTUP_NATIVE="$tacz_startup_native" OMNI_PW2_SUPPLEMENTARIES_DATAPACK_NATIVE="$supp_datapack_native" OMNI_PW2_TACZ_DATA_NATIVE="$tacz_data_native" OMNI_PW2_BAGUS_PLAY="$bagus_play" OMNI_PW2_CEI_EDITS="$cei_edits" OMNI_PW2_BAGUS_ITEM_DIALOG="$bagus_item_dialog" \
   "$jdk/bin/java" -Xms128M -Xmx2048M -XX:ActiveProcessorCount=2 -XX:+ExitOnOutOfMemoryError \
   -Dforge.disableUpdateCheck=true "-Duser.home=$server/home" "-Djava.io.tmpdir=$server/tmp" \
   @"$forge/unix_args.txt" nogui <&3 3<&- >"$run/console.log" 2>&1 &
@@ -366,6 +386,21 @@ if [[ "$lost_aether_holders" == 1 ]]; then
   [[ ! -f pw2-stock-post-frames/lost-aether-holders.failed ]] ||
     fail "Lost Aether holder capture failed: $(cat pw2-stock-post-frames/lost-aether-holders.failed) ($run)"
   [[ -s pw2-stock-post-frames/lost-aether-holders.tsv ]] || fail "Missing Lost Aether holder capture: $run"
+fi
+if [[ "$platform_variants" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/platform-variants-native.failed ]] ||
+    fail "platform-variants-native capture failed: $(cat pw2-stock-post-frames/platform-variants-native.failed) ($run)"
+  [[ -s pw2-stock-post-frames/platform-variants-native.tsv ]] || fail "Missing platform-variants-native capture: $run"
+fi
+if [[ "$disenchant_placed" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/disenchant-placed.failed ]] ||
+    fail "disenchant-placed capture failed: $(cat pw2-stock-post-frames/disenchant-placed.failed) ($run)"
+  [[ -s pw2-stock-post-frames/disenchant-placed.tsv ]] || fail "Missing disenchant-placed capture: $run"
+fi
+if [[ "$createaddition_native" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/createaddition-native.failed ]] ||
+    fail "CreateAddition writer fixture failed: $(cat pw2-stock-post-frames/createaddition-native.failed) ($run)"
+  [[ -s pw2-stock-post-frames/createaddition-native.tsv ]] || fail "Missing CreateAddition writer: $run"
 fi
 if [[ "$jea_native" == 1 ]]; then
   [[ ! -f pw2-stock-post-frames/jearchaeology-native.failed ]] || fail "JEArchaeology native writer failed: $(cat pw2-stock-post-frames/jearchaeology-native.failed) ($run)"

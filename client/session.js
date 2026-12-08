@@ -206,8 +206,9 @@ async function runSession (input, dependencies = {}) {
   }
   const aquamiraeScroll = pw2Candidate ? policy.channels.get('aquamirae:main') : undefined
   const simpleBedrock = pw2Candidate ? policy.channels.get('simplebedrockmodel:network') : undefined
+  const createAddition = pw2Candidate ? policy.channels.get('createaddition:main') : undefined
   const bountifulAlert = pw2Candidate ? policy.channels.get('bountiful:play_sound_on_client') : undefined
-  if ((mezz || yungs || soulFire || particular || patchouli || kambrikTest || endermanFlash || bountifulClipboard || aquamiraeScroll || bountifulAlert || simpleBedrock) && options.pw2LiveDatapacks !== true) {
+  if ((mezz || yungs || soulFire || particular || patchouli || kambrikTest || endermanFlash || bountifulClipboard || aquamiraeScroll || bountifulAlert || simpleBedrock || createAddition) && options.pw2LiveDatapacks !== true) {
     fail('config', 'INVALID_PW2_RECEIVER_MODE', 'PW2 startup receivers require the isolated stock diagnostic.')
   }
   const farmerChannel = 'farmersdelight:main'
@@ -325,6 +326,7 @@ async function runSession (input, dependencies = {}) {
       jeArchaeology?.disconnect()
       easyMagic?.disconnect()
       simpleBedrock?.disconnect()
+      createAddition?.disconnect()
       fml?.closeLiveTierOrder()
       fml?.clearLiveServerConfigurations()
       clearTimeout(timer)

@@ -1,0 +1,573 @@
+{
+  "scope": "Named native Forge refusals ranked by registered message count, not implementation complexity or permission to announce.",
+  "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+  "nativeChannelsSha256": "6da41337d493e2a6abce8598bd9f3ca3923266b7bf8a95ab19cf2ab81def030d",
+  "nativePacketsSha256": "c6a766cd2b6f511a8ed259eb7965baf4617a7795bbffc1323c2c1c991736e26d",
+  "candidateRefusals": 70,
+  "zeroIndexed": 4,
+  "oneIndexed": 5,
+  "twoIndexed": 11,
+  "indexedMessages": 814,
+  "rows": [
+    {
+      "name": "deep_aether:deep_aether",
+      "version": "1",
+      "messages": 0,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 0
+    },
+    {
+      "name": "farmers_structures:farmers_structures",
+      "version": "1",
+      "messages": 0,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 0
+    },
+    {
+      "name": "feur_extension_fossil:feur_extension_fossil",
+      "version": "1",
+      "messages": 0,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 0
+    },
+    {
+      "name": "underwater_village:underwater_village",
+      "version": "1",
+      "messages": 0,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 0
+    },
+    {
+      "name": "bountiful:select_bounty",
+      "version": "1",
+      "messages": 1,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 1
+    },
+    {
+      "name": "bountiful:update_bounty_criteria",
+      "version": "1",
+      "messages": 1,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 1
+    },
+    {
+      "name": "inventorysorter:net",
+      "version": "1",
+      "messages": 1,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 1
+    },
+    {
+      "name": "platform:networking",
+      "version": "2",
+      "messages": 1,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 1
+    },
+    {
+      "name": "undergarden:channel",
+      "version": "1",
+      "messages": 1,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 1
+    },
+    {
+      "name": "comforts:main",
+      "version": "1",
+      "messages": 2,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 2
+    },
+    {
+      "name": "companions:main",
+      "version": "5",
+      "messages": 2,
+      "explicitClientbound": 1,
+      "explicitServerbound": 1,
+      "unspecified": 0
+    },
+    {
+      "name": "create_enchantment_industry:main",
+      "version": "1",
+      "messages": 2,
+      "explicitClientbound": 0,
+      "explicitServerbound": 2,
+      "unspecified": 0
+    },
+    {
+      "name": "deep_aether:main",
+      "version": "1",
+      "messages": 2,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 2
+    },
+    {
+      "name": "disenchanting_table:disenchanting_table",
+      "version": "1",
+      "messages": 2,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 2
+    },
+    {
+      "name": "framework:play",
+      "version": "1",
+      "messages": 2,
+      "explicitClientbound": 2,
+      "explicitServerbound": 0,
+      "unspecified": 0
+    },
+    {
+      "name": "knightlib:main",
+      "version": "5",
+      "messages": 2,
+      "explicitClientbound": 1,
+      "explicitServerbound": 1,
+      "unspecified": 0
+    },
+    {
+      "name": "lost_aether_content:main",
+      "version": "1",
+      "messages": 2,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 2
+    },
+    {
+      "name": "nitrogen_internals:main",
+      "version": "1",
+      "messages": 2,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 2
+    },
+    {
+      "name": "toms_storage:main",
+      "version": "2",
+      "messages": 2,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 2
+    },
+    {
+      "name": "watut:main",
+      "version": "4",
+      "messages": 2,
+      "explicitClientbound": 1,
+      "explicitServerbound": 1,
+      "unspecified": 0
+    },
+    {
+      "name": "framework:handshake",
+      "version": "1",
+      "messages": 3,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 3
+    },
+    {
+      "name": "lootr:main_network_channel",
+      "version": "2",
+      "messages": 3,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 3
+    },
+    {
+      "name": "playerrevive:main",
+      "version": "1",
+      "messages": 3,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 3
+    },
+    {
+      "name": "ponder:main",
+      "version": "1",
+      "messages": 3,
+      "explicitClientbound": 2,
+      "explicitServerbound": 1,
+      "unspecified": 0
+    },
+    {
+      "name": "amendments:channel",
+      "version": "0",
+      "messages": 4,
+      "explicitClientbound": 3,
+      "explicitServerbound": 1,
+      "unspecified": 0
+    },
+    {
+      "name": "easyanvils:1",
+      "version": "1",
+      "messages": 4,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 4
+    },
+    {
+      "name": "obscure_api:obscure_api",
+      "version": "1",
+      "messages": 4,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 4
+    },
+    {
+      "name": "tradingpost:1",
+      "version": "1",
+      "messages": 4,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 4
+    },
+    {
+      "name": "blastfromthepast:main",
+      "version": "1",
+      "messages": 5,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 5
+    },
+    {
+      "name": "blueprint:net",
+      "version": "BP1",
+      "messages": 5,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 5
+    },
+    {
+      "name": "elevatorid:main_channel",
+      "version": "1",
+      "messages": 5,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 5
+    },
+    {
+      "name": "citadel:main_channel",
+      "version": "1",
+      "messages": 6,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 6
+    },
+    {
+      "name": "gundb:main",
+      "version": "1",
+      "messages": 6,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 6
+    },
+    {
+      "name": "mutantmonsters:1",
+      "version": "1",
+      "messages": 6,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 6
+    },
+    {
+      "name": "vanillabackport:network",
+      "version": "2",
+      "messages": 6,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 6
+    },
+    {
+      "name": "legendary_monsters:main_channel",
+      "version": "1",
+      "messages": 7,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 7
+    },
+    {
+      "name": "moonlight:channel",
+      "version": "0",
+      "messages": 7,
+      "explicitClientbound": 5,
+      "explicitServerbound": 1,
+      "unspecified": 1
+    },
+    {
+      "name": "tacztweaks:channel",
+      "version": "2.15",
+      "messages": 7,
+      "explicitClientbound": 4,
+      "explicitServerbound": 3,
+      "unspecified": 0
+    },
+    {
+      "name": "creativecore:main",
+      "version": "1",
+      "messages": 8,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 8
+    },
+    {
+      "name": "polymorph:main",
+      "version": "1",
+      "messages": 8,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 8
+    },
+    {
+      "name": "ribbits:messages",
+      "version": "1.0",
+      "messages": 8,
+      "explicitClientbound": 7,
+      "explicitServerbound": 1,
+      "unspecified": 0
+    },
+    {
+      "name": "sophisticatedstorage:channel",
+      "version": "1.5.25.2254",
+      "messages": 8,
+      "explicitClientbound": 4,
+      "explicitServerbound": 4,
+      "unspecified": 0
+    },
+    {
+      "name": "create_hypertube:connections",
+      "version": "0.6.1",
+      "messages": 9,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 9
+    },
+    {
+      "name": "block_factorys_bosses:main",
+      "version": "1",
+      "messages": 10,
+      "explicitClientbound": 9,
+      "explicitServerbound": 1,
+      "unspecified": 0
+    },
+    {
+      "name": "ic_air:main",
+      "version": "1",
+      "messages": 10,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 10
+    },
+    {
+      "name": "bagus_lib:channel",
+      "version": "2",
+      "messages": 11,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 11
+    },
+    {
+      "name": "immersive_melodies:main",
+      "version": "1",
+      "messages": 11,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 11
+    },
+    {
+      "name": "waystones:network",
+      "version": "1.0",
+      "messages": 11,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 11
+    },
+    {
+      "name": "lrtactical:network",
+      "version": "0.3.0",
+      "messages": 12,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 12
+    },
+    {
+      "name": "taczaddon:sync_data",
+      "version": "2.13",
+      "messages": 12,
+      "explicitClientbound": 5,
+      "explicitServerbound": 7,
+      "unspecified": 0
+    },
+    {
+      "name": "sophisticatedbackpacks:channel",
+      "version": "3.26.22.2264",
+      "messages": 14,
+      "explicitClientbound": 4,
+      "explicitServerbound": 10,
+      "unspecified": 0
+    },
+    {
+      "name": "the_bumblezone:networking",
+      "version": "7.20.1+1.20.1-forge",
+      "messages": 14,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 14
+    },
+    {
+      "name": "geckolib:main",
+      "version": "2",
+      "messages": 15,
+      "explicitClientbound": 15,
+      "explicitServerbound": 0,
+      "unspecified": 0
+    },
+    {
+      "name": "structure_gel:main",
+      "version": "7",
+      "messages": 15,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 15
+    },
+    {
+      "name": "alexscaves:main_channel",
+      "version": "1",
+      "messages": 16,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 16
+    },
+    {
+      "name": "quarryplus:main",
+      "version": "1",
+      "messages": 16,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 16
+    },
+    {
+      "name": "mowziesmobs:net",
+      "version": "1",
+      "messages": 17,
+      "explicitClientbound": 10,
+      "explicitServerbound": 7,
+      "unspecified": 0
+    },
+    {
+      "name": "curios:main",
+      "version": "1",
+      "messages": 18,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 18
+    },
+    {
+      "name": "twilightforest:channel",
+      "version": "2",
+      "messages": 18,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 18
+    },
+    {
+      "name": "unearthed_journey:unearthed_journey",
+      "version": "1",
+      "messages": 19,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 19
+    },
+    {
+      "name": "signpost:main",
+      "version": "1",
+      "messages": 24,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 24
+    },
+    {
+      "name": "sophisticatedcore:channel",
+      "version": "1.5.42.2509",
+      "messages": 27,
+      "explicitClientbound": 18,
+      "explicitServerbound": 9,
+      "unspecified": 0
+    },
+    {
+      "name": "backpacked:play",
+      "version": "1",
+      "messages": 28,
+      "explicitClientbound": 12,
+      "explicitServerbound": 14,
+      "unspecified": 2
+    },
+    {
+      "name": "refurbished_furniture:play",
+      "version": "1",
+      "messages": 29,
+      "explicitClientbound": 17,
+      "explicitServerbound": 12,
+      "unspecified": 0
+    },
+    {
+      "name": "exposure:packets",
+      "version": "1",
+      "messages": 31,
+      "explicitClientbound": 19,
+      "explicitServerbound": 11,
+      "unspecified": 1
+    },
+    {
+      "name": "supplementaries:channel",
+      "version": "0",
+      "messages": 34,
+      "explicitClientbound": 20,
+      "explicitServerbound": 11,
+      "unspecified": 3
+    },
+    {
+      "name": "tacz:network",
+      "version": "1.0.14",
+      "messages": 42,
+      "explicitClientbound": 21,
+      "explicitServerbound": 21,
+      "unspecified": 0
+    },
+    {
+      "name": "aether:main",
+      "version": "1",
+      "messages": 44,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 44
+    },
+    {
+      "name": "securitycraft:securitycraft",
+      "version": "v1.10.2.1",
+      "messages": 47,
+      "explicitClientbound": 0,
+      "explicitServerbound": 0,
+      "unspecified": 47
+    },
+    {
+      "name": "create:main",
+      "version": "3",
+      "messages": 113,
+      "explicitClientbound": 47,
+      "explicitServerbound": 66,
+      "unspecified": 0
+    }
+  ]
+}

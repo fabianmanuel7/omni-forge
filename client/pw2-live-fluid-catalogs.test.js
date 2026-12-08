@@ -95,7 +95,7 @@ function fixture (extra = {}) {
   const emit = (messageId, payload) => client.emit('login_plugin_request',
     { messageId, channel: 'fml:loginwrapper', data: wrap('fml:handshake', payload) })
   const declare = keys => emit(0, Buffer.concat([integer(1), integer(0), integer(0), list(keys, str), list(datapackRegistries, str)]))
-  return { session, failures, replies, declare, emit }
+  return { client, session, failures, replies, declare, emit }
 }
 test('live catalog identities require exact prior opt-ins, declared names, registry order, no competing installers', () => {
   for (const variant of [{ liveMenus: undefined }, { liveFluidCatalogs: false }, { localFluidRegistryEvidence: {} },
@@ -337,6 +337,56 @@ test('only canonical exact PW2 config parsers can be attached to the tail login 
   assert.equal(early.failures[0].code, 'INVALID_FML_SEQUENCE')
   assert.equal(early.replies.length, 1)
   assert.equal(early.session.getLiveServerConfiguration(name), undefined)
+})
+
+test('compact entity authority handoff is inaccessible before genuine ordered replay and valid PLAY', { skip: !tailDir }, () => {
+  const { proto } = require('prismarine-nbt')
+  const { syntheticCodec } = require('./addons/pw2-datapack-test-fixture')
+  const { createPw2CandidateProfile } = require('./pw2-candidate-profile')
+  const { claimPw2WorldEntityTypes, bindPw2CompactWorldEntityTypes } = require('./pw2-live-world-entities-authority')
+  const code = { code: 'INVALID_PW2_ENTITY_OWNER' }
+  const { loginOnly, ...profile } = createPw2CandidateProfile().profile
+  const f = tailFixture({ policy: buildPolicy(profile) })
+  const socket = Object.freeze({})
+  f.client.socket = socket
+  const plain = tailFixture()
+  const login = { dimensionCodec: proto.createPacketBuffer('nbt', { ...syntheticCodec(), name: '' }) }
+  const readRegistry = (_, i) => readFileSync(join(tailDir, 'forge-registry-' + (i + 1) + '.bin'))
+  assert.throws(() => f.session.takePw2PlayEntityOwner(), code)
+  for (const lab of [f, plain]) {
+    lab.client.socket ??= Object.freeze({})
+    lab.declare(allOrdered)
+    allOrdered.map(readRegistry).forEach((frame, i) => lab.emit(i + 4, frame))
+    assert.deepEqual(lab.failures, [])
+    assert.throws(() => lab.session.takePw2PlayEntityOwner(), code)
+    lab.client.state = 'play'
+    lab.session.validatePlayStart(login)
+  }
+  assert.throws(() => plain.session.takePw2PlayEntityOwner(), code)
+  const entityCatalog = f.session.getLiveCatalogRegistry('minecraft:entity_type')
+  assert.throws(() => f.session.takePw2PlayEntityOwner({}), code)
+  f.client.socket = Object.freeze({})
+  assert.throws(() => f.session.takePw2PlayEntityOwner(f.client.socket), code)
+  f.client.socket = socket
+  const owner = f.session.takePw2PlayEntityOwner(socket)
+  assert.ok(Object.isFrozen(owner) && Object.isFrozen(owner.session))
+  assert.equal(owner.entityTypes.getByName, entityCatalog.getByName)
+  assert.equal(owner.entityTypes.getById, entityCatalog.getById)
+  assert.throws(() => bindPw2CompactWorldEntityTypes({}, { ...entityCatalog }), /original compact/)
+  assert.throws(() => claimPw2WorldEntityTypes({}, owner.entityTypes), /from this connection/)
+  assert.equal(claimPw2WorldEntityTypes(owner.session, owner.entityTypes), owner.entityTypes)
+  assert.throws(() => claimPw2WorldEntityTypes(owner.session, owner.entityTypes), /unused/)
+  assert.throws(() => f.session.takePw2PlayEntityOwner(), code)
+
+  const ended = tailFixture({ policy: buildPolicy(profile) })
+  const endedSocket = Object.freeze({})
+  ended.client.socket = endedSocket
+  ended.declare(allOrdered)
+  allOrdered.map(readRegistry).forEach((frame, i) => ended.emit(i + 4, frame))
+  ended.client.state = 'play'
+  ended.session.validatePlayStart(login)
+  ended.client.emit('end')
+  assert.throws(() => ended.session.takePw2PlayEntityOwner(endedSocket), code)
 })
 
 const configDir = process.env.OMNI_PW2_LIVE_CONFIG_DIR

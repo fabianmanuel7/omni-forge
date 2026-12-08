@@ -246,3 +246,37 @@ test('SimpleBedrockModel offers only the exact native version, after validated P
     handlers: candidate.handlers, protocol: { ping () { assert.fail('Receiver escaped exact lab gate') } }
   }), { code: 'INVALID_PW2_RECEIVER_MODE' })
 })
+
+test('CreateAddition is exact-version headless receive only and never sends a goggle query', async () => {
+  const name = 'createaddition:main'
+  const saved = createPw2CandidateProfile({ liveCreateAddition: true })
+  const { loginOnly, ...profile } = saved.profile
+  assert.deepEqual(profile.channels, { [name]: '1' })
+  assert.equal(createPw2CandidateProfile().profile.channels?.[name], undefined)
+  assert.throws(() => createPw2CandidateProfile({ liveCreateAddition: 'true' }), /boolean/)
+  assert.throws(() => buildPolicy(profile, { channels: { [name]: { version: '1', play () {} } } }),
+    { code: 'HANDLER_MISSING' })
+  const build = () => buildPolicy(profile, { channels: saved.handlers.channels })
+  // Paired stock Java golden tests independently check both explicit
+  // discriminator roles and every signed overflow case.
+  const clientbound = Buffer.from('010000000000000000800000007fffffff', 'hex')
+  const c2sOnly = Buffer.from('00000000000000000000000000', 'hex')
+  const early = lab({ policy: build() }); early.negotiate([[name, '1']])
+  early.client.emit('custom_payload', { channel: name, data: clientbound })
+  assert.equal(early.failures[0].code, 'INVALID_PW2_RECEIVER_PHASE')
+
+  const policy = build()
+  const f = lab({ policy }); f.negotiate([[name, '1']]); f.makePlay()
+  f.client.emit('custom_payload', { channel: name, data: clientbound })
+  assert.deepEqual(f.failures, [])
+  assert.ok(f.events.some(r => r.event === 'pw2_createaddition_energy_cache_applied'))
+  assert.notDeepEqual(policy.channels.get(name).current(), build().channels.get(name).current())
+  const savedState = policy.channels.get(name).current()
+  f.client.emit('custom_payload', { channel: name, data: c2sOnly })
+  assert.equal(f.failures[0].code, 'FML_MESSAGE_REJECTED')
+  assert.deepEqual(policy.channels.get(name).current(), savedState)
+  assert.equal(f.sent.length, 1) // the Forge ModList response, nothing in PLAY.
+  await assert.rejects(runSession({ username: 'PW2Test', localTest: true, profile: saved.profile }, {
+    handlers: saved.handlers, protocol: { ping () { assert.fail('Receiver escaped exact lab gate') } }
+  }), { code: 'INVALID_PW2_RECEIVER_MODE' })
+})

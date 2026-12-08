@@ -3,6 +3,7 @@
 const { createHash } = require('node:crypto')
 const { RESOURCE } = require('./codecs')
 const pins = require('../evidence/fixtures/pw2-fluid-catalog-pins.json')
+const compactEntityCatalogs = new WeakSet()
 
 // Login identity only: not a serializer, fluid model or detached replay witness.
 // Pins contain no historical IDs. Keep one array of keys and eight bytes per
@@ -71,7 +72,11 @@ function installPw2LiveTailCatalog (registry, snapshot) {
   const alias = registry === 'minecraft:block'
     ? require('./addons/pw2-block-item-remaps').projectPw2BlockItemRemaps(registry, snapshot).alias
     : undefined
-  return installIdentityIndex(registry, snapshot, tailPins[registry], alias)
+  const view = installIdentityIndex(registry, snapshot, tailPins[registry], alias)
+  if (registry === 'minecraft:entity_type') compactEntityCatalogs.add(view)
+  return view
 }
 
-module.exports = { installPw2LiveFluidCatalog, installPw2LiveTailCatalog }
+function isPw2CompactEntityCatalog (view) { return compactEntityCatalogs.has(view) }
+
+module.exports = { installPw2LiveFluidCatalog, installPw2LiveTailCatalog, isPw2CompactEntityCatalog }

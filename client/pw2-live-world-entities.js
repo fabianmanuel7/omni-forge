@@ -2,6 +2,7 @@
 
 const { Reader, RESOURCE } = require('./codecs')
 const { claimPw2WorldEntityTypes, CART } = require('./pw2-live-world-entities-authority')
+const { lostAetherAnimalKind, validateLostAetherAnimalSpawn } = require('./addons/pw2-lost-aether-animals')
 const MAX = 4096
 const MAX_EXTRA = 64 * 1024
 const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
@@ -37,6 +38,7 @@ function readPw2ForgeSpawnEnvelope (frame) {
 function startPw2WorldEntityWitness (login, options) {
   const localId = id(login?.entityId)
   let level = Object.freeze({ dimension: name(login.worldName) })
+  const lostAetherAnimals = options?.lostAetherAnimals === true
   const types = options === undefined ? null : claimPw2WorldEntityTypes(options?.session, options?.entityTypes)
   const facts = new Map()
   const byUuid = new Map()
@@ -99,6 +101,19 @@ function startPw2WorldEntityWitness (login, options) {
         case 'spawn_entity':
           xyz(packet)
           if (types && packet.type === types.getByName(CART).id) bad('Lootr cart on non-Forge spawn path')
+          if (types && lostAetherAnimals) {
+            const type = types.getById(id(packet.type))
+            const back = type && types.getByName(type.name)
+            if (!type || type.id !== packet.type || back?.id !== type.id || back?.name !== type.name) {
+              bad('vanilla type not in connected registry')
+            }
+            const kind = lostAetherAnimalKind(type.name)
+            if (kind) {
+              validateLostAetherAnimalSpawn(packet)
+              put(packet.entityId, kind, uuid(packet.objectUUID), true, type.id, undefined, type.name)
+              break
+            }
+          }
           // Raw type numbers come from this connection. Never treat them as a
           // fixed minecraft-data ID or infer a successful/canonical entity factory.
           clear(); profiles.clear() // unmodelled factory or multipart children
@@ -116,7 +131,7 @@ function startPw2WorldEntityWitness (login, options) {
             const type = types?.getById(p.typeId)
             if (types && !type) bad('Forge spawn type not in connected registry')
             if (type?.name === CART) {
-              if (types.getByName(CART) !== type || p.extraBytes !== 0) bad('unrecognized Lootr cart spawn')
+              if (types.getByName(CART)?.id !== type.id || p.extraBytes !== 0) bad('unrecognized Lootr cart spawn')
               put(p.entityId, 'lootr-cart-spawn', p.objectUUID, true, p.typeId, 0, CART)
             } else {
               clear(); profiles.clear() // a custom factory and readSpawnData are arbitrary code

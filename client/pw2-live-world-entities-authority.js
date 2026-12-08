@@ -41,6 +41,21 @@ function installPw2WorldEntityTypes (session, snapshot) {
   return authority
 }
 
+// Reuse the already validated compact indexes, avoiding two full maps.
+// Calling this is not a protocol check: the FML connection owns the token
+// and only releases its bound handle after PLAY validation.
+function bindPw2CompactWorldEntityTypes (session, view) {
+  if (!session || typeof session !== 'object' || installed.has(session) ||
+      !require('./pw2-live-fluid-catalogs').isPw2CompactEntityCatalog(view)) {
+    throw new Error('Expected an unused owner and the original compact PW2 entity catalog')
+  }
+  // A separate wrapper gives even identical compact data its own capability.
+  const authority = Object.freeze({ registry: view.registry, count: view.count, getByName: view.getByName, getById: view.getById })
+  owners.set(authority, session)
+  installed.add(session)
+  return authority
+}
+
 function claimPw2WorldEntityTypes (session, authority) {
   if (!session || owners.get(authority) !== session || claimed.has(authority)) {
     throw new Error('PW2 entity type authority is not unused and from this connection')
@@ -49,4 +64,4 @@ function claimPw2WorldEntityTypes (session, authority) {
   return authority
 }
 
-module.exports = { installPw2WorldEntityTypes, claimPw2WorldEntityTypes, CART }
+module.exports = { installPw2WorldEntityTypes, bindPw2CompactWorldEntityTypes, claimPw2WorldEntityTypes, CART }

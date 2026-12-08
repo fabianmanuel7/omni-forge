@@ -169,6 +169,15 @@ public final class Pw2PostLoginProbe {
                     if ("1".equals(System.getenv("OMNI_PW2_LOST_AETHER_HOLDERS"))) {
                         sample("lost-aether-holders", "omniforge.fixture.Pw2LostAetherHolders", staged, event.getServer());
                     }
+                    if ("1".equals(System.getenv("OMNI_PW2_PLATFORM_VARIANTS_NATIVE"))) {
+                        sample("platform-variants-native", "omniforge.fixture.Pw2PlatformVariantsProbe", staged, event.getServer());
+                    }
+                    if ("1".equals(System.getenv("OMNI_PW2_DISENCHANT_PLACED"))) {
+                        sample("disenchant-placed", "omniforge.fixture.Pw2DisenchantPlaced", staged, event.getServer());
+                    }
+                    if ("1".equals(System.getenv("OMNI_PW2_CREATEADDITION_NATIVE"))) {
+                        sample("createaddition-native", "omniforge.fixture.Pw2CreateAdditionNative", staged);
+                    }
                     if ("1".equals(System.getenv("OMNI_PW2_MOB_EFFECT"))) {
                         sample("mob-effect", "omniforge.fixture.Pw2MobEffectProbe", staged);
                     }

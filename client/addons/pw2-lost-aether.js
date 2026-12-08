@@ -2,6 +2,7 @@
 
 // Detached only. This is deliberately NOT a channel/admission handler.
 const { Reader } = require('../codecs')
+const { lostAetherAnimalKind } = require('./pw2-lost-aether-animals')
 const { startPw2WorldEntityWitness } = require('../pw2-live-world-entities')
 
 const CHANNEL = 'lost_aether_content:main'
@@ -41,7 +42,10 @@ function readPw2LostAether (frame) {
 // The read-only player projection is tied to the exact witnessed local object/epoch, not a packet id supplied by a peer.
 function startPw2LostAetherObservation (login, options) {
   const localId = login?.entityId
-  const world = startPw2WorldEntityWitness(login, options)
+  const world = startPw2WorldEntityWitness(login, options && {
+    session: options.session, entityTypes: options.entityTypes, lostAetherAnimals: true
+  })
+  let wingValues = new WeakMap() // spawn object identity, not the reusable entity ID or UUID
   let localValue = null
   function local () {
     const row = world.getById(localId)
@@ -63,12 +67,26 @@ function startPw2LostAetherObservation (login, options) {
       return 'local-player-fields'
     }
     const row = world.getById(next.entityId)
+    if (row.positive && row.level === world.level && row.uuid && row.kind === lostAetherAnimalKind(row.typeName)) {
+      if (row.kind === 'lost-aether-wing-holder') {
+        wingValues.set(row, Object.freeze({ level: row.level, entityId: row.id, uuid: row.uuid,
+          typeName: row.typeName, wingType: next.wingType }))
+        return 'observed-wing-fields'
+      }
+      if (row.kind === 'lost-aether-animal-without-wing-holder') return 'witnessed-non-holder'
+    }
     if (row.positive && ['local', 'remote-player', 'experience-orb', 'lootr-cart-spawn'].includes(row.kind)) {
       return 'witnessed-non-animal' // The original only tries IWingedAnimal inside instanceof Animal.
     }
-    // Future positive wing holders require proven original entity factory + actual attachment/lifecycle.
+    // Never interpret an unobserved entity as absent or fabricate a holder.
     reject('wing capability ownership unproven')
   }
-  return Object.freeze({ observeWorld, receive, readLocal, close () { localValue = null; world.close() } })
+  function readWing (id) {
+    const row = world.packetFact(id)
+    // Undefined means no usable received observation, not wing type zero or an absent entity.
+    return row && wingValues.get(row)
+  }
+  return Object.freeze({ observeWorld, receive, readLocal, readWing,
+    close () { localValue = null; wingValues = new WeakMap(); world.close() } })
 }
 module.exports = { CHANNEL, VERSION, MOD_SHA256, readPw2LostAether, startPw2LostAetherObservation }

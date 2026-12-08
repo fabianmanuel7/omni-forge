@@ -102,3 +102,18 @@ cannot establish an arbitrary native `ClientLevel.getEntity(id)` result.
   for global absence, arbitrary mod mobs or claimed emitter equivalence.
 
 Run: `node --test client/pw2-live-world-entities.test.js`.
+
+### Compact negotiated identity handoff
+
+The exact loopback PW2 FML candidate now has a one-shot
+`takePw2PlayEntityOwner(socket)`. It yields the compact indexes from its own
+accepted registry, not the TSV, a copied map, or IDs from another connection.
+It is unavailable before validated PLAY, with a different TCP socket or policy, after
+failure, or after connection end. The physical login owner must call it
+only after its expected local identity check. The consumer must still
+dispose its projection on disconnect or a packet gap. One session should
+use **one** ordered world witness across eventual receivers, not separately
+claim the same token for every mod. This handoff is inert until consumed;
+it cannot establish entity presence, activate a channel, or confirm that a
+real socket reached PLAY. The original-registry fixtures exercise the
+boundary with actual stock snapshot bodies in memory.

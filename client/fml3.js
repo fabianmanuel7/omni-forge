@@ -798,7 +798,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     throw new Error('Expected exclusive stock loopback PW2 Crafting on a Stick sender')
   }
   const startupReceivers = policy.identity === 'pw2-9.3.0-login-candidate'
-    ? ['mezz_config:server_config', 'yungscavebiomes:messages', 'soul_fire_d:ddfires', 'particular:main', 'patchouli:main', 'kambrik:test_msg', 'endermanoverhaul:main', 'bountiful:clipboard_copy', 'aquamirae:main', 'bountiful:play_sound_on_client', 'jearchaeology:jea', 'easymagic:1', 'simplebedrockmodel:network'].filter(name => policy.channels.has(name)) : []
+    ? ['mezz_config:server_config', 'yungscavebiomes:messages', 'soul_fire_d:ddfires', 'particular:main', 'patchouli:main', 'kambrik:test_msg', 'endermanoverhaul:main', 'bountiful:clipboard_copy', 'aquamirae:main', 'bountiful:play_sound_on_client', 'jearchaeology:jea', 'easymagic:1', 'simplebedrockmodel:network', 'createaddition:main'].filter(name => policy.channels.has(name)) : []
   if (startupReceivers.length && (!localDatapackBatch || localStockForgeQueueReplay !== undefined ||
       client.version !== '1.20.1' || client.omniLoopbackDiagnostic !== true || typeof client.setSocket !== 'function' ||
       startupReceivers.some(name => localPlayObservers?.has(name) || localLoginExtensions?.has(name)))) {
@@ -1030,6 +1030,15 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   let failed = false
   let tierOrder
   let liveTiersClosed = false
+  // Install the compact registry as before. Create an entity-world owner only
+  // when an exact PLAY consumer explicitly takes it, never just on STATUS.
+  const canHandOffEntityTypes = liveTailCatalogs === true && policy.identity === 'pw2-9.3.0-login-candidate' &&
+    client.omniLoopbackDiagnostic === true && client.version === '1.20.1' && typeof client.setSocket === 'function'
+  let entityLoginSocket
+  let entityPlayReady = false
+  let entityOwnerTaken = false
+  let entityOwnerClosed = false
+  if (canHandOffEntityTypes) client.once('end', () => { entityOwnerClosed = true; entityPlayReady = false; entityLoginSocket = undefined })
   const closeLiveTierOrder = () => {
     if (livePw2TierOrderDecoder) {
       liveTiersClosed = true
@@ -1093,6 +1102,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
 
   client.on('login_plugin_request', guarded('forge_login', ({ messageId, channel, data }) => {
     requireSocketFreeTypeReplay()
+    if (entityLoginSocket && client.socket !== entityLoginSocket) entityOwnerClosed = true
     if (inventoryReplay && !isSocketFreePw2ReplayClient(client)) {
       fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 inventory is only available in an in-memory replay')
     }
@@ -1300,6 +1310,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
         if (!expectedRegistries.has(name)) fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + name)
       }
       listed = true
+      if (canHandOffEntityTypes && client.socket && typeof client.socket === 'object' && !client.socket.destroyed) {
+        entityLoginSocket = client.socket
+      }
       report('forge_mod_list', { mods: remote.mods.length, channels: remote.channels.size,
         implementedChannels: negotiated.size, registries: remote.registries.length })
       // Do not claim unimplemented channels: a normal Forge server enforces its
@@ -1662,6 +1675,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
           fail('forge_play', 'INVALID_DATAPACK_REGISTRY', err.message)
         }
         batchInstalled = true
+        if (entityLoginSocket && client.socket === entityLoginSocket && !entityOwnerClosed && client.state === 'play') entityPlayReady = true
         for (const [name, records] of installedDatapackRegistries) report('forge_datapack_registry', { name, entries: records.byId.size })
         return
       }
@@ -1694,6 +1708,17 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     },
     getLiveCatalogRegistry (name) {
       return fluidCatalogNames.includes(name) || tailCatalogNames.includes(name) ? liveSmallViews?.get(name) : undefined
+    },
+    takePw2PlayEntityOwner (expectedSocket) {
+      if (!entityPlayReady || entityOwnerClosed || failed || client.state !== 'play' || entityOwnerTaken ||
+          expectedSocket !== entityLoginSocket || client.socket !== entityLoginSocket || entityLoginSocket.destroyed) {
+        fail('forge_play', 'INVALID_PW2_ENTITY_OWNER', 'No unused compact entity authority for this validated PLAY connection')
+      }
+      const session = Object.freeze({})
+      const { bindPw2CompactWorldEntityTypes } = require('./pw2-live-world-entities-authority')
+      const entityTypes = bindPw2CompactWorldEntityTypes(session, liveSmallViews.get(ENTITY_TYPES))
+      entityOwnerTaken = true
+      return Object.freeze({ session, entityTypes })
     },
     getLiveMenuRegistry () {
       return liveSmallViews?.get(MENU_TYPES)

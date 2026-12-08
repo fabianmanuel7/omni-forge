@@ -209,7 +209,8 @@ function buildPolicy (profile = {}, handlers = {}) {
       ['bountiful:play_sound_on_client', () => require('./addons/pw2-bountiful-alert'), 'createPw2LiveBountifulAlertHandler'],
       ['jearchaeology:jea', () => require('./addons/pw2-jearchaeology'), 'createPw2LiveJeArchaeologyHandler'],
       ['easymagic:1', () => require('./addons/pw2-easy-magic'), 'createPw2LiveEasyMagicHandler'],
-      ['simplebedrockmodel:network', () => require('./addons/pw2-simplebedrock'), 'createPw2LiveSimpleBedrockHandler']
+      ['simplebedrockmodel:network', () => require('./addons/pw2-simplebedrock'), 'createPw2LiveSimpleBedrockHandler'],
+      ['createaddition:main', () => require('./addons/pw2-createaddition'), 'createPw2LiveCreateAdditionHandler']
     ]
     for (const [name, load, factoryKey] of receivers) {
       if (!Object.hasOwn(channels, name)) continue
