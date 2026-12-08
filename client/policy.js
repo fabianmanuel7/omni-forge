@@ -208,7 +208,8 @@ function buildPolicy (profile = {}, handlers = {}) {
       ['aquamirae:main', () => require('./addons/pw2-aquamirae-scroll'), 'createPw2LiveAquamiraeScrollHandler'],
       ['bountiful:play_sound_on_client', () => require('./addons/pw2-bountiful-alert'), 'createPw2LiveBountifulAlertHandler'],
       ['jearchaeology:jea', () => require('./addons/pw2-jearchaeology'), 'createPw2LiveJeArchaeologyHandler'],
-      ['easymagic:1', () => require('./addons/pw2-easy-magic'), 'createPw2LiveEasyMagicHandler']
+      ['easymagic:1', () => require('./addons/pw2-easy-magic'), 'createPw2LiveEasyMagicHandler'],
+      ['simplebedrockmodel:network', () => require('./addons/pw2-simplebedrock'), 'createPw2LiveSimpleBedrockHandler']
     ]
     for (const [name, load, factoryKey] of receivers) {
       if (!Object.hasOwn(channels, name)) continue

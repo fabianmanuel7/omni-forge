@@ -31,7 +31,9 @@ A reported successful reconnect also has to produce a separate
 `offline-join-proof.json` after clean server termination. Its verifier checks
 both exact-stock client receipts (zero missing, ordered join/teleport/
 keepalive/completion, no forced socket shutdown) and the stock log (one
-loopback boot, two join-and-leave sequences, then shutdown).
+loopback boot, two join-and-leave sequences, then shutdown). Each native
+login must also match its client's TCP source port and PLAY entity ID; the
+harness records those only as local evidence, not in the proof summary.
 The RSS field is the peak of the local client process over both connections,
 not a per-session measurement or an EC2 result. A refused comparison does
 not produce this file, and unit tests of the verifier are not live proof.

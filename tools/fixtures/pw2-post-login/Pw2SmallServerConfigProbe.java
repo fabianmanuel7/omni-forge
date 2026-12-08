@@ -87,6 +87,15 @@ class Pw2SmallServerConfigProbe {
             String key = path + e.getKey();
             Object value = e.getValue();
             if (value instanceof UnmodifiableConfig table) flatten(fields, key + ".", table);
+            else if (key.equals("unworkableDimensions") && value instanceof java.util.List<?> list && list.size() <= 128) {
+                var values = new java.util.StringJoiner(",", "[", "]");
+                for (Object item : list) {
+                    if (!(item instanceof String name) || name.length() > 255 ||
+                        !name.matches("(?:[a-z0-9_.-]+:)?[a-z0-9/._-]+")) throw new IllegalArgumentException();
+                    values.add("\"" + name + "\"");
+                }
+                fields.put(key, "L:" + values);
+            }
             else if (value instanceof Integer number) fields.put(key, "I:" + number);
             else if (value instanceof Boolean flag) fields.put(key, flag ? "B:1" : "B:0");
             else if (value instanceof Double number && Double.isFinite(number))

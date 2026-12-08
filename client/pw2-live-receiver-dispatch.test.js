@@ -215,3 +215,34 @@ test('Bountiful completion alert negotiates separately, reads only in validated 
     handlers: candidate.handlers, protocol: { ping () { assert.fail('Receiver escaped exact lab gate') } }
   }), { code: 'INVALID_PW2_RECEIVER_MODE' })
 })
+
+test('SimpleBedrockModel offers only the exact native version, after validated PLAY with no reply', async () => {
+  const name = 'simplebedrockmodel:network'
+  const candidate = createPw2CandidateProfile({ liveSimpleBedrock: true })
+  const { loginOnly, ...profile } = candidate.profile
+  assert.deepEqual(profile.channels, { [name]: '0.1.0' })
+  assert.equal(createPw2CandidateProfile().profile.channels?.[name], undefined)
+  assert.throws(() => buildPolicy(profile, { channels: { [name]: { version: '0.1.0', play () {} } } }),
+    { code: 'HANDLER_MISSING' })
+  const build = () => buildPolicy(profile, { channels: candidate.handlers.channels })
+  const frame = Buffer.of(0x64)
+  const early = lab({ policy: build() }); early.negotiate([[name, '0.1.0']])
+  early.client.emit('custom_payload', { channel: name, data: frame })
+  assert.equal(early.failures[0].code, 'INVALID_PW2_RECEIVER_PHASE')
+  const policy = build()
+  const f = lab({ policy }); f.negotiate([[name, '0.1.0']]); f.makePlay()
+  f.client.emit('custom_payload', { channel: name, data: frame })
+  assert.deepEqual(f.failures, [])
+  assert.deepEqual(f.events.find(r => r.event === 'pw2_simplebedrock_hand_swap_visual_requested'), {
+    event: 'pw2_simplebedrock_hand_swap_visual_requested', fields: { packetId: 100, pending: true }
+  })
+  assert.equal(policy.channels.get(name).pending(), true)
+  assert.equal(build().channels.get(name).pending(), false)
+  assert.equal(f.sent.length, 1)
+  f.client.emit('custom_payload', { channel: name, data: Buffer.of(0x64, 0) })
+  assert.equal(f.failures[0].code, 'FML_MESSAGE_REJECTED')
+  assert.equal(f.sent.length, 1)
+  await assert.rejects(runSession({ username: 'PW2Test', localTest: true, profile: candidate.profile }, {
+    handlers: candidate.handlers, protocol: { ping () { assert.fail('Receiver escaped exact lab gate') } }
+  }), { code: 'INVALID_PW2_RECEIVER_MODE' })
+})

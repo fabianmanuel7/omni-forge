@@ -101,6 +101,7 @@ const singleTableConfigs = Object.fromEntries([
 })]))
 const configHandlers = Object.freeze({
   ...singleTableConfigs,
+  'quarryplus-server.toml': require('./pw2-quarryplus-config').quarryPlusConfigHandler,
   'corpse-server.toml': Object.freeze({ version: '1.20.1-1.0.23', load: makeLoader([
     [null, null, { death_storage_duration: [-1, 2147483647] }],
     ['[corpse]', 'corpse', { skeleton_time: 'natural', lie_on_face: 'bool', show_equipment: 'bool',

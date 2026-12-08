@@ -34,9 +34,9 @@ function readPort (value) {
   return Number(value)
 }
 
-async function attempt (port, diagnosticJoin, { datapacks = false, commands = false, moa = false, serene = false, villagers = false, glitchCore = false, items = false, potions = false, lrtMelee = false, blockEntities = false, wither = false, configLib = false, tierOrder = false, smallRegistries = false, menus = false, craftingOnAStick = false, mezz = false, yungs = false, fluidCatalogs = false, tailCatalogs = false, soulFire = false, farmers = false, smallConfig = false, particular = false, patchouli = false, kambrikTest = false, endermanFlash = false, bountifulClipboard = false, aquamiraeScroll = false, bountifulAlert = false, jeArchaeology = false, easyMagic = false } = {}) {
+async function attempt (port, diagnosticJoin, { datapacks = false, commands = false, moa = false, serene = false, villagers = false, glitchCore = false, items = false, potions = false, lrtMelee = false, blockEntities = false, wither = false, configLib = false, tierOrder = false, smallRegistries = false, menus = false, craftingOnAStick = false, mezz = false, yungs = false, fluidCatalogs = false, tailCatalogs = false, soulFire = false, farmers = false, smallConfig = false, particular = false, patchouli = false, kambrikTest = false, endermanFlash = false, bountifulClipboard = false, aquamiraeScroll = false, bountifulAlert = false, jeArchaeology = false, easyMagic = false, simpleBedrock = false } = {}) {
   const { profile, handlers } = createPw2CandidateProfile({ liveSereneSeasons: serene, liveGlitchCore: glitchCore, liveWitherSpawnAnimation: wither, liveConfigLib: configLib, liveCraftingOnAStick: craftingOnAStick,
-    liveMezzConfig: mezz, liveYungsCave: yungs, liveSoulFire: soulFire, liveFarmersDelight: farmers, liveSmallServerConfigs: smallConfig, liveParticular: particular, livePatchouli: patchouli, liveKambrikTest: kambrikTest, liveEndermanFlash: endermanFlash, liveBountifulClipboard: bountifulClipboard, liveAquamiraeScroll: aquamiraeScroll, liveBountifulAlert: bountifulAlert, liveJeArchaeology: jeArchaeology, liveEasyMagic: easyMagic })
+    liveMezzConfig: mezz, liveYungsCave: yungs, liveSoulFire: soulFire, liveFarmersDelight: farmers, liveSmallServerConfigs: smallConfig, liveParticular: particular, livePatchouli: patchouli, liveKambrikTest: kambrikTest, liveEndermanFlash: endermanFlash, liveBountifulClipboard: bountifulClipboard, liveAquamiraeScroll: aquamiraeScroll, liveBountifulAlert: bountifulAlert, liveJeArchaeology: jeArchaeology, liveEasyMagic: easyMagic, liveSimpleBedrock: simpleBedrock })
   const protocol = requireClient('minecraft-protocol')
   const policy = buildPolicy(profile, handlers)
   let statusSha256
@@ -44,6 +44,9 @@ async function attempt (port, diagnosticJoin, { datapacks = false, commands = fa
   let socketOpens = 0
   let joined = false
   let spawned = false
+  let joinEntityId
+  let firstTeleportId
+  let loginPeerPort
   let missing
   let required
   let keepalives = 0
@@ -109,8 +112,8 @@ async function attempt (port, diagnosticJoin, { datapacks = false, commands = fa
     if (event === 'forge_datapack_declarations_validated') datapackNamesValidated = fields.count
     if (event === 'forge_datapack_registry') datapackRegistriesDecoded++
     if (event === 'forge_mod_list') forgeModListProcessed = true
-    if (event === 'join_game') { joined = true; playMilestones.push(event) }
-    if (event === 'spawned') { spawned = true; playMilestones.push(event) }
+    if (event === 'join_game') { joined = true; joinEntityId = fields.entityId; playMilestones.push(event) }
+    if (event === 'spawned') { spawned = true; firstTeleportId = fields.teleportId; playMilestones.push(event) }
     if (event === 'keepalive_received') {
       if (keepalives === 0) playMilestones.push(event)
       keepalives = fields.count
@@ -147,7 +150,9 @@ async function attempt (port, diagnosticJoin, { datapacks = false, commands = fa
       openSocket (endpoint) {
         if (endpoint.host !== host || endpoint.port !== port) throw new Error('Unexpected non-lab endpoint')
         socketOpens++
-        return createConnection(endpoint)
+        const socket = createConnection(endpoint)
+        if (clientConstructed) socket.once('connect', () => { loginPeerPort = socket.localPort })
+        return socket
       },
       protocol: {
         async ping (options) {
@@ -177,9 +182,9 @@ async function attempt (port, diagnosticJoin, { datapacks = false, commands = fa
     pw2LiveVillagerProfessions: villagers, liveGlitchCore: glitchCore, pw2LiveItems: items, pw2LivePotions: potions,
     pw2LiveLrtMelee: lrtMelee, pw2LiveBlockEntities: blockEntities, liveWitherSpawnAnimation: wither,
     liveConfigLib: configLib, pw2LiveTierOrder: tierOrder, pw2LiveSmallRegistries: smallRegistries, pw2LiveMenus: menus, liveCraftingOnAStick: craftingOnAStick,
-    liveMezzConfig: mezz, liveYungsCave: yungs, pw2LiveFluidCatalogs: fluidCatalogs, pw2LiveTailCatalogs: tailCatalogs, liveSoulFire: soulFire, liveFarmersDelight: farmers, pw2LiveSmallServerConfigs: smallConfig, liveParticular: particular, livePatchouli: patchouli, liveKambrikTest: kambrikTest, liveEndermanFlash: endermanFlash, liveBountifulClipboard: bountifulClipboard, liveAquamiraeScroll: aquamiraeScroll, liveBountifulAlert: bountifulAlert, liveJeArchaeology: jeArchaeology, liveEasyMagic: easyMagic,
+    liveMezzConfig: mezz, liveYungsCave: yungs, pw2LiveFluidCatalogs: fluidCatalogs, pw2LiveTailCatalogs: tailCatalogs, liveSoulFire: soulFire, liveFarmersDelight: farmers, pw2LiveSmallServerConfigs: smallConfig, liveParticular: particular, livePatchouli: patchouli, liveKambrikTest: kambrikTest, liveEndermanFlash: endermanFlash, liveBountifulClipboard: bountifulClipboard, liveAquamiraeScroll: aquamiraeScroll, liveBountifulAlert: bountifulAlert, liveJeArchaeology: jeArchaeology, liveEasyMagic: easyMagic, liveSimpleBedrock: simpleBedrock,
     statusSha256, required, missing, clientConstructed, socketOpens,
-    joined, spawned, keepalives, playMilestones, completion, earlyLogin, appliedRegistries,
+    joined, spawned, keepalives, joinEntityId, firstTeleportId, loginPeerPort, playMilestones, completion, earlyLogin, appliedRegistries,
     datapackNamesOffered, datapackNamesValidated, datapackRegistriesDecoded, forgeModListProcessed, commandRegistryEntriesApplied,
     commandTreesDecoded, commandTreeNodes,
     villagerProfessionsApplied, glitchCoreDocumentsApplied, itemEntriesApplied, potionEntriesApplied, lrtMeleeEntriesApplied,
@@ -216,8 +221,8 @@ async function main (args) {
   const craftingConfig = { ...configLibProfile, menus: true, craftingOnAStick: true }
   const mezzConfig = { ...craftingConfig, mezz: true, yungs: true, fluidCatalogs: true }
   const tailConfig = { ...mezzConfig, tailCatalogs: true, farmers: true, soulFire: true }
-  const referenceConfig = { ...tailConfig, smallConfig: true, particular: true, patchouli: true, kambrikTest: true, endermanFlash: true, bountifulClipboard: true, aquamiraeScroll: true, bountifulAlert: true }
-  const newest = { ...referenceConfig, jeArchaeology: true, easyMagic: true }
+  const referenceConfig = { ...tailConfig, smallConfig: true, particular: true, patchouli: true, kambrikTest: true, endermanFlash: true, bountifulClipboard: true, aquamiraeScroll: true, bountifulAlert: true, jeArchaeology: true, easyMagic: true }
+  const newest = { ...referenceConfig, simpleBedrock: true }
   const ladder = {}
   if (process.env.OMNI_PW2_OFFLINE_LATEST_ONLY !== '1') {
     for (const [key, config] of Object.entries({

@@ -8,14 +8,15 @@ const bind = 'Starting Minecraft server on 127.0.0.1:25765'
 const player = 'PW2OfflineLab'
 const join = player + ' joined the game'
 const leave = player + ' lost connection: Disconnected'
-const login = port => player + '[/127.0.0.1:' + port + '] logged in with entity id 21 at (1, 2, 3)'
+const login = (port, id = 21) => player + '[/127.0.0.1:' + port + '] logged in with entity id ' + id + ' at (1, 2, 3)'
 const stop = 'Stopping server'
-const lines = [bind, login(33850), join, leave, login(33851), join, leave, stop]
+const lines = [bind, login(33850), join, leave, login(33851, 22), join, leave, stop]
 const logged = xs => xs.map((s, i) => '[00:00:0' + i + '] [Server thread/INFO]: ' + s).join('\n')
-function client (diagnosticJoin = true) {
+function client (diagnosticJoin = true, loginPeerPort = 33850, joinEntityId = 21) {
   return {
     diagnosticJoin, statusSha256, required: 93, missing: 0, clientConstructed: true, socketOpens: 2,
     forgeModListProcessed: true, joined: true, spawned: true, keepalives: 2, sessionVerified: true,
+    joinEntityId, firstTeleportId: 7, loginPeerPort,
     playMilestones: ['join_game', 'spawned', 'keepalive_received', 'session_verified'],
     completion: { player, forge: true, forcedTcpClose: false, teleports: 1, keepalives: 3, elapsedMs: 35050, maxRssKiB: 118200 }
   }
@@ -24,7 +25,7 @@ function diagnostic () {
   return {
     mode: 'offline-loopback', joinVerified: false,
     diagnosticSpawnVerified: true, diagnosticReconnectVerified: true,
-    diagnostic: client(), diagnosticRepeat: client()
+    diagnostic: client(), diagnosticRepeat: client(true, 33851, 22)
   }
 }
 
@@ -37,7 +38,7 @@ test('two separate client receipts and native lab joins produce only an offline-
     sessions: [0, 1].map(() => ({ teleports: 1, keepalives: 3, elapsedMs: 35050 }))
   })
   assert.equal(verifyPw2OfflineJoin(logged(lines), {
-    mode: 'offline-loopback', joinVerified: true, normal: client(false), repeat: client(false)
+    mode: 'offline-loopback', joinVerified: true, normal: client(false), repeat: client(false, 33851, 22)
   }).diagnosticOnly, false)
 })
 
@@ -49,6 +50,9 @@ test('an incomplete, rejected or borrowed client receipt cannot count as a recon
     a => { a.diagnostic.playMilestones.reverse() },
     a => { a.diagnosticRepeat.statusSha256 = '0'.repeat(64) },
     a => { a.diagnosticRepeat.socketOpens = 1 },
+    a => { a.diagnosticRepeat.firstTeleportId = -1 },
+    a => { a.diagnosticRepeat.loginPeerPort = 32768 },
+    a => { a.diagnosticRepeat.joinEntityId = 21 },
     a => { a.diagnosticRepeat.completion.forcedTcpClose = true },
     a => { a.diagnosticRepeat.completion.teleports = 0 },
     a => { a.diagnosticRepeat.keepalives = 0 },

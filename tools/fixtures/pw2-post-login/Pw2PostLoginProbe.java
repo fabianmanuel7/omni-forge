@@ -153,6 +153,9 @@ public final class Pw2PostLoginProbe {
                     }
                     if ("1".equals(System.getenv("OMNI_PW2_FORGE_CONFIG_QUEUE"))) {
                         sample("forge-config-queue", "omniforge.fixture.Pw2ForgeConfigQueueProbe", staged, null, queue);
+                        if ("1".equals(System.getenv("OMNI_PW2_QUARRYPLUS_CONFIG_VIEW"))) {
+                            sample("quarryplus-config", "omniforge.fixture.Pw2QuarryPlusConfigProbe", staged);
+                        }
                     }
                     if ("1".equals(System.getenv("OMNI_PW2_ENCHANTMENT"))) {
                         sample("enchantment", "omniforge.fixture.Pw2EnchantmentProbe", staged);

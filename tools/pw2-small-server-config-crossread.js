@@ -13,6 +13,7 @@ const [charge, lost, xp] = ['charginggadgets-server.toml', 'lost_aether_content-
 const elevator = 'elevatorid-server.toml'
 const toms = 'toms_storage-server.toml'
 const corpse = 'corpse-server.toml'
+const quarry = 'quarryplus-server.toml'
 const corpseDoc = (age, skeleton, time, force, flag) => `death_storage_duration=${age}
 [corpse]
 skeleton_time=${skeleton}
@@ -47,6 +48,9 @@ function read (f, max) {
 }
 function changed () {
   return [
+    [quarry, 'unworkableDimensions=[]'],
+    [quarry, 'unworkableDimensions=["minecraft:the_nether","overworld","overworld", ]'],
+    [quarry, "unworkableDimensions = [\n 'mod-id:custom/zone', # preserved order\n 'mod-id:custom/zone',\n 'minecraft:overworld'\n]"],
     [charge, '# changed\r\n[general]\r\nchargerMaxEnergy=0\r\n'],
     [charge, '[general]\nchargerMaxEnergy=+2_147_483_647'],
     [elevator, elevatorDoc('3', '1')],
@@ -71,7 +75,8 @@ function projectionDigest (values) {
   function visit (path, value) {
     for (const [k, v] of Object.entries(value)) {
       const key = path + k
-      if (v && typeof v === 'object') visit(key + '.', v)
+      if (key === 'unworkableDimensions' && Array.isArray(v)) entries.push(key + '=L:' + JSON.stringify(v))
+      else if (v && typeof v === 'object') visit(key + '.', v)
       else if (typeof v === 'boolean') entries.push(key + '=B:' + (v ? '1' : '0'))
       else if (key === 'retrieval_percentage' || key === 'throwable.flash_shield_cooldown') {
         const b = Buffer.alloc(8)
@@ -120,8 +125,13 @@ function verify (queueDir, stockLibraries, java) {
   if (!corpseDigest.equals(Buffer.from(projectionDigest(corpseValues) + '\n', 'ascii'))) {
     throw Error('Original loaded Corpse SERVER holders do not match the decoded document')
   }
+  const quarryDigest = read(path.join(queueDir, 'quarryplus-config-loaded.sha256'), 65)
+  const quarryValues = handlers[quarry].load(docs.find(([name]) => name === quarry)[1])
+  if (!quarryDigest.equals(Buffer.from(projectionDigest(quarryValues) + '\n', 'ascii'))) {
+    throw Error('Original loaded QuarryPlus SERVER holder does not match the decoded document')
+  }
   return { stockDocuments: docs.length, changedDocuments: changedDocs.length, allFieldsMatchNightConfig: true,
-    stockTomsLoadedFieldsMatch: true, stockLrtLoadedFieldsMatch: true, stockCorpseLoadedFieldsMatch: true }
+    stockTomsLoadedFieldsMatch: true, stockLrtLoadedFieldsMatch: true, stockCorpseLoadedFieldsMatch: true, stockQuarryPlusLoadedFieldsMatch: true }
 }
 function compareDocs (docs, stockLibraries, java) {
   const handlers = createPw2SmallServerConfigs().handlers.configurationFiles
