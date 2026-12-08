@@ -768,7 +768,7 @@ function readSnapshot (r) {
 function attachFml3 (client, { inventory, policy, onFailure, report, localPlayObservers, localLoginExtensions,
   localStockForgeQueueReplay, localTierOrderDecoder, livePw2TierOrderDecoder, localDatapackBatch, localSessionCommands, liveSessionCommands,
   localMobRegistryEvidence, liveMoaInstaller, liveVillagerProfessionInstaller, localInventoryRegistryEvidence,
-  liveItemInstaller, livePotionInstaller, liveMeleeTypeInstaller, liveBlockEntityInstaller, liveSmallRegistries, liveMenus, liveFluidCatalogs, liveTailCatalogs,
+  liveItemInstaller, livePotionInstaller, liveMeleeTypeInstaller, liveBlockEntityInstaller, liveSmallRegistries, liveMenus, liveFluidCatalogs, liveTailCatalogs, liveSmallServerConfigs,
   localBlockEntityRegistryEvidence, localMeleeTypeRegistryEvidence, localAugmentRegistryEvidence,
   localEnforcementRegistryEvidence, localMenuRegistryEvidence, localAeKeyRegistryEvidence, localFluidRegistryEvidence,
   localAetherAdvancementSoundRegistryEvidence, localRecipeSerializerRegistryEvidence, localSoundEventRegistryEvidence,
@@ -798,7 +798,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     throw new Error('Expected exclusive stock loopback PW2 Crafting on a Stick sender')
   }
   const startupReceivers = policy.identity === 'pw2-9.3.0-login-candidate'
-    ? ['mezz_config:server_config', 'yungscavebiomes:messages', 'soul_fire_d:ddfires'].filter(name => policy.channels.has(name)) : []
+    ? ['mezz_config:server_config', 'yungscavebiomes:messages', 'soul_fire_d:ddfires', 'particular:main'].filter(name => policy.channels.has(name)) : []
   if (startupReceivers.length && (!localDatapackBatch || localStockForgeQueueReplay !== undefined ||
       client.version !== '1.20.1' || client.omniLoopbackDiagnostic !== true || typeof client.setSocket !== 'function' ||
       startupReceivers.some(name => localPlayObservers?.has(name) || localLoginExtensions?.has(name)))) {
@@ -903,6 +903,19 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     }
     const { installPw2LiveTailCatalog } = require('./pw2-live-fluid-catalogs')
     for (const name of tailCatalogNames) liveSmallInstallers.set(name, snapshot => installPw2LiveTailCatalog(name, snapshot))
+  }
+  let liveServerConfigurationViews
+  if (liveSmallServerConfigs !== undefined) {
+    const canonical = require('./addons/pw2-small-server-configs').createPw2SmallServerConfigs().handlers.configurationFiles
+    const names = Object.keys(canonical)
+    if (liveSmallServerConfigs !== true || !liveTailCatalogs || policy.identity !== 'pw2-9.3.0-login-candidate' ||
+        policy.configurationFiles.size !== names.length || names.some(name => policy.configurationFiles.get(name) !== canonical[name])) {
+      throw new Error('Expected exclusive stock loopback PW2 typed server config parsers')
+    }
+    liveServerConfigurationViews = new Map()
+    client.once('end', () => liveServerConfigurationViews.clear())
+  } else if (policy.identity === 'pw2-9.3.0-login-candidate' && policy.configurationFiles.size) {
+    throw new Error('Missing PW2 typed server config opt-in')
   }
   let liveBlockEntityView
   const liveInventory = liveItemInstaller ? new Map() : null
@@ -1504,7 +1517,11 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       } else if (!stockQueue) {
         const handler = policy.configurationFiles.get(name)
         if (!handler) fail('forge_login', 'UNSUPPORTED_FORGE_CONFIGURATION', 'No local parser for ' + name)
-        handler.load(document)
+        const view = handler.load(document)
+        if (liveServerConfigurationViews) {
+          if (!view || !Object.isFrozen(view)) throw new Error('Expected a typed immutable PW2 config view')
+          liveServerConfigurationViews.set(name, view)
+        }
       }
       syncedConfig.add(name) // Only duplicate detection uses this state.
       report('forge_configuration', { name })
@@ -1584,6 +1601,8 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     canSendPw2CraftingOnAStick () {
       return Boolean(craft && !failed && batchInstalled && client.state === 'play' && negotiated.get(craftChannel) === craft.version)
     },
+    getLiveServerConfiguration (name) { return liveServerConfigurationViews?.get(name) },
+    clearLiveServerConfigurations () { liveServerConfigurationViews?.clear() },
     getLiveTierOrder () { return livePw2TierOrderDecoder ? tierOrder : undefined },
     closeLiveTierOrder,
     consumeLiveCommandTree (bytes) {
@@ -1612,6 +1631,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       if (!listed) fail('forge_login', 'INVALID_FML_SEQUENCE', 'No Forge ModList before play.')
       const missing = [...expectedRegistries].filter(name => !receivedRegistries.has(name))
       if (missing.length) fail('forge_login', 'INVALID_FML_SEQUENCE', 'Missing registry snapshots: ' + missing.join(', '))
+      if (liveServerConfigurationViews && liveServerConfigurationViews.size !== policy.configurationFiles.size) {
+        fail('forge_login', 'INVALID_FML_SEQUENCE', 'Missing typed PW2 server config snapshots')
+      }
       if (stockQueue || enforcementReplay || menuTypeReplay || aeKeyReplay || fluidReplay || hasNativeCatalogs) {
         requireSocketFreeTypeReplay()
         fail('forge_play', 'UNSUPPORTED_PLAY_CHANNEL', 'PW2 catalog proofs do not permit PLAY entry')

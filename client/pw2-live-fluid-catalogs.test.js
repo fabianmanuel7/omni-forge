@@ -317,3 +317,77 @@ test('28 original same-boot queue frames: exact lookups and ACK only after insta
     assert.equal(before.session.getLiveCatalogRegistry(allOrdered[idx]), undefined)
   }
 })
+
+test('only canonical exact PW2 config parsers can be attached to the tail login phase', () => {
+  const { normalize } = require('./session')
+  const { createPw2CandidateProfile } = require('./pw2-candidate-profile')
+  assert.throws(() => normalize({ pw2LiveSmallServerConfigs: true }), { code: 'INVALID_PW2_SERVER_CONFIG_MODE' })
+  const { profile, handlers } = createPw2CandidateProfile({ liveSmallServerConfigs: true })
+  const name = 'xptome-server.toml'
+  const fake = { ...handlers, configurationFiles: { ...handlers.configurationFiles,
+    [name]: { ...handlers.configurationFiles[name], load () { return Object.freeze({}) } } } }
+  assert.throws(() => buildPolicy(profile, fake), { code: 'HANDLER_MISSING' })
+  const { loginOnly, ...testProfile } = profile
+  const policy = buildPolicy(testProfile, { configurationFiles: handlers.configurationFiles })
+  assert.throws(() => tailFixture({ policy }), /Missing PW2 typed server config opt-in/)
+  assert.throws(() => fixture({ policy, liveSmallServerConfigs: true }), /exclusive stock loopback PW2 typed server config/)
+  const early = tailFixture({ policy, liveSmallServerConfigs: true })
+  early.declare(allOrdered)
+  early.emit(3, Buffer.concat([integer(4), str(name), integer(0)]))
+  assert.equal(early.failures[0].code, 'INVALID_FML_SEQUENCE')
+  assert.equal(early.replies.length, 1)
+  assert.equal(early.session.getLiveServerConfiguration(name), undefined)
+})
+
+const configDir = process.env.OMNI_PW2_LIVE_CONFIG_DIR
+test('exact native config frames after 28 originals install typed per-session state; other files and duplicates are not ACKed',
+  { skip: !configDir }, () => {
+    const { createPw2CandidateProfile } = require('./pw2-candidate-profile')
+    const { verifyPw2StockForgeConfigQueue } = require('./pw2-stock-forge-config-queue')
+    const { profile, handlers } = createPw2CandidateProfile({ liveSmallServerConfigs: true })
+    const { loginOnly, ...testProfile } = profile
+    const policy = buildPolicy(testProfile, { configurationFiles: handlers.configurationFiles })
+    const read = name => readFileSync(join(configDir, name))
+    const bodies = read('forge-config-queue-data.bin')
+    const witness = verifyPw2StockForgeConfigQueue(read('forge-config-queue.tsv'), read('forge-config-queue-summary.tsv'), bodies)
+    assert.equal(witness.frames, 36)
+    const frames = new Map()
+    let start = 0
+    for (const { name, bodyBytes } of witness.receipts) {
+      frames.set(name, bodies.subarray(start, start + bodyBytes))
+      start += bodyBytes
+    }
+    const f = tailFixture({ policy, liveSmallServerConfigs: true })
+    f.declare(allOrdered)
+    allOrdered.forEach((_, i) => f.emit(i + 4, read('forge-registry-' + (i + 1) + '.bin')))
+    assert.deepEqual(f.failures, [])
+    assert.equal(f.replies.length, 29)
+    const names = [...policy.configurationFiles.keys()].reverse()
+    names.forEach((name, index) => {
+      const frame = frames.get(name)
+      const r = new Reader(frame)
+      assert.equal(r.count(), 4)
+      assert.equal(r.string(1024), name)
+      const original = r.bytes()
+      r.finish()
+      f.emit(32 + index, frame)
+      assert.deepEqual(f.failures, [])
+      assert.equal(f.replies.length, 30 + index)
+      const view = f.session.getLiveServerConfiguration(name)
+      assert.deepEqual(view, policy.configurationFiles.get(name).load(original))
+      assert.ok(Object.isFrozen(view))
+    })
+    f.emit(35, frames.get(names[0]))
+    assert.equal(f.failures[0].code, 'INVALID_FML_SEQUENCE')
+    assert.equal(f.replies.length, 32)
+    f.session.clearLiveServerConfigurations()
+    for (const name of names) assert.equal(f.session.getLiveServerConfiguration(name), undefined)
+    const unknown = tailFixture({ policy, liveSmallServerConfigs: true })
+    unknown.declare(allOrdered)
+    allOrdered.forEach((_, i) => unknown.emit(i + 4, read('forge-registry-' + (i + 1) + '.bin')))
+    const unknownName = [...frames.keys()].find(name => name !== 'forge-server.toml' && !policy.configurationFiles.has(name))
+    unknown.emit(32, frames.get(unknownName))
+    assert.equal(unknown.failures[0].code, 'UNSUPPORTED_FORGE_CONFIGURATION')
+    assert.equal(unknown.replies.length, 29)
+    assert.equal(unknown.session.getLiveServerConfiguration(unknownName), undefined)
+  })

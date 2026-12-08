@@ -246,3 +246,36 @@ separate native frame replay, not that socket. The candidate did not
 enter PLAY, receive a position or keepalive, or reconnect successfully.
 No skillet action or live Soul Fire payload was observed.
 See the [actual same-boot socket comparison](pw2-offline-soul-farm-tail-recheck.json).
+
+## Particular and the first typed Forge-config profiles
+
+Particular's exact stock registration has one message, ID 0 with no
+body. The original Java reader and writer round-tripped the one-byte
+frame. The pack and bootstrap reference census found no producers that
+send it during normal operation; the original registered handler marks
+it handled without changing state or writing. The opt-in receiver
+matches that wire behavior and rejects all other bodies. See the
+[Particular audit](pw2-live-particular.md).
+
+A separate native Forge boot produced all 36 original configuration
+frames after the registry queue. Three have new per-session typed
+receipts: Charging Gadgets, Lost Aether Content and XP Tome. Only these
+and Forge's existing configuration parser are covered, not the 32
+remaining files. Original and changed samples matched NightConfig;
+the in-memory replay accepts the independently verified supported
+frames in varied order after all 28 registries, rejects duplicates
+and unknown files without a reply, and clears the projections at
+disconnect. See the [three schema checks](pw2-live-small-server-configs.md).
+The new [detached CEI menu decoder](pw2-cei-menu-opening.md) is not a
+channel declaration. The opt-in Java opening probe compiled, but the
+native opening capture, slot 36 and selection evidence remain pending.
+
+On the same disposable original server, the reference had 81 rejected
+channel versions and the candidate had 80. Particular was the only
+change in Forge's actual rejection list. The candidate's socket closed
+with EPIPE after the Aether advancement-sound identity snapshot; no
+configuration or Particular PLAY body arrived. Which pipelined registry
+was last read varies across boots as Forge closes the connection. There
+was still no join, confirmed position, keepalive or reconnect. Both
+stock boots shut down cleanly. See the
+[socket comparison and native config metadata](pw2-offline-config-particular-recheck.json).

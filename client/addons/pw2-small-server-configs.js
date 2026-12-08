@@ -1,0 +1,82 @@
+'use strict'
+
+// Only the scalar, line-oriented TOML subset emitted by these three stock
+// server specs. In particular, do not lose the TOML integer/double distinction
+// by first converting an untyped JS number (e.g. 1 vs 1.0).
+const LIMIT = 8192
+const UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
+const DEC_INT = /^[+-]?(?:0|[1-9](?:_?[0-9])*)$/
+const DEC_FLOAT = /^[+-]?(?:0|[1-9](?:_?[0-9])*)(?:\.(?:[0-9](?:_?[0-9])*)(?:[eE][+-]?[0-9](?:_?[0-9])*)?|[eE][+-]?[0-9](?:_?[0-9])*)$/
+function invalid () { throw new Error('Invalid or unsupported PW2 server config') }
+
+function scalar (type, token) {
+  if (type === 'bool') {
+    if (token === 'true') return true
+    if (token === 'false') return false
+    invalid()
+  }
+  if (token.length > 64 || !(type === 'fraction' ? DEC_FLOAT : DEC_INT).test(token)) invalid()
+  const n = Number(token.replaceAll('_', ''))
+  if (!Number.isFinite(n)) invalid()
+  if (type === 'fraction') {
+    if (n < 0 || n > 1) invalid()
+    return n
+  }
+  if (!Number.isSafeInteger(n) || n < (type === 'positive' ? 1 : 0) || n > 2147483647) invalid()
+  return n === 0 ? 0 : n // Java Integer has no signed zero.
+}
+
+function makeLoader (header, section, keys) {
+  return Object.freeze(data => {
+    if (!Buffer.isBuffer(data) || data.length === 0 || data.length > LIMIT) invalid()
+    let text
+    try { text = UTF8.decode(data) } catch { invalid() }
+    if (text.startsWith('\uFEFF') || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]|\r(?!\n)/.test(text)) invalid()
+    const lines = text.split(/\r?\n/)
+    if (lines.length > 128) invalid()
+    let haveSection = false
+    const values = {}
+    for (const raw of lines) {
+      if (raw.length > 2048) invalid()
+      const hash = raw.indexOf('#')
+      const line = (hash < 0 ? raw : raw.slice(0, hash)).replace(/^[ \t]+|[ \t]+$/g, '')
+      if (!line) continue
+      if (/[^\x20-\x7e\t]/.test(line)) invalid()
+      if (line === header) {
+        if (haveSection) invalid()
+        haveSection = true
+        continue
+      }
+      const m = /^([A-Za-z_][A-Za-z_0-9]*)[ \t]*=[ \t]*([^ \t]+)$/.exec(line)
+      if (haveSection !== (section !== null) || !m || !Object.hasOwn(keys, m[1]) || Object.hasOwn(values, m[1])) invalid()
+      values[m[1]] = scalar(keys[m[1]], m[2])
+    }
+    if (Object.keys(values).length !== Object.keys(keys).length) invalid()
+    Object.freeze(values)
+    return section === null ? values : Object.freeze({ [section]: values })
+  })
+}
+
+const configHandlers = Object.freeze(Object.fromEntries([
+  ['charginggadgets-server.toml', '1.11.0', '[general]', 'general', { chargerMaxEnergy: 'natural' }],
+  ['lost_aether_content-server.toml', '1.2.3', '["Animal Tweaks"]', 'Animal Tweaks', {
+    mutation_wing_colors: 'bool', mutation_animal_sounds: 'bool'
+  }],
+  ['xptome-server.toml', '2.2.1', null, null, {
+    max_xp: 'positive', retrieval_percentage: 'fraction', retrieve_until_next_level: 'bool',
+    retrieve_xp_orbs: 'bool', store_until_previous_level: 'bool'
+  }]
+].map(([name, version, header, section, keys]) => [name, Object.freeze({
+  version, load: makeLoader(header, section, Object.freeze(keys))
+})])))
+const configurationFiles = Object.freeze(Object.fromEntries(Object.entries(configHandlers).map(([k, h]) => [k, h.version])))
+// No session state lives here. The FML receiver owns the return value only
+// after the whole document succeeds. The frozen parser identities can be
+// checked by the candidate policy without allowing arbitrary registrations.
+const descriptor = Object.freeze({
+  profile: Object.freeze({ configurationFiles }),
+  handlers: Object.freeze({ configurationFiles: configHandlers })
+})
+function createPw2SmallServerConfigs () { return descriptor }
+
+module.exports = { createPw2SmallServerConfigs }

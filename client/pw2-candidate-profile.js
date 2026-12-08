@@ -26,7 +26,7 @@ function verifyPw2CandidateInventory (inventory) {
   return sha
 }
 
-function createPw2CandidateProfile ({ liveSereneSeasons = false, liveGlitchCore = false, liveWitherSpawnAnimation = false, liveConfigLib = false, liveCraftingOnAStick = false, liveFarmersDelight = false, liveMezzConfig = false, liveYungsCave = false, liveSoulFire = false } = {}) {
+function createPw2CandidateProfile ({ liveSereneSeasons = false, liveGlitchCore = false, liveWitherSpawnAnimation = false, liveConfigLib = false, liveCraftingOnAStick = false, liveFarmersDelight = false, liveMezzConfig = false, liveYungsCave = false, liveSoulFire = false, liveSmallServerConfigs = false, liveParticular = false } = {}) {
   if (typeof liveSereneSeasons !== 'boolean') throw new TypeError('Expected a boolean Serene Seasons opt-in')
   if (typeof liveGlitchCore !== 'boolean') throw new TypeError('Expected a boolean GlitchCore opt-in')
   if (typeof liveWitherSpawnAnimation !== 'boolean') throw new TypeError('Expected a boolean Wither opt-in')
@@ -82,14 +82,24 @@ function createPw2CandidateProfile ({ liveSereneSeasons = false, liveGlitchCore 
     channels[CHANNEL] = VERSION
     factories[CHANNEL] = createPw2LiveSoulFireHandler
   }
+  if (typeof liveParticular !== 'boolean') throw new TypeError('Expected a boolean Particular opt-in')
+  if (liveParticular) {
+    const { CHANNEL, VERSION, createPw2LiveParticularHandler } = require('./addons/pw2-live-particular')
+    channels[CHANNEL] = VERSION
+    factories[CHANNEL] = createPw2LiveParticularHandler
+  }
+  if (typeof liveSmallServerConfigs !== 'boolean') throw new TypeError('Expected a boolean PW2 server config opt-in')
+  const config = liveSmallServerConfigs ? require('./addons/pw2-small-server-configs').createPw2SmallServerConfigs() : null
   const hasPlay = Object.keys(channels).length !== 0
   return Object.freeze({
     profile: Object.freeze({
       identity: 'pw2-9.3.0-login-candidate',
+      ...(config ? config.profile : {}),
       ...(hasPlay && { channels: Object.freeze(channels) }),
       loginOnly: Object.freeze({ [mapping.CHANNEL]: mapping.VERSION, [tweaks.CHANNEL]: tweaks.VERSION })
     }),
     handlers: Object.freeze({
+      ...(config ? config.handlers : {}),
       ...(hasPlay && { channels: Object.freeze(factories) }),
       loginOnly: Object.freeze({
         [mapping.CHANNEL]: mapping.createPw2TaCzEntityMappingSession,

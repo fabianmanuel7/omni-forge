@@ -85,3 +85,18 @@ test('validated dispatcher consumes the two original Mezz packet IDs without wri
     event: 'pw2_mezz_config_applied', fields: { entries: 3 }
   })
 })
+
+test('negotiated Particular handles the sole native empty packet and never writes a reply', () => {
+  const only = createPw2CandidateProfile({ liveParticular: true })
+  const { loginOnly, ...profile } = only.profile
+  const f = lab({ policy: buildPolicy(profile, { channels: only.handlers.channels }) })
+  const name = 'particular:main'
+  f.negotiate([[name, '1']])
+  f.makePlay()
+  f.client.emit('custom_payload', { channel: name, data: Buffer.of(0) })
+  assert.deepEqual(f.failures, [])
+  assert.equal(f.sent.length, 1)
+  f.client.emit('custom_payload', { channel: name, data: Buffer.of(0, 0) })
+  assert.equal(f.failures[0].code, 'FML_MESSAGE_REJECTED')
+  assert.equal(f.sent.length, 1)
+})

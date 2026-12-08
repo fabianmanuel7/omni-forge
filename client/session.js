@@ -82,6 +82,10 @@ function normalize (input = {}) {
       (options.pw2LiveTailCatalogs !== true || options.pw2LiveFluidCatalogs !== true)) {
     fail('config', 'INVALID_PW2_TAIL_CATALOG_MODE', 'PW2 tail identities require the isolated live fluid catalog diagnostic.')
   }
+  if (options.pw2LiveSmallServerConfigs !== undefined &&
+      (options.pw2LiveSmallServerConfigs !== true || options.pw2LiveTailCatalogs !== true)) {
+    fail('config', 'INVALID_PW2_SERVER_CONFIG_MODE', 'PW2 typed server config requires the isolated live tail diagnostic.')
+  }
   if (options.pw2LiveTierOrder !== undefined &&
       (options.pw2LiveTierOrder !== true || options.pw2LiveDatapacks !== true)) {
     fail('config', 'INVALID_PW2_TIER_MODE', 'PW2 tier sync requires the isolated live datapack diagnostic.')
@@ -177,6 +181,9 @@ async function runSession (input, dependencies = {}) {
   const options = normalize(input)
   const policy = buildPolicy(options.profile, dependencies.handlers)
   const pw2Candidate = options.profile?.identity === 'pw2-9.3.0-login-candidate'
+  if ((pw2Candidate && policy.configurationFiles.size !== 0) !== (options.pw2LiveSmallServerConfigs === true)) {
+    fail('config', 'INVALID_PW2_SERVER_CONFIG_MODE', 'Expected the exact opt-in PW2 typed server config profile.')
+  }
   const serene = pw2Candidate ? policy.channels.get('sereneseasons:main') : undefined
   const glitchCore = pw2Candidate ? policy.channels.get('glitchcore:config_sync') : undefined
   const wither = pw2Candidate ? policy.channels.get('wither_spawn_animation:wither_spawn_animation') : undefined
@@ -184,7 +191,8 @@ async function runSession (input, dependencies = {}) {
   const mezz = pw2Candidate ? policy.channels.get('mezz_config:server_config') : undefined
   const yungs = pw2Candidate ? policy.channels.get('yungscavebiomes:messages') : undefined
   const soulFire = pw2Candidate ? policy.channels.get('soul_fire_d:ddfires') : undefined
-  if ((mezz || yungs || soulFire) && options.pw2LiveDatapacks !== true) {
+  const particular = pw2Candidate ? policy.channels.get('particular:main') : undefined
+  if ((mezz || yungs || soulFire || particular) && options.pw2LiveDatapacks !== true) {
     fail('config', 'INVALID_PW2_RECEIVER_MODE', 'PW2 startup receivers require the isolated stock diagnostic.')
   }
   const farmerChannel = 'farmersdelight:main'
@@ -292,7 +300,9 @@ async function runSession (input, dependencies = {}) {
       mezz?.disconnect()
       yungs?.disconnect()
       soulFire?.disconnect()
+      particular?.disconnect()
       fml?.closeLiveTierOrder()
+      fml?.clearLiveServerConfigurations()
       clearTimeout(timer)
       options.signal?.removeEventListener('abort', onSignal)
       const result = {
@@ -378,7 +388,8 @@ async function runSession (input, dependencies = {}) {
           liveBlockEntityInstaller: options.pw2LiveBlockEntities
             ? require('./pw2-live-block-entities').installPw2LiveBlockEntities : undefined,
           liveSmallRegistries: options.pw2LiveSmallRegistries, liveMenus: options.pw2LiveMenus,
-          liveFluidCatalogs: options.pw2LiveFluidCatalogs, liveTailCatalogs: options.pw2LiveTailCatalogs })
+          liveFluidCatalogs: options.pw2LiveFluidCatalogs, liveTailCatalogs: options.pw2LiveTailCatalogs,
+          liveSmallServerConfigs: options.pw2LiveSmallServerConfigs })
         if (skillet) {
           const id = () => fml.getLiveInventoryRegistry('minecraft:item')?.getByName('farmersdelight:skillet')?.id
           client.on('held_item_slot', p => skillet.select(p?.slot))

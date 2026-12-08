@@ -1,0 +1,96 @@
+'use strict'
+const fs = require('node:fs')
+const path = require('node:path')
+const { spawnSync } = require('node:child_process')
+const { createHash } = require('node:crypto')
+const { Reader } = require('../client/codecs')
+const { createPw2SmallServerConfigs } = require('../client/addons/pw2-small-server-configs')
+const { verifyPw2StockForgeConfigQueue, PW2_CONFIG_QUEUE_MAX_AUTHORITY, PW2_CONFIG_QUEUE_MAX_SUMMARY,
+  PW2_CONFIG_QUEUE_MAX_BODIES } = require('../client/pw2-stock-forge-config-queue')
+
+const dig = bytes => createHash('sha256').update(bytes).digest('hex')
+const [charge, lost, xp] = ['charginggadgets-server.toml', 'lost_aether_content-server.toml', 'xptome-server.toml']
+const BASE = 'com/electronwill/night-config'
+const PINNED = [
+  [BASE + '/core/3.6.4/core-3.6.4.jar', '1bc71c67b54ba9c8e5030b3ddaef7dee16ae43fee6850368f76b0cffef819700'],
+  [BASE + '/toml/3.6.4/toml-3.6.4.jar', '3cb3d0ef3352e204cda68215fbe41afdc7f56425ef4fd8e84006964a656117d4']
+]
+function read (f, max) {
+  const s = fs.statSync(f)
+  if (!s.isFile() || s.size < 1 || s.size > max) throw Error('Invalid fixture size')
+  return fs.readFileSync(f)
+}
+function changed () {
+  return [
+    [charge, '# changed\r\n[general]\r\nchargerMaxEnergy=0\r\n'],
+    [charge, '[general]\nchargerMaxEnergy=+2_147_483_647'],
+    [lost, '["Animal Tweaks"]\nmutation_animal_sounds=false\nmutation_wing_colors=true'],
+    ...[['1', '0.0'], ['2147483647', '1E0'], ['215', '0.12_5'], ['7', '-0.0']].map(([max, percentage]) =>
+      [xp, 'retrieve_xp_orbs=true\nstore_until_previous_level=true\nretrieve_until_next_level=false\n' +
+        'retrieval_percentage=' + percentage + '\nmax_xp=' + max])
+  ].map(([name, s]) => [name, Buffer.from(s)])
+}
+function projectionDigest (values) {
+  const entries = []
+  function visit (path, value) {
+    for (const [k, v] of Object.entries(value)) {
+      const key = path + k
+      if (v && typeof v === 'object') visit(key + '.', v)
+      else if (typeof v === 'boolean') entries.push(key + '=B:' + (v ? '1' : '0'))
+      else if (key === 'retrieval_percentage') {
+        const b = Buffer.alloc(8)
+        b.writeDoubleBE(v)
+        entries.push(key + '=D:' + b.toString('hex'))
+      } else if (Number.isInteger(v)) entries.push(key + '=I:' + String(v))
+      else throw Error('Unexpected projection type')
+    }
+  }
+  visit('', values)
+  return dig(entries.sort().join('\n') + '\n')
+}
+
+function verify (queueDir, stockLibraries, java) {
+  const tsv = read(path.join(queueDir, 'forge-config-queue.tsv'), PW2_CONFIG_QUEUE_MAX_AUTHORITY)
+  const summary = read(path.join(queueDir, 'forge-config-queue-summary.tsv'), PW2_CONFIG_QUEUE_MAX_SUMMARY)
+  const bodies = read(path.join(queueDir, 'forge-config-queue-data.bin'), PW2_CONFIG_QUEUE_MAX_BODIES)
+  const { receipts } = verifyPw2StockForgeConfigQueue(tsv, summary, bodies)
+  const handlers = createPw2SmallServerConfigs().handlers.configurationFiles
+  let at = 0
+  const docs = []
+  for (const { name, bodyBytes } of receipts) {
+    const bytes = bodies.subarray(at, at + bodyBytes)
+    at += bodyBytes
+    if (!Object.hasOwn(handlers, name)) continue
+    const r = new Reader(bytes)
+    if (r.count(255) !== 4 || r.string(128) !== name) throw Error('Not the named native record')
+    docs.push([name, r.bytes(8192)])
+    r.finish()
+  }
+  if (docs.length !== 3) throw Error('Missing native config')
+  const changedDocs = changed()
+  compareDocs([...docs, ...changedDocs], stockLibraries, java)
+  return { stockDocuments: 3, changedDocuments: changedDocs.length, allFieldsMatchNightConfig: true }
+}
+function compareDocs (docs, stockLibraries, java) {
+  const handlers = createPw2SmallServerConfigs().handlers.configurationFiles
+  const size = n => { const b = Buffer.alloc(4); b.writeInt32BE(n); return b }
+  const input = Buffer.concat([size(docs.length), ...docs.flatMap(([, b]) => [size(b.length), b])])
+  const expected = docs.map(([name, bytes]) => projectionDigest(handlers[name].load(bytes)))
+  const cp = PINNED.map(([rel, sha]) => {
+    const jar = path.resolve(stockLibraries, rel)
+    if (dig(read(jar, 1024 * 1024)) !== sha) throw Error('Wrong NightConfig library')
+    return jar
+  }).join(path.delimiter)
+  const run = spawnSync(java, ['-Xmx96m', '-cp', cp, path.join(__dirname, 'fixtures/pw2-post-login/Pw2SmallServerConfigProbe.java')],
+    { input, timeout: 30000, maxBuffer: 4096 })
+  if (run.error || run.status !== 0 || run.stdout.toString('ascii') !== expected.join('\n') + '\n') {
+    throw Error('Native config type/value comparison failed')
+  }
+}
+
+if (require.main === module) {
+  const [queueDir, stockLibraries, java = 'java'] = process.argv.slice(2)
+  if (!queueDir || !stockLibraries) throw Error('Usage: node tools/pw2-small-server-config-crossread.js <native-queue-dir> <stock-libraries-dir> [jdk-java]')
+  console.log(JSON.stringify(verify(queueDir, stockLibraries, java)))
+}
+module.exports = { verify, compareDocs, changed }

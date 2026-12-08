@@ -1,0 +1,53 @@
+import com.electronwill.nightconfig.core.UnmodifiableConfig;
+import com.electronwill.nightconfig.toml.TomlParser;
+import java.io.DataInputStream;
+import java.io.EOFException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+import java.util.Map;
+import java.util.TreeMap;
+
+// Detached NightConfig oracle for only the three small, passive TOML readers.
+// Read length-bounded documents from stdin. Return typed projection digests,
+// never filenames, configuration values, or parser exception text.
+class Pw2SmallServerConfigProbe {
+    private static void flatten(Map<String,String> fields, String path, UnmodifiableConfig doc) {
+        for (var e : doc.entrySet()) {
+            String key = path + e.getKey();
+            Object value = e.getValue();
+            if (value instanceof UnmodifiableConfig table) flatten(fields, key + ".", table);
+            else if (value instanceof Integer number) fields.put(key, "I:" + number);
+            else if (value instanceof Boolean flag) fields.put(key, flag ? "B:1" : "B:0");
+            else if (value instanceof Double number && Double.isFinite(number))
+                fields.put(key, "D:" + HexFormat.of().toHexDigits(Double.doubleToRawLongBits(number)));
+            else throw new IllegalArgumentException();
+        }
+    }
+    public static void main(String[] args) {
+        try {
+            var in = new DataInputStream(System.in);
+            int count = in.readInt();
+            if (count < 1 || count > 32) throw new IllegalArgumentException();
+            var lines = new StringBuilder();
+            for (int i = 0; i < count; i++) {
+                int len = in.readInt();
+                if (len < 1 || len > 8192) throw new IllegalArgumentException();
+                byte[] bytes = in.readNBytes(len);
+                if (bytes.length != len) throw new EOFException();
+                var doc = new TomlParser().parse(new String(bytes, StandardCharsets.UTF_8));
+                var fields = new TreeMap<String,String>();
+                flatten(fields, "", doc);
+                var canonical = new StringBuilder();
+                fields.forEach((k, v) -> canonical.append(k).append('=').append(v).append('\n'));
+                lines.append(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                      .digest(canonical.toString().getBytes(StandardCharsets.UTF_8)))).append('\n');
+            }
+            if (in.read() != -1) throw new IllegalArgumentException();
+            System.out.print(lines);
+        } catch (Exception invalid) {
+            System.err.println("Invalid NightConfig proof input");
+            System.exit(1);
+        }
+    }
+}

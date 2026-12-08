@@ -1,0 +1,64 @@
+'use strict'
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+const { createPw2SmallServerConfigs: create } = require('./pw2-small-server-configs')
+const [charge, lost, xp] = ['charginggadgets-server.toml', 'lost_aether_content-server.toml', 'xptome-server.toml']
+const adapters = create().handlers.configurationFiles
+const load = (name, str) => adapters[name].load(Buffer.from(str))
+const energy = value => '[general]\nchargerMaxEnergy = ' + value
+const animal = a => '["Animal Tweaks"]\nmutation_animal_sounds = ' + a + '\nmutation_wing_colors = false'
+const book = (max, rate) => 'store_until_previous_level=true\nretrieve_xp_orbs=false\n' +
+  'retrieval_percentage=' + rate + '\nretrieve_until_next_level=true\nmax_xp=' + max
+const invalid = /Invalid or unsupported PW2 server config/
+
+test('three exact stable versioned config readers only, no session-shared values or gameplay claims', () => {
+  assert.deepEqual(create().profile, { configurationFiles: { [charge]: '1.11.0', [lost]: '1.2.3', [xp]: '2.2.1' } })
+  assert.deepEqual(Object.keys(create().handlers), ['configurationFiles'])
+  assert.equal(adapters[charge].load, create().handlers.configurationFiles[charge].load)
+  assert.equal(adapters['forge-server.toml'], undefined)
+  assert.throws(() => { adapters[charge].load = () => null }, TypeError)
+  const first = load(charge, energy(7))
+  assert.throws(() => { first.general.chargerMaxEnergy = 1 }, TypeError)
+  assert.notEqual(first, load(charge, energy(7)))
+  assert.throws(() => load(charge, energy(9) + '\nextra=true'), invalid)
+  assert.deepEqual(first, { general: { chargerMaxEnergy: 7 } })
+})
+
+test('complete exact data within the native scalar ranges; operator values, key order, CRLF and comments', () => {
+  for (const [input, expected] of [['0', 0], ['-0', 0], ['2_147_483_647', 2147483647]]) {
+    assert.deepEqual(load(charge, '# batería\r\n' + energy(input).replaceAll('\n', '\r\n') + ' # any\t\r\n'),
+      { general: { chargerMaxEnergy: expected } })
+  }
+  assert.deepEqual(load(lost, animal('true')), { 'Animal Tweaks': { mutation_animal_sounds: true, mutation_wing_colors: false } })
+  for (const [max, frac, number] of [['1', '+0.0', 0], ['2147483647', '1e0', 1], ['+20', '1.25E-1', 0.125]]) {
+    assert.deepEqual(load(xp, book(max, frac)), { max_xp: Number(max), retrieval_percentage: number,
+      retrieve_until_next_level: true, retrieve_xp_orbs: false, store_until_previous_level: true })
+  }
+})
+
+test('reject malformed, missing, duplicate or additional fields/sections; never include operator values in errors', () => {
+  for (const [name, input] of [
+    [charge, 'chargerMaxEnergy=3'], [charge, '[general]'], [charge, energy(1) + '\n[general]'],
+    [charge, energy(1) + '\nunknown=2'], [charge, '[wrong]\nchargerMaxEnergy=1'],
+    [lost, animal('true') + '\nmutation_animal_sounds=false'], [lost, animal('true') + '\n[other]'],
+    [lost, animal('"true"')], [lost, animal('1')], [lost, '["Animal Tweaks"]\nmutation_animal_sounds=true'],
+    [xp, book(1, '0.5') + '\n__proto__=true'], [xp, book(1, '0.5') + '\nconstructor=1'],
+    [xp, '[root]\n' + book(1, '0.5')], [xp, book(1, '0.5') + '\na.b=3'],
+    [charge, energy(1) + '\u2028'], [charge, energy('1\r#bare-cr')], [charge, '\uFEFF' + energy(1)],
+    [lost, animal('true') + '\n#\x00'], [charge, energy('not_to_log')]
+  ]) { assert.throws(() => load(name, input), { message: invalid.source }) }
+})
+
+test('reject numeric type confusion, overflow, malformed syntax and resource overages', () => {
+  for (const bad of ['-1', '1.0', '1e0', '01', '2147483648', 'true', '0xFF', '1__0', '1_', '"1"']) {
+    assert.throws(() => load(charge, energy(bad)), invalid)
+  }
+  for (const bad of ['0', '1.0', '2147483648', '-1', '9'.repeat(65)]) assert.throws(() => load(xp, book(bad, '0.0')), invalid)
+  for (const bad of ['0', '1', '1.1', '-0.1', 'nan', '+inf', '1e9999', '0.', '.0', '0.0e', '0.5 0.2']) {
+    assert.throws(() => load(xp, book(1, bad)), invalid)
+  }
+  for (const value of [null, 2, Buffer.alloc(0), Buffer.alloc(8193), Buffer.from([0xc3, 0x28]),
+    Buffer.from('\n'.repeat(128) + energy(1)), Buffer.from('#' + 'a'.repeat(2048) + '\n' + energy(1))]) {
+    assert.throws(() => adapters[charge].load(value), invalid)
+  }
+})

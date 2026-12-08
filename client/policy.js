@@ -199,7 +199,8 @@ function buildPolicy (profile = {}, handlers = {}) {
     const receivers = [
       ['mezz_config:server_config', () => require('./addons/pw2-live-mezz-config'), 'createPw2LiveMezzConfigHandler'],
       ['yungscavebiomes:messages', () => require('./addons/pw2-live-yungs-cave'), 'createPw2LiveYungsCaveHandler'],
-      ['soul_fire_d:ddfires', () => require('./addons/pw2-live-soul-fire'), 'createPw2LiveSoulFireHandler']
+      ['soul_fire_d:ddfires', () => require('./addons/pw2-live-soul-fire'), 'createPw2LiveSoulFireHandler'],
+      ['particular:main', () => require('./addons/pw2-live-particular'), 'createPw2LiveParticularHandler']
     ]
     for (const [name, load, factoryKey] of receivers) {
       if (!Object.hasOwn(channels, name)) continue
@@ -250,6 +251,17 @@ function buildPolicy (profile = {}, handlers = {}) {
     audited ??= new Map()
     audited.set(name, local)
   }
+  const configs = verifyMaps(configurationFiles, handlers.configurationFiles ?? {}, h => typeof h.load === 'function',
+    'configuration file', /^[a-zA-Z0-9_.-]{1,100}\.toml$/)
+  if (identity === 'pw2-9.3.0-login-candidate' && configs.size) {
+    const canonical = require('./addons/pw2-small-server-configs').createPw2SmallServerConfigs().handlers.configurationFiles
+    const names = Object.keys(canonical)
+    if (configs.size !== names.length || names.some(name => configs.get(name)?.load !== canonical[name].load ||
+        configs.get(name)?.version !== canonical[name].version)) {
+      fail('config', 'HANDLER_MISSING', 'Expected the canonical PW2 server config parsers.')
+    }
+    for (const name of names) configs.set(name, canonical[name])
+  }
   const policy = {
     identity,
     mods: [...mods],
@@ -262,8 +274,7 @@ function buildPolicy (profile = {}, handlers = {}) {
     }),
     registries: verifyMaps(registries, handlers.registries ?? {}, h => typeof h.install === 'function', 'registry'),
     datapackRegistries: verifyMaps(datapackRegistries, handlers.datapackRegistries ?? {}, h => typeof h.decode === 'function', 'datapack registry'),
-    configurationFiles: verifyMaps(configurationFiles, handlers.configurationFiles ?? {}, h => typeof h.load === 'function',
-      'configuration file', /^[a-zA-Z0-9_.-]{1,100}\.toml$/)
+    configurationFiles: configs
   }
   if (audited) auditedByPolicy.set(policy, audited)
   return policy
