@@ -9,7 +9,8 @@ const { join } = require('node:path')
 const { integer } = require('../codecs')
 const bytes = b => Buffer.concat([integer(b.length), b])
 const { CHANNEL, VERSION, NATIVE_FILES, MANIFEST_MAX, MAX_FRAME, decodePw2SereneSeasons,
-  verifyPw2SereneSeasonsNativeCapture, createPw2SereneSeasonsSession } = require('./pw2-serene-seasons')
+  verifyPw2SereneSeasonsNativeCapture, createPw2SereneSeasonsSession,
+  createPw2LiveSereneSeasonsHandler } = require('./pw2-serene-seasons')
 
 const OVER = 'minecraft:overworld'
 const NETHER = 'minecraft:the_nether'
@@ -109,6 +110,36 @@ function exercise (proof, packets) {
 }
 test('season update requires an existing player in the matching dimension, isolates state and clears it on end', () => {
   exercise(verifyPw2SereneSeasonsNativeCapture(manifest, paper), paper)
+})
+
+test('live handler receives only the player dimension state, does not write, and forgets it on reconnect', () => {
+  const a = createPw2LiveSereneSeasonsHandler()
+  const b = createPw2LiveSereneSeasonsHandler()
+  const reports = []
+  const dispatch = (handler, frame) => assert.equal(handler.play(frame, null, (_, event) => reports.push(event)), undefined)
+  const absent = { dimension: null, ticks: null }
+  const [oMin, nMax, oZero] = NATIVE_FILES.map(f => paper[f])
+  dispatch(a, oMin)
+  assert.deepEqual(a.getState(), absent)
+  a.setCurrentDimension(OVER)
+  dispatch(a, oMin)
+  assert.deepEqual(a.getState(), { dimension: OVER, ticks: MIN })
+  dispatch(a, nMax)
+  assert.deepEqual(a.getState(), { dimension: OVER, ticks: MIN })
+  a.setCurrentDimension(NETHER)
+  assert.deepEqual(a.getState(), { dimension: NETHER, ticks: null })
+  dispatch(a, nMax)
+  assert.throws(() => a.play(Buffer.concat([nMax, Buffer.of(0)]), null, () => assert.fail('malformed dispatch reported')))
+  assert.deepEqual(a.getState(), { dimension: NETHER, ticks: MAX })
+  a.disconnect()
+  a.disconnect()
+  assert.deepEqual(a.getState(), absent)
+  assert.throws(() => dispatch(a, oZero), /closed/)
+  b.setCurrentDimension(OVER)
+  assert.deepEqual(b.getState(), { dimension: OVER, ticks: null })
+  dispatch(b, oZero)
+  assert.deepEqual(b.getState(), { dimension: OVER, ticks: 0 })
+  assert.deepEqual(reports.map(r => r.applied), [false, true, false, true, true])
 })
 
 const dir = process.env.OMNI_PW2_SERENE_SEASONS_NATIVE_DIR

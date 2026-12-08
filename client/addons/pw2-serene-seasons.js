@@ -65,11 +65,14 @@ function verifyPw2SereneSeasonsNativeCapture (manifest, packets) {
   return receipt
 }
 
-// Offline model only. The caller provides the *actual player's* dimension on
-// join/respawn, or null when absent. Never derive it from this mod's packet.
-// No client object access, writes, cross-dimension cache, or raw payload retention.
 function createPw2SereneSeasonsSession (proof, lifecycle) {
   if (!verified.has(proof)) throw new Error('Expected verified Serene Seasons stock evidence')
+  return createSeasonState(lifecycle)
+}
+
+// The caller provides the actual player's dimension on join/respawn, or
+// null when absent. No writes, cross-dimension cache, or raw retention.
+function createSeasonState (lifecycle) {
   let dimension = null
   let ticks = null
   let closed = false
@@ -103,5 +106,14 @@ function createPw2SereneSeasonsSession (proof, lifecycle) {
   })
 }
 
+// Canonical factory for the exact PW2 authenticated-as-offline lab
+// candidate. The policy instantiates it per session; the connection
+// verifies stock status before advertising anything to the server.
+function createPw2LiveSereneSeasonsHandler () {
+  const { handler, setCurrentDimension, getState, disconnect } = createSeasonState()
+  return Object.freeze({ ...handler, setCurrentDimension, getState, disconnect })
+}
+
 module.exports = { CHANNEL, VERSION, MAX_FRAME, MANIFEST_MAX, NATIVE_FILES,
-  decodePw2SereneSeasons, verifyPw2SereneSeasonsNativeCapture, createPw2SereneSeasonsSession }
+  decodePw2SereneSeasons, verifyPw2SereneSeasonsNativeCapture, createPw2SereneSeasonsSession,
+  createPw2LiveSereneSeasonsHandler }

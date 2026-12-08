@@ -766,7 +766,8 @@ function readSnapshot (r) {
 }
 
 function attachFml3 (client, { inventory, policy, onFailure, report, localPlayObservers, localLoginExtensions,
-  localStockForgeQueueReplay, localTierOrderDecoder, localDatapackBatch, localSessionCommands, localMobRegistryEvidence, localInventoryRegistryEvidence,
+  localStockForgeQueueReplay, localTierOrderDecoder, localDatapackBatch, localSessionCommands, liveSessionCommands,
+  localMobRegistryEvidence, liveMoaInstaller, localInventoryRegistryEvidence,
   localBlockEntityRegistryEvidence, localMeleeTypeRegistryEvidence, localAugmentRegistryEvidence,
   localEnforcementRegistryEvidence, localMenuRegistryEvidence, localAeKeyRegistryEvidence, localFluidRegistryEvidence,
   localAetherAdvancementSoundRegistryEvidence, localRecipeSerializerRegistryEvidence, localSoundEventRegistryEvidence,
@@ -790,8 +791,23 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
      client.socket || typeof client.setSocket === 'function')) {
     throw new Error('Expected an exclusive original PW2 command decoder on an in-memory client')
   }
+  // This separate lane is wired only after runSession checks the local
+  // endpoint and exact packed STATUS. It never activates any replay witness.
+  if (liveSessionCommands !== undefined &&
+    (liveSessionCommands !== require('./addons/pw2-session-commands').PW2_SESSION_COMMANDS ||
+     localSessionCommands !== undefined || localDatapackBatch === undefined || localStockForgeQueueReplay !== undefined ||
+     policy.registries.has(COMMANDS) || client.version !== '1.20.1' ||
+     client.omniLoopbackDiagnostic !== true || typeof client.setSocket !== 'function')) {
+    throw new Error('Expected an exclusive stock PW2 loopback command decoder')
+  }
+  const commandCodec = liveSessionCommands ?? localSessionCommands
+  if (liveMoaInstaller !== undefined &&
+    (liveMoaInstaller !== require('./addons/pw2-moa-types').installPw2LiveMoaTypes ||
+     !liveSessionCommands || localMobRegistryEvidence !== undefined || policy.registries.has(MOA))) {
+    throw new Error('Expected the exclusive stock loopback PW2 moa installer')
+  }
   const mobReplay = localMobRegistryEvidence === undefined ? null : prepareLocalMobReplay(localMobRegistryEvidence, policy, client)
-  const installedMobViews = mobReplay ? new Map() : null
+  const installedMobViews = mobReplay || liveMoaInstaller ? new Map() : null
   const inventoryReplay = localInventoryRegistryEvidence === undefined ? null
     : prepareLocalInventoryReplay(localInventoryRegistryEvidence, policy, client)
   const installedInventoryViews = inventoryReplay ? new Map() : null
@@ -875,6 +891,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   let installedBlockEntityView
   let installedMeleeTypeView
   let installedCommandSchema
+  let liveCommandTreeVerified = false
   if (fluidTypeReplay) {
     const { installPw2FluidTypeView } = require('./pw2-fluid-session-witness')
     nativeCatalogs.set(FLUID_TYPES, snapshot => {
@@ -903,7 +920,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   // transaction IDs when enabled, including core frames; exclude raw queries.
   const registryTypeReplay = blockEntityReplay || meleeTypeReplay || augmentReplay || enforcementReplay || menuTypeReplay ||
     aeKeyReplay || fluidReplay || hasNativeCatalogs
-  const wrappedIds = postSeen || localSessionCommands || mobReplay || inventoryReplay || registryTypeReplay ? new Set() : null
+  const wrappedIds = postSeen || commandCodec || mobReplay || inventoryReplay || registryTypeReplay ? new Set() : null
   const receivedRegistries = new Set()
   let expectedRegistries = new Set()
   let expectedDatapackRegistries = []
@@ -1041,7 +1058,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       reply(messageId, response, inner)
       return
     }
-    const r = localSessionCommands || mobReplay || inventoryReplay || registryTypeReplay
+    const r = commandCodec || mobReplay || inventoryReplay || registryTypeReplay
       ? new SessionRegistryReader(payload) : new Reader(payload)
     const id = r.count(255)
     if (id === 5) {
@@ -1089,8 +1106,11 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
         if (local === version) negotiated.set(name, local)
       }
       expectedRegistries = new Set(remote.registries)
-      if (localSessionCommands && !expectedRegistries.has(COMMANDS)) {
+      if (commandCodec && !expectedRegistries.has(COMMANDS)) {
         fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise its command argument registry')
+      }
+      if (liveMoaInstaller && !expectedRegistries.has(MOA)) {
+        fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise its moa registry')
       }
       for (const name of mobReplay?.keys() ?? []) {
         if (!expectedRegistries.has(name)) fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + name)
@@ -1156,14 +1176,19 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
           addonNames: [...snapshot.entries.keys()].filter(id => !id.startsWith('minecraft:')).sort()
         })
       }
-      if (name === COMMANDS && localSessionCommands) {
+      if (name === COMMANDS && commandCodec) {
         if (!snapshot) fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 command registry requires a full snapshot')
         try {
           // Publish only after the original frame is completely parsed and
           // its full typed schema installed. Never ACK an unknown template.
-          installedCommandSchema = localSessionCommands.install(snapshot)
+          installedCommandSchema = commandCodec.install(snapshot)
+          if (liveSessionCommands) report('forge_command_schema', { name, entries: installedCommandSchema.count })
         } catch (err) {
           fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 command registry: ' + err.message)
+        }
+      } else if (liveMoaInstaller && name === MOA) {
+        try { installedMobViews.set(name, liveMoaInstaller(snapshot)) } catch (err) {
+          fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
         }
       } else if (mobReplay && (name === MOA || name === PROFESSION)) {
         try {
@@ -1336,7 +1361,24 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   }))
 
   return {
+    consumeLiveCommandTree (bytes) {
+      if (!liveSessionCommands || !batchInstalled || failed || !installedCommandSchema) {
+        fail('forge_play', 'INVALID_PW2_COMMAND_TREE', 'No verified PW2 PLAY state and command schema')
+      }
+      let graph
+      try {
+        graph = installedCommandSchema.decodeTree(bytes)
+        if (!installedCommandSchema.encodeTree(graph).equals(bytes)) throw new Error('Noncanonical PW2 command tree')
+      } catch (err) { fail('forge_play', 'INVALID_PW2_COMMAND_TREE', err.message) }
+      liveCommandTreeVerified = true
+      // The headless client does not issue commands. Keep only the summary,
+      // not the graph or raw bytes, after validating the original packet.
+      return { nodes: graph.nodes.length }
+    },
     validateSessionComplete () {
+      if (liveSessionCommands && !liveCommandTreeVerified) {
+        fail('forge_play', 'MISSING_PW2_COMMAND_TREE', 'The verified stock PW2 command tree did not arrive.')
+      }
       if (negotiated.has(TIER_CHANNEL) && !tierOrder) {
         fail('forge_play', 'MISSING_TIER_SYNC', 'The negotiated stock Forge tier order did not arrive.')
       }

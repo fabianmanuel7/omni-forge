@@ -60,20 +60,35 @@ function nativeTable (input) {
 
 function makePw2MoaTypeInstaller (nativeEvidence) {
   const rows = nativeTable(nativeEvidence)
-  return function install (snapshot) {
-    if (!(snapshot?.entries instanceof Map) || snapshot.entries.size !== rows.size ||
-        !(snapshot.aliases instanceof Map) || snapshot.aliases.size ||
-        !(snapshot.overrides instanceof Map) || snapshot.overrides.size ||
-        !Array.isArray(snapshot.blocked) || snapshot.blocked.length) {
-      throw new Error('Unsupported PW2 moa registry layout or remapping')
+  return snapshot => projectMoaTypes(snapshot, rows)
+}
+
+// The live snapshot provides connection-local IDs. Known type names and
+// descriptors come only from the audited pack; do not reuse recorded IDs.
+function installPw2LiveMoaTypes (snapshot) {
+  return projectMoaTypes(snapshot)
+}
+
+function projectMoaTypes (snapshot, expectedIds) {
+  if (!(snapshot?.entries instanceof Map) || snapshot.entries.size !== STOCK.size ||
+      !(snapshot.aliases instanceof Map) || snapshot.aliases.size ||
+      !(snapshot.overrides instanceof Map) || snapshot.overrides.size ||
+      !Array.isArray(snapshot.blocked) || snapshot.blocked.length) {
+    throw new Error('Unsupported PW2 moa registry layout or remapping')
+  }
+  const rows = new Map()
+  const ids = new Map()
+  for (const [name, id] of snapshot.entries) {
+    const spec = STOCK.get(name)
+    if (!spec || !Number.isInteger(id) || id < 0 || id > MAX_ID || ids.has(id) ||
+        (expectedIds && expectedIds.get(name)?.id !== id)) {
+      throw new Error(expectedIds ? 'PW2 moa registry and native IDs differ' : 'Invalid PW2 moa registry name or ID')
     }
-    const ids = new Map()
-    for (const [name, id] of snapshot.entries) {
-      const row = rows.get(name)
-      if (!row || id !== row.id || ids.has(id)) throw new Error('PW2 moa registry and native IDs differ')
-      ids.set(id, row)
-    }
-    return Object.freeze({
+    const row = expectedIds ? expectedIds.get(name) : Object.freeze({ id, ...spec })
+    rows.set(name, row)
+    ids.set(id, row)
+  }
+  return Object.freeze({
       registry: MOA_TYPE, count: rows.size,
       getByName: name => rows.get(name),
       getById: id => ids.get(id),
@@ -94,8 +109,7 @@ function makePw2MoaTypeInstaller (nativeEvidence) {
         return str(row.name)
       },
       behaviorApplied: false
-    })
-  }
+  })
 }
 
-module.exports = { MOA_TYPE, makePw2MoaTypeInstaller }
+module.exports = { MOA_TYPE, makePw2MoaTypeInstaller, installPw2LiveMoaTypes }

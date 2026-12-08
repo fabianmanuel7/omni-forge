@@ -43,3 +43,19 @@ reach. The world log showed no player join. See the
 The direct protocol parser test verifies how the physical NBT field is
 extracted, not that the stock server reached that path. Existing
 socket-free tests remain separate from the real offline diagnostic.
+
+## Same-boot command and Moa retest
+
+The unmodified offline test installed all 85 original command argument
+types with the command option. This fixed the Backpacked snapshot error
+and exposed Aether's Moa registry. The combined diagnostic then also
+installed all five stock Moa descriptors with IDs from the actual
+connection. It stopped at the unknown
+`ae2:fluix_researcher` villager profession. The Serene Seasons receiver
+was included in the last profile, but no PLAY packets reached it.
+The candidate still lacked 89 of 93 mandatory channel versions; the
+server independently logged mod-channel mismatch during the run.
+
+No client completed LOGIN, joined, spawned, or received a keepalive.
+The PLAY command decoder only passed unit/protocol parser tests, not a
+live command tree. See the [run comparison](pw2-offline-commands-recheck.json).

@@ -1,7 +1,7 @@
 'use strict'
 
-// Opt-in tooling only. No mock mod IDs, registry readers, PLAY handlers or
-// versions borrowed from the status. buildPolicy checks these exact factories
+// Opt-in tooling only. No mock mod IDs or versions borrowed from the status.
+// buildPolicy checks these exact factories
 // and instantiates state afresh every time, including on reconnect.
 const mapping = require('./addons/pw2-tacz-entity-sync')
 const tweaks = require('./addons/pw2-tacz-tweaks')
@@ -26,13 +26,17 @@ function verifyPw2CandidateInventory (inventory) {
   return sha
 }
 
-function createPw2CandidateProfile () {
+function createPw2CandidateProfile ({ liveSereneSeasons = false } = {}) {
+  if (typeof liveSereneSeasons !== 'boolean') throw new TypeError('Expected a boolean Serene Seasons opt-in')
+  const season = liveSereneSeasons ? require('./addons/pw2-serene-seasons') : null
   return Object.freeze({
     profile: Object.freeze({
       identity: 'pw2-9.3.0-login-candidate',
+      ...(season && { channels: Object.freeze({ [season.CHANNEL]: season.VERSION }) }),
       loginOnly: Object.freeze({ [mapping.CHANNEL]: mapping.VERSION, [tweaks.CHANNEL]: tweaks.VERSION })
     }),
     handlers: Object.freeze({
+      ...(season && { channels: Object.freeze({ [season.CHANNEL]: season.createPw2LiveSereneSeasonsHandler }) }),
       loginOnly: Object.freeze({
         [mapping.CHANNEL]: mapping.createPw2TaCzEntityMappingSession,
         [tweaks.CHANNEL]: tweaks.createPw2TaczTweaksEarlyLogin

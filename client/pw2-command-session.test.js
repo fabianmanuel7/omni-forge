@@ -6,6 +6,9 @@ const { EventEmitter } = require('node:events')
 const { existsSync, readFileSync, statSync } = require('node:fs')
 const { join } = require('node:path')
 const { attachFml3, parseModList, readSnapshot } = require('./fml3')
+const { attachPw2PlayCommandParser, normalize } = require('./session')
+const { createPw2CandidateProfile } = require('./pw2-candidate-profile')
+const ProtocolClient = require('minecraft-protocol/src/client')
 const { Reader, integer, list, mapPairs, str, wrap } = require('./codecs')
 const { buildPolicy, capabilityVersion, checkStatus } = require('./policy')
 const { PW2_SESSION_COMMANDS: commands } = require('./addons/pw2-session-commands')
@@ -13,13 +16,14 @@ const { PW2_DATAPACK_BATCH: batch } = require('./addons/pw2-datapack-batch')
 const { createPw2TaCzEntityMappingSession } = require('./addons/pw2-tacz-entity-sync')
 const { createPw2TaczTweaksEarlyLogin } = require('./addons/pw2-tacz-tweaks')
 const { inventory: stock } = require('../evidence/prehistoric-world-2-9.3.0.json')
+const { datapackRegistries: allDatapacks } = require('../evidence/fixtures/pw2-stock-login-requirements.json')
 
 const name = 'minecraft:command_argument_type'
 const fmlChannel = 'fml:handshake'
 const registryHeader = Buffer.concat([integer(3), str(name)])
 const names = readFileSync(join(__dirname, '../evidence/fixtures/pw2-native-command-arguments.tsv'), 'ascii')
   .trimEnd().split('\n').slice(1).map(row => row.split('\t')[0])
-const advertised = (keys = [name]) => Buffer.concat([integer(1), list([], str), mapPairs([]), list(keys, str), integer(0)])
+const advertised = (keys = [name], datapacks = []) => Buffer.concat([integer(1), list([], str), mapPairs([]), list(keys, str), list(datapacks, str)])
 const encodeEntries = pairs => list(pairs, ([k, v]) => Buffer.concat([str(k), integer(v)]))
 const snapshot = (pairs, tail = Buffer.alloc(3)) => Buffer.concat([registryHeader, integer(1), encodeEntries(pairs), tail])
 const channels = stock.channels.map(([name, version, required]) => ({ name, version, required }))
@@ -112,6 +116,73 @@ test('missing, changed or malformed snapshot and duplicate query ID publish and 
     f.emit(2, complete)
     assert.equal(f.sent.length, 1, 'a closed lane never resumes')
   }
+})
+
+test('live command mode is exclusive and snapshots do not imply PLAY or new negotiated channels', () => {
+  const { profile } = createPw2CandidateProfile()
+  const diagnostic = { host: '127.0.0.1', username: 'PW2OfflineLab', profile, localTest: true, diagnosticJoin: true }
+  assert.throws(() => normalize({ ...diagnostic, pw2LiveCommands: true }), { code: 'INVALID_PW2_COMMAND_MODE' })
+  assert.equal(normalize({ ...diagnostic, pw2LiveDatapacks: true, pw2LiveCommands: true }).pw2LiveCommands, true)
+  const props = { omniLoopbackDiagnostic: true, setSocket () {} }
+  const options = { localSessionCommands: undefined, liveSessionCommands: commands, localDatapackBatch: batch }
+  for (const bad of [{ liveSessionCommands: { ...commands } }, { localDatapackBatch: undefined },
+    { localSessionCommands: commands }]) assert.throws(() => lab({ ...options, ...bad }, props), /exclusive/)
+  assert.throws(() => lab(options, { ...props, omniLoopbackDiagnostic: false }), /exclusive/)
+  assert.throws(() => lab(options, { ...props, setSocket: undefined }), /exclusive/)
+  const f = lab(options, props)
+  f.emit(1, advertised([name], allDatapacks))
+  const reply = new Reader(f.sent[0].payload)
+  assert.equal(reply.count(), 2)
+  assert.deepEqual(reply.list(p => p.string()), [])
+  assert.deepEqual(reply.list(p => [p.resource(), p.string()]), [])
+  assert.equal(reply.count(), 0)
+  reply.finish()
+  const pairs = names.map((key, i) => [key, 333 + i])
+  f.emit(2, snapshot(pairs))
+  assert.deepEqual(f.failures, [])
+  assert.equal(f.sent[1].schemaAtWrite.count, 85)
+  assert.equal(f.sent[1].schemaAtWrite.getByName('backpacked:backpack'), new Map(pairs).get('backpacked:backpack'))
+  assert.equal(f.client.customPackets, undefined)
+  assert.deepEqual(f.reports.find(row => row.type === 'forge_command_schema')?.data, { name, entries: 85 })
+  assert.throws(() => f.session.consumeLiveCommandTree(Buffer.of(1, 0, 0, 0)), { code: 'INVALID_PW2_COMMAND_TREE' })
+  assert.throws(() => f.session.validateSessionComplete(), { code: 'MISSING_PW2_COMMAND_TREE' })
+})
+
+test('pinned per-client PLAY deserializer decodes original PW2 commands without invoking its vanilla tree handler', () => {
+  const pairs = names.map((key, i) => [key, 333 + i])
+  const schema = commands.install({ entries: new Map(pairs), aliases: new Map(), overrides: new Map(), blocked: [] })
+  // Two real Brigadier node layouts: root with child 1, then a typed
+  // backpack argument whose audited template takes exactly zero bytes.
+  const id = schema.getByName('backpacked:backpack')
+  const body = Buffer.concat([Buffer.of(2, 0, 1, 1, 2, 0), str('pack'), integer(id), integer(0)])
+  const trueWire = Buffer.concat([Buffer.of(0x10), body])
+  const c = new ProtocolClient(false, '1.20.1', undefined, true)
+  const unmodified = new ProtocolClient(false, '1.20.1', undefined, true)
+  let consumed = 0
+  attachPw2PlayCommandParser(c, bytes => {
+    consumed++
+    const tree = schema.decodeTree(bytes)
+    assert.deepEqual(schema.encodeTree(tree), body)
+    return { nodes: tree.nodes.length }
+  })
+  const handshakeParser = c.deserializer.parsePacketBuffer
+  c.state = 'login'
+  assert.equal(c.deserializer.parsePacketBuffer, handshakeParser)
+  c.state = 'play'
+  unmodified.state = 'play'
+  let event
+  c.on('omni_pw2_command_tree', summary => { event = summary })
+  c.on('declare_commands', () => assert.fail('unexpected vanilla command consumer'))
+  c.deserializer.write(trueWire)
+  assert.deepEqual(event, { nodes: 2 })
+  assert.equal(consumed, 1)
+  assert.throws(() => c.deserializer.parsePacketBuffer(Buffer.concat([Buffer.of(0x90, 0), body])),
+    { code: 'INVALID_PW2_COMMAND_TREE' })
+  assert.throws(() => c.deserializer.parsePacketBuffer(Buffer.concat([trueWire, Buffer.of(0)])), /trailing/)
+  assert.equal(unmodified.deserializer.parsePacketBuffer, handshakeParser)
+  // Other packets still go through the pinned unmodified vanilla parser.
+  const time = Buffer.concat([Buffer.of(0x5e), Buffer.alloc(16)])
+  assert.deepEqual(c.deserializer.parsePacketBuffer(time), unmodified.deserializer.parsePacketBuffer(time))
 })
 
 const native = process.env.OMNI_PW2_SESSION_INTEGRATION_DIR

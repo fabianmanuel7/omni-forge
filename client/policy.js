@@ -138,7 +138,17 @@ function buildPolicy (profile = {}, handlers = {}) {
     if (Object.hasOwn(CORE, channel)) fail('config', 'PROFILE_INVALID', 'Core channels cannot be redefined.')
     if (isLoginOnlyChannel(channel)) fail('config', 'PROFILE_INVALID', 'Login-only channels cannot have PLAY handlers: ' + channel)
   }
-  const installed = verifyMaps(channels, handlers.channels ?? {}, h => typeof h.play === 'function', 'channel')
+  let playHandlers = handlers.channels ?? {}
+  const seasonChannel = 'sereneseasons:main'
+  if (identity === 'pw2-9.3.0-login-candidate' && Object.hasOwn(channels, seasonChannel)) {
+    const { VERSION, createPw2LiveSereneSeasonsHandler } = require('./addons/pw2-serene-seasons')
+    if (channels[seasonChannel] !== VERSION ||
+        !Object.hasOwn(playHandlers, seasonChannel) || playHandlers[seasonChannel] !== createPw2LiveSereneSeasonsHandler) {
+      fail('config', 'HANDLER_MISSING', 'Expected the audited PW2 Serene Seasons factory.')
+    }
+    playHandlers = { ...playHandlers, [seasonChannel]: createPw2LiveSereneSeasonsHandler() }
+  }
+  const installed = verifyMaps(channels, playHandlers, h => typeof h.play === 'function', 'channel')
   const early = verifyMaps(earlyLogin, handlers.earlyLogin ?? {}, h => typeof h.decode === 'function' &&
     boundedBytes(h.maxBytes) && (h.reply === 'none' ? h.maxReplyBytes === undefined :
       h.reply === 'wrapped' && boundedBytes(h.maxReplyBytes)), 'early login channel')

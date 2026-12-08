@@ -52,6 +52,27 @@ test('only two matching mandatory early-login capabilities are added to the core
   assert.throws(() => checkStatus(status, baseline, {}), { code: 'REQUIRED_CHANNEL_UNSUPPORTED', message: /92 required channels/ })
 })
 
+test('selected stock offline candidate can implement exactly one additional PLAY channel', () => {
+  const channel = 'sereneseasons:main'
+  const { profile, handlers } = createPw2CandidateProfile({ liveSereneSeasons: true })
+  assert.equal(candidate().channels.has(channel), false)
+  const p = buildPolicy(profile, handlers)
+  const q = buildPolicy(profile, handlers)
+  assert.deepEqual([...p.channels.keys()], [channel])
+  assert.deepEqual(p.mods, [])
+  assert.equal(capabilityVersion(p, channel), '1')
+  assert.notEqual(p.channels.get(channel), q.channels.get(channel))
+  assert.throws(() => checkStatus(response(inventory()), p, {}), {
+    code: 'REQUIRED_CHANNEL_UNSUPPORTED', message: /89 required channels/
+  })
+  assert.throws(() => buildPolicy(profile, { ...handlers, channels: {
+    [channel]: { version: '1', play: () => {} }
+  } }), { code: 'HANDLER_MISSING' })
+  assert.throws(() => buildPolicy({ ...profile, identity: 'unrelated-profile' }, handlers), { code: 'HANDLER_MISSING' })
+  assert.throws(() => buildPolicy({ ...profile, channels: { [channel]: '2' } }, handlers), { code: 'HANDLER_MISSING' })
+  assert.throws(() => createPw2CandidateProfile({ liveSereneSeasons: 'yes' }), /boolean/)
+})
+
 test('ordinary session rejects PW2 stock before opening login or requesting auth', async () => {
   const { profile, handlers } = createPw2CandidateProfile()
   let pings = 0
@@ -63,4 +84,14 @@ test('ordinary session rejects PW2 stock before opening login or requesting auth
     createClient () { assert.fail('unexpected login connection') }
   } }), { stage: 'preflight', code: 'REQUIRED_CHANNEL_UNSUPPORTED', message: /90 required channels/ })
   assert.equal(pings, 1)
+})
+
+test('the season-aware candidate is denied before network use outside the stock diagnostic', async () => {
+  const { profile, handlers } = createPw2CandidateProfile({ liveSereneSeasons: true })
+  await assert.rejects(runSession({
+    host: 'example.org', port: 25565, username: 'Pw2Candidate', profile
+  }, { handlers, protocol: {
+    async ping () { assert.fail('unexpected ping') },
+    createClient () { assert.fail('unexpected login connection') }
+  } }), { stage: 'config', code: 'INVALID_PW2_SERENE_MODE' })
 })

@@ -43,6 +43,12 @@ function normalize (input = {}) {
       options.guestAuth || options.vanilla || options.profile?.identity !== 'pw2-9.3.0-login-candidate')) {
     fail('config', 'INVALID_PW2_DATAPACK_MODE', 'PW2 datapack sync requires the isolated stock loopback candidate.')
   }
+  if (options.pw2LiveCommands !== undefined && (options.pw2LiveCommands !== true || options.pw2LiveDatapacks !== true)) {
+    fail('config', 'INVALID_PW2_COMMAND_MODE', 'PW2 command sync requires the isolated live datapack diagnostic.')
+  }
+  if (options.pw2LiveMoa !== undefined && (options.pw2LiveMoa !== true || options.pw2LiveCommands !== true)) {
+    fail('config', 'INVALID_PW2_MOA_MODE', 'PW2 moa sync requires the isolated live commands diagnostic.')
+  }
   if (!options.localTest && options.vanilla) {
     fail('config', 'LOCAL_ONLY_VANILLA', 'Vanilla mode is only for loopback controls.')
   }
@@ -103,9 +109,40 @@ function readPw2PhysicalPlayLogin (packet, { meta, raw, full } = {}) {
   } catch (error) { fail('forge_play', 'INVALID_DATAPACK_REGISTRY', error.message) }
 }
 
+// Hook only the freshly created per-client PLAY deserializer. Using the
+// raw.* event is too late: vanilla parsing must otherwise understand modded
+// Brigadier layouts before that event can ever fire.
+function attachPw2PlayCommandParser (client, consume) {
+  const commandPacketId = 0x10 // 1.20.1 ClientboundCommandsPacket
+  const wrapped = new WeakSet()
+  client.on('state', state => {
+    if (state !== 'play') return
+    const d = client.deserializer
+    if (!d || typeof d.parsePacketBuffer !== 'function') return
+    if (wrapped.has(d)) return
+    wrapped.add(d)
+    const original = d.parsePacketBuffer
+    d.parsePacketBuffer = function (bytes) {
+      if (!Buffer.isBuffer(bytes) || (bytes[0] & 0x7f) !== commandPacketId) return original.call(this, bytes)
+      if (bytes[0] !== commandPacketId) fail('forge_play', 'INVALID_PW2_COMMAND_TREE', 'Noncanonical 1.20.1 command packet ID')
+      const params = consume(bytes.subarray(1))
+      // Do not expose a partial vanilla command tree to signed chat's
+      // recursive reader. No commands are sent in this headless diagnostic.
+      return {
+        data: { name: 'omni_pw2_command_tree', params },
+        metadata: { size: bytes.length }, buffer: bytes, fullBuffer: bytes
+      }
+    }
+  })
+}
+
 async function runSession (input, dependencies = {}) {
   const options = normalize(input)
   const policy = buildPolicy(options.profile, dependencies.handlers)
+  const serene = options.profile?.identity === 'pw2-9.3.0-login-candidate' ? policy.channels.get('sereneseasons:main') : undefined
+  if (serene && options.pw2LiveDatapacks !== true) {
+    fail('config', 'INVALID_PW2_SERENE_MODE', 'PW2 Serene Seasons receiver requires the isolated stock diagnostic.')
+  }
   const protocol = dependencies.protocol || bundledProtocol
   const report = options.report || (() => {})
   const decode = dependencies.decodePackedStatus || decodePackedStatus
@@ -170,6 +207,7 @@ async function runSession (input, dependencies = {}) {
     function settle (error) {
       if (settled) return
       settled = true
+      serene?.disconnect()
       clearTimeout(timer)
       options.signal?.removeEventListener('abort', onSignal)
       const result = {
@@ -241,7 +279,14 @@ async function runSession (input, dependencies = {}) {
         const localTierOrderDecoder = isLocal ? dependencies.localTierOrderDecoder : undefined
         fml = attachFml3(client, { inventory, policy, onFailure: settle, report, localPlayObservers, localLoginExtensions,
           localTierOrderDecoder, localDatapackBatch: options.pw2LiveDatapacks
-            ? require('./addons/pw2-datapack-batch').PW2_DATAPACK_BATCH : undefined })
+            ? require('./addons/pw2-datapack-batch').PW2_DATAPACK_BATCH : undefined,
+          liveSessionCommands: options.pw2LiveCommands
+            ? require('./addons/pw2-session-commands').PW2_SESSION_COMMANDS : undefined,
+          liveMoaInstaller: options.pw2LiveMoa ? require('./addons/pw2-moa-types').installPw2LiveMoaTypes : undefined })
+        if (options.pw2LiveCommands) attachPw2PlayCommandParser(client, bytes => {
+          if (settled || !joined) fail('forge_play', 'INVALID_PW2_COMMAND_TREE', 'No accepted PW2 PLAY login')
+          return fml.consumeLiveCommandTree(bytes)
+        })
       }
     } catch (err) {
       settle(err instanceof ClientFailure ? err : new ClientFailure(stage, 'CLIENT_INIT_FAILED', err.message))
@@ -249,7 +294,9 @@ async function runSession (input, dependencies = {}) {
     }
 
     client.on('error', err => {
-      if (!options.localTest && !socket) {
+      if (err instanceof ClientFailure) {
+        settle(err)
+      } else if (!options.localTest && !socket) {
         settle(new ClientFailure('authentication', 'MICROSOFT_AUTH_FAILED', 'Microsoft sign-in did not return a usable Minecraft Java session.'))
       } else {
         settle(new ClientFailure(stage, 'CLIENT_ERROR', err.message))
@@ -271,6 +318,7 @@ async function runSession (input, dependencies = {}) {
         if (expected && client.username !== expected) {
           fail('login', 'WRONG_PLAYER_IDENTITY', 'Authenticated Minecraft profile does not match expected name.')
         }
+        serene?.setCurrentDimension(packet.worldName)
         joined = true
         stage = 'play'
         client.write('settings', {
@@ -289,6 +337,17 @@ async function runSession (input, dependencies = {}) {
         if (meta?.state === 'play' && meta.name === 'login') onPlayLogin(packet, { meta, raw, full })
       })
     } else client.on('login', onPlayLogin)
+
+    if (serene) client.on('respawn', packet => {
+      if (settled || !joined) return
+      try { serene.setCurrentDimension(packet.worldName) } catch (err) {
+        settle(new ClientFailure('play', 'INVALID_PW2_SERENE_DIMENSION', err.message))
+      }
+    })
+
+    if (options.pw2LiveCommands) client.on('omni_pw2_command_tree', summary => {
+      if (!settled) report('forge_command_tree', summary)
+    })
 
     client.on('position', packet => {
       if (settled) return
@@ -331,4 +390,4 @@ async function runSession (input, dependencies = {}) {
   })
 }
 
-module.exports = { runSession, normalize, kickText, readPw2PhysicalPlayLogin }
+module.exports = { runSession, normalize, kickText, readPw2PhysicalPlayLogin, attachPw2PlayCommandParser }

@@ -33,8 +33,8 @@ function readPort (value) {
   return Number(value)
 }
 
-async function attempt (port, diagnosticJoin, pw2LiveDatapacks = false) {
-  const { profile, handlers } = createPw2CandidateProfile()
+async function attempt (port, diagnosticJoin, { datapacks = false, commands = false, moa = false, serene = false } = {}) {
+  const { profile, handlers } = createPw2CandidateProfile({ liveSereneSeasons: serene })
   const protocol = requireClient('minecraft-protocol')
   const policy = buildPolicy(profile, handlers)
   let statusSha256
@@ -49,12 +49,20 @@ async function attempt (port, diagnosticJoin, pw2LiveDatapacks = false) {
   let datapackNamesValidated = 0
   let datapackRegistriesDecoded = 0
   let forgeModListProcessed = false
+  let commandRegistryEntriesApplied = 0
+  let commandTreesDecoded = 0
+  let commandTreeNodes = 0
   const earlyLogin = []
   const appliedRegistries = []
   let lastMilestone = 'before-status'
   const report = (event, fields) => {
     if (event === 'forge_early_login') earlyLogin.push({ channel: fields.channel, replied: fields.replied })
     if (event === 'forge_registry' && appliedRegistries.length < 64) appliedRegistries.push(fields.name)
+    if (event === 'forge_command_schema') commandRegistryEntriesApplied = fields.entries
+    if (event === 'forge_command_tree') {
+      commandTreesDecoded++
+      commandTreeNodes = fields.nodes
+    }
     if (event === 'forge_datapack_requirements') datapackNamesOffered = fields.registryNames.length
     if (event === 'forge_datapack_declarations_validated') datapackNamesValidated = fields.count
     if (event === 'forge_datapack_registry') datapackRegistriesDecoded++
@@ -70,7 +78,9 @@ async function attempt (port, diagnosticJoin, pw2LiveDatapacks = false) {
   try {
     await runSession({
       host, port, username, expectPlayer: username, localTest: true, diagnosticJoin,
-      ...(pw2LiveDatapacks ? { pw2LiveDatapacks: true } : {}),
+      ...(datapacks ? { pw2LiveDatapacks: true } : {}),
+      ...(commands ? { pw2LiveCommands: true } : {}),
+      ...(moa ? { pw2LiveMoa: true } : {}),
       profile, timeout: 25, duration: 35, requireKeepalive: true, report
     }, {
       handlers,
@@ -103,9 +113,11 @@ async function attempt (port, diagnosticJoin, pw2LiveDatapacks = false) {
     failure = { stage: error.stage, code: error.code, message: error.message }
   }
   return {
-    diagnosticJoin, pw2LiveDatapacks, statusSha256, required, missing, clientConstructed, socketOpens,
+    diagnosticJoin, pw2LiveDatapacks: datapacks, pw2LiveCommands: commands, pw2LiveMoa: moa, liveSereneSeasons: serene,
+    statusSha256, required, missing, clientConstructed, socketOpens,
     joined, spawned, keepalives, earlyLogin, appliedRegistries,
-    datapackNamesOffered, datapackNamesValidated, datapackRegistriesDecoded, forgeModListProcessed,
+    datapackNamesOffered, datapackNamesValidated, datapackRegistriesDecoded, forgeModListProcessed, commandRegistryEntriesApplied,
+    commandTreesDecoded, commandTreeNodes,
     lastMilestone, sessionVerified, failure
   }
 }
@@ -126,12 +138,15 @@ async function main (args) {
   // next stage. Registered Forge handlers, including the server's channel
   // verification, are not changed. No unsupported channels are declared.
   const legacyDiagnostic = await attempt(port, true)
-  const diagnostic = await attempt(port, true, true)
-  const diagnosticRepeat = diagnostic.sessionVerified ? await attempt(port, true, true) : undefined
+  const datapackDiagnostic = await attempt(port, true, { datapacks: true })
+  const commandsDiagnostic = await attempt(port, true, { datapacks: true, commands: true })
+  const newest = { datapacks: true, commands: true, moa: true, serene: true }
+  const diagnostic = await attempt(port, true, newest)
+  const diagnosticRepeat = diagnostic.sessionVerified ? await attempt(port, true, newest) : undefined
   console.log(JSON.stringify({
     mode: 'offline-loopback', joinVerified: false, diagnosticSpawnVerified: diagnostic.spawned,
     diagnosticReconnectVerified: diagnosticRepeat?.sessionVerified === true,
-    normal, legacyDiagnostic, diagnostic, diagnosticRepeat
+    normal, legacyDiagnostic, datapackDiagnostic, commandsDiagnostic, diagnostic, diagnosticRepeat
   }))
 }
 

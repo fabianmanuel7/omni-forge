@@ -6,7 +6,7 @@ const { readFileSync, statSync } = require('node:fs')
 const { join } = require('node:path')
 const { Reader, str } = require('../codecs')
 const { readSnapshot } = require('../fml3')
-const { MOA_TYPE, makePw2MoaTypeInstaller } = require('./pw2-moa-types')
+const { MOA_TYPE, makePw2MoaTypeInstaller, installPw2LiveMoaTypes } = require('./pw2-moa-types')
 
 const HEADER = 'name\tid\tegg\tmaxJumps\tspeedBits\tspawnChance\tmoaTexture\tsaddleTexture\tfile'
 const SADDLE = 'aether:textures/entity/mobs/moa/moa_saddle.png'
@@ -20,6 +20,22 @@ const SPEC = [
 ]
 const table = (rows = SPEC) => [HEADER, ...rows.map(row => [...row, 'moa-type-' + row[1] + '.bin'].join('\t')), ''].join('\n')
 const snap = (rows = SPEC) => ({ entries: new Map(rows.map(row => row.slice(0, 2))), aliases: new Map(), overrides: new Map(), blocked: [] })
+
+test('live moa sync uses each original connection ID, never infers names or remaps', () => {
+  const original = installPw2LiveMoaTypes(snap())
+  const renumbered = SPEC.map(([name], id) => [name, id + 300])
+  const fresh = installPw2LiveMoaTypes(snap(renumbered))
+  const blue = fresh.getByName('aether:blue')
+  assert.equal(original.getByName(blue.name).id, 3)
+  assert.equal(fresh.getById(302), blue)
+  assert.equal(fresh.resolveEntityType(str(blue.name)).egg, 'aether:blue_moa_egg')
+  assert.equal(fresh.getById(3), undefined)
+  assert.throws(() => installPw2LiveMoaTypes(snap(renumbered.map(([name]) => [name, 1]))), /name or ID/)
+  assert.throws(() => installPw2LiveMoaTypes(snap(renumbered.map(([name, id]) => [id === 302 ? 'aether:unknown' : name, id]))), /name or ID/)
+  const remapped = snap()
+  remapped.aliases.set('aether:missing', 'aether:blue')
+  assert.throws(() => installPw2LiveMoaTypes(remapped), /remapping/)
+})
 
 test('moa: immutable snapshot-local mapping and exact float/saddle/egg resolved by entity type name', () => {
   const bytes = Buffer.from(table())
