@@ -49,6 +49,33 @@ class Pw2SmallServerConfigProbe {
         java.nio.file.Files.writeString(output.resolve("lrt-config-loaded.sha256"),
             digest(fields) + "\n", StandardCharsets.US_ASCII, java.nio.file.StandardOpenOption.CREATE_NEW);
     }
+    // Read the ten already-loaded SERVER holders, not a second copy of TOML.
+    static void captureCorpseView(java.nio.file.Path output) throws Exception {
+        Object live = Class.forName("de.maxhenkel.corpse.Main").getField("SERVER_CONFIG").get(null);
+        Class<?> type = Class.forName("de.maxhenkel.corpse.ServerConfig");
+        var fields = new TreeMap<String,String>();
+        for (String[] row : new String[][]{
+                {"death_storage_duration", "maxDeathAge", "I"},
+                {"corpse.skeleton_time", "corpseSkeletonTime", "I"},
+                {"corpse.lie_on_face", "spawnCorpseOnFace", "B"},
+                {"corpse.show_equipment", "renderEquipment", "B"},
+                {"corpse.fall_into_void", "fallIntoVoid", "B"},
+                {"corpse.lava_damage", "lavaDamage", "B"},
+                {"corpse.access.only_owner", "onlyOwnerAccess", "B"},
+                {"corpse.access.skeleton", "skeletonAccess", "B"},
+                {"corpse.despawn.time", "corpseDespawnTime", "I"},
+                {"corpse.despawn.force_time", "corpseForceDespawnTime", "I"}}) {
+            Object holder = type.getField(row[1]).get(live);
+            Object value = holder.getClass().getMethod("get").invoke(holder);
+            if (row[2].equals("B") && value instanceof Boolean b)
+                fields.put(row[0], b ? "B:1" : "B:0");
+            else if (row[2].equals("I") && value instanceof Integer n)
+                fields.put(row[0], "I:" + n);
+            else throw new IllegalStateException("Unexpected Corpse holder type");
+        }
+        java.nio.file.Files.writeString(output.resolve("corpse-config-loaded.sha256"),
+            digest(fields) + "\n", StandardCharsets.US_ASCII, java.nio.file.StandardOpenOption.CREATE_NEW);
+    }
     private static String digest(Map<String,String> fields) throws Exception {
         var canonical = new StringBuilder();
         fields.forEach((k, v) -> canonical.append(k).append('=').append(v).append('\n'));

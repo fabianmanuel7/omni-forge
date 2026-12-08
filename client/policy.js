@@ -205,7 +205,8 @@ function buildPolicy (profile = {}, handlers = {}) {
       ['kambrik:test_msg', () => require('./addons/pw2-kambrik-test'), 'createPw2LiveKambrikTestHandler'],
       ['endermanoverhaul:main', () => require('./addons/pw2-enderman-flash'), 'createPw2LiveEndermanFlashHandler'],
       ['bountiful:clipboard_copy', () => require('./addons/pw2-bountiful-clipboard'), 'createPw2LiveBountifulClipboardHandler'],
-      ['aquamirae:main', () => require('./addons/pw2-aquamirae-scroll'), 'createPw2LiveAquamiraeScrollHandler']
+      ['aquamirae:main', () => require('./addons/pw2-aquamirae-scroll'), 'createPw2LiveAquamiraeScrollHandler'],
+      ['bountiful:play_sound_on_client', () => require('./addons/pw2-bountiful-alert'), 'createPw2LiveBountifulAlertHandler']
     ]
     for (const [name, load, factoryKey] of receivers) {
       if (!Object.hasOwn(channels, name)) continue

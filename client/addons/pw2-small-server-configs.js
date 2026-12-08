@@ -32,7 +32,7 @@ function scalar (type, token) {
 
 // An exact list of literal table headers (or a single root) is compiled per
 // file. Never transfer a field definition between TOML tables.
-function makeLoader (tables, project) {
+function makeLoader (tables, project, assemble) {
   const byHeader = new Map(tables.map(([header, section, keys]) => [header, { section, keys }]))
   return Object.freeze(data => {
     if (!Buffer.isBuffer(data) || data.length === 0 || data.length > LIMIT) invalid()
@@ -67,7 +67,7 @@ function makeLoader (tables, project) {
       if (!values || Object.keys(values).length !== Object.keys(keys).length) invalid()
       Object.freeze(values)
     }
-    const value = byHeader.has(null) ? sections.get(null) : Object.freeze(Object.fromEntries(sections))
+    const value = assemble ? assemble(sections) : byHeader.has(null) ? sections.get(null) : Object.freeze(Object.fromEntries(sections))
     return project ? project(value) : value
   })
 }
@@ -101,6 +101,14 @@ const singleTableConfigs = Object.fromEntries([
 })]))
 const configHandlers = Object.freeze({
   ...singleTableConfigs,
+  'corpse-server.toml': Object.freeze({ version: '1.20.1-1.0.23', load: makeLoader([
+    [null, null, { death_storage_duration: [-1, 2147483647] }],
+    ['[corpse]', 'corpse', { skeleton_time: 'natural', lie_on_face: 'bool', show_equipment: 'bool',
+      fall_into_void: 'bool', lava_damage: 'bool' }],
+    ['[corpse.access]', 'access', { only_owner: 'bool', skeleton: 'bool' }],
+    ['[corpse.despawn]', 'despawn', { time: [20, 2147483647], force_time: [-1, 2147483647] }]
+  ], null, parts => Object.freeze({ ...parts.get(null), corpse: Object.freeze({ ...parts.get('corpse'),
+    access: parts.get('access'), despawn: parts.get('despawn') }) })) }),
   'lrtactical-server.toml': Object.freeze({ version: '0.4.4', load: makeLoader([
     ['["flash shield"]', 'flash shield', { flash_shield_max_durability: [1, 32767], flash_shield_cooldown: [20, 32767] }],
     ['[throwable]', 'throwable', { flash_shield_cooldown: 'lrtSpeedFraction' }],

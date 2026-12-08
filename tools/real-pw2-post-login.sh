@@ -38,6 +38,9 @@ dwarf_rabbit_variant=${OMNI_PW2_DWARF_RABBIT_VARIANT:-0}
 enchantment=${OMNI_PW2_ENCHANTMENT:-0}
 entity_type=${OMNI_PW2_ENTITY_TYPE:-0}
 forge_config_queue=${OMNI_PW2_FORGE_CONFIG_QUEUE:-0}
+corpse_config_view=${OMNI_PW2_CORPSE_CONFIG_VIEW:-0}
+[[ "$corpse_config_view" == 0 || ( "$corpse_config_view" == 1 && "$forge_config_queue" == 1 ) ]] ||
+  fail 'Corpse SERVER view needs the same-boot config queue capture'
 toms_config_view=${OMNI_PW2_TOMS_CONFIG_VIEW:-0}
 lrt_config_view=${OMNI_PW2_LRT_CONFIG_VIEW:-0}
 undergarden_crit=${OMNI_PW2_UNDERGARDEN_CRIT:-0}
@@ -457,6 +460,10 @@ fi
 if [[ "$toms_config_view" == 1 ]]; then
   grep -Eq '^[a-f0-9]{64}$' pw2-stock-post-frames/toms-config-loaded.sha256 ||
     fail "Missing or invalid original Tom’s config projection: $run"
+fi
+if [[ "$corpse_config_view" == 1 ]]; then
+  grep -Eq '^[a-f0-9]{64}$' pw2-stock-post-frames/corpse-config-loaded.sha256 ||
+    fail "Missing or invalid original Corpse config projection: $run"
 fi
 if [[ "$lrt_config_view" == 1 ]]; then
   grep -Eq '^[a-f0-9]{64}$' pw2-stock-post-frames/lrt-config-loaded.sha256 ||

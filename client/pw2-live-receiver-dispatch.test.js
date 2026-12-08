@@ -189,3 +189,29 @@ test('Aquamirae sound is available only in negotiated exact-stock PLAY without a
     handlers: candidate.handlers, protocol: { ping () { assert.fail('Receiver escaped exact lab gate') } }
   }), { code: 'INVALID_PW2_RECEIVER_MODE' })
 })
+
+test('Bountiful completion alert negotiates separately, reads only in validated PLAY and does not reply', async () => {
+  const name = 'bountiful:play_sound_on_client'
+  const candidate = createPw2CandidateProfile({ liveBountifulAlert: true })
+  const { loginOnly, ...profile } = candidate.profile
+  assert.deepEqual(profile.channels, { [name]: '1' })
+  assert.equal(createPw2CandidateProfile().profile.channels?.[name], undefined)
+  assert.throws(() => buildPolicy(profile, { channels: { [name]: { version: '1', play () {} } } }),
+    { code: 'HANDLER_MISSING' })
+  const build = () => buildPolicy(profile, { channels: candidate.handlers.channels })
+  const wire = Buffer.concat([Buffer.of(1), str('{"soundEvent":"minecraft:entity.experience_orb.pickup","volume":1.0,"pitch":1.0}')])
+  const early = lab({ policy: build() }); early.negotiate([[name, '1']])
+  early.client.emit('custom_payload', { channel: name, data: wire })
+  assert.equal(early.failures[0].code, 'INVALID_PW2_RECEIVER_PHASE')
+  const f = lab({ policy: build() }); f.negotiate([[name, '1']]); f.makePlay()
+  f.client.emit('custom_payload', { channel: name, data: wire })
+  assert.deepEqual(f.failures, [])
+  assert.deepEqual(f.events.find(r => r.event === 'pw2_bountiful_completion_alert_requested'), {
+    event: 'pw2_bountiful_completion_alert_requested',
+    fields: { sound: 'minecraft:entity.experience_orb.pickup', volume: 1, pitch: 1, toast: 'PERIODIC_NOTIFICATION' }
+  })
+  assert.equal(f.sent.length, 1)
+  await assert.rejects(runSession({ username: 'PW2Test', localTest: true, profile: candidate.profile }, {
+    handlers: candidate.handlers, protocol: { ping () { assert.fail('Receiver escaped exact lab gate') } }
+  }), { code: 'INVALID_PW2_RECEIVER_MODE' })
+})

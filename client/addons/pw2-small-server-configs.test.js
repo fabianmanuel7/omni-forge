@@ -3,6 +3,7 @@ const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const { createPw2SmallServerConfigs: create } = require('./pw2-small-server-configs')
 const [charge, lost, xp] = ['charginggadgets-server.toml', 'lost_aether_content-server.toml', 'xptome-server.toml']
+const corpse = 'corpse-server.toml'
 const lrt = 'lrtactical-server.toml'
 const toms = 'toms_storage-server.toml'
 const elevator = 'elevatorid-server.toml'
@@ -14,8 +15,8 @@ const book = (max, rate) => 'store_until_previous_level=true\nretrieve_xp_orbs=f
   'retrieval_percentage=' + rate + '\nretrieve_until_next_level=true\nmax_xp=' + max
 const invalid = /Invalid or unsupported PW2 server config/
 
-test('six exact stable versioned config readers only, no session-shared values or gameplay claims', () => {
-  assert.deepEqual(create().profile, { configurationFiles: { [charge]: '1.11.0', [lost]: '1.2.3', [xp]: '2.2.1', [elevator]: '1.20.1-1.9.2-forge', [toms]: '1.7.1', [lrt]: '0.4.4' } })
+test('seven exact stable versioned config readers only, no session-shared values or gameplay claims', () => {
+  assert.deepEqual(create().profile, { configurationFiles: { [charge]: '1.11.0', [lost]: '1.2.3', [xp]: '2.2.1', [elevator]: '1.20.1-1.9.2-forge', [toms]: '1.7.1', [lrt]: '0.4.4', [corpse]: '1.20.1-1.0.23' } })
   assert.deepEqual(Object.keys(create().handlers), ['configurationFiles'])
   assert.equal(adapters[charge].load, create().handlers.configurationFiles[charge].load)
   assert.equal(adapters['forge-server.toml'], undefined)
@@ -140,4 +141,48 @@ test('LRT rejects table, spelling, range and type confusion before returning sta
     valid.replace('[throwable]\n', ''), valid.replace('cooldown=0.5', 'max_durability=20'),
     valid.replace('melee_max_target=1', ''), valid + '\n[throwable]\nflash_shield_cooldown=1e0',
     valid + '\n__proto__=1', 'flash_shield_cooldown=200\n' + valid]) assert.throws(() => load(lrt, bad), invalid)
+})
+
+const corpseRoot = 'death_storage_duration=-1'
+const corpseSection = '[corpse]\nskeleton_time=15\nlie_on_face=false\nshow_equipment=true\nfall_into_void=true\nlava_damage=false'
+const accessSection = '[corpse.access]\nonly_owner=true\nskeleton=false'
+const despawnSection = '[corpse.despawn]\ntime=31\nforce_time=-1'
+const corpseDoc = [corpseRoot, corpseSection, accessSection, despawnSection].join('\n')
+test('Corpse retains one root scalar, five parent and four nested values by path, fully immutable', () => {
+  const expected = { death_storage_duration: -1, corpse: { skeleton_time: 15, lie_on_face: false,
+    show_equipment: true, fall_into_void: true, lava_damage: false, access: { only_owner: true, skeleton: false },
+    despawn: { time: 31, force_time: -1 } } }
+  const result = load(corpse, corpseDoc)
+  assert.deepEqual(result, expected)
+  for (const obj of [result, result.corpse, result.corpse.access, result.corpse.despawn]) assert.ok(Object.isFrozen(obj))
+  assert.deepEqual(load(corpse, [corpseRoot, corpseSection, despawnSection, accessSection].join('\r\n')), expected)
+})
+test('Corpse enforces inclusive integer ranges and all six BooleanValue types independently', () => {
+  for (const [key, old, min, max] of [
+    ['death_storage_duration', -1, -1, 2147483647], ['skeleton_time', 15, 0, 2147483647],
+    ['time', 31, 20, 2147483647], ['force_time', -1, -1, 2147483647]
+  ]) {
+    for (const n of [min, max]) {
+      const doc = load(corpse, corpseDoc.replace(key + '=' + old, key + '=' + n))
+      assert.equal((doc[key] ?? doc.corpse[key] ?? doc.corpse.despawn[key]), n)
+    }
+    for (const token of [min - 1, max + 1, old + '.0', 'false', '"0"']) {
+      assert.throws(() => load(corpse, corpseDoc.replace(key + '=' + old, key + '=' + token)), invalid)
+    }
+  }
+  for (const k of ['lie_on_face', 'show_equipment', 'fall_into_void', 'lava_damage', 'only_owner', 'skeleton']) {
+    const field = new RegExp('^' + k + '=(true|false)$', 'm')
+    for (const tok of ['0', '"false"', 'False']) assert.throws(() => load(corpse, corpseDoc.replace(field, k + '=' + tok)), invalid)
+    assert.throws(() => load(corpse, corpseDoc.replace(field, '')), invalid)
+  }
+})
+test('Corpse does not merge or ignore unknown, duplicate, missing or mis-scoped tables and fields', () => {
+  for (const doc of [
+    corpseDoc.replace(corpseRoot, ''), corpseDoc + '\n' + corpseRoot, corpseDoc.replace('only_owner', 'access.only_owner'),
+    corpseDoc.replace('[corpse.access]', '[access]'), corpseDoc.replace('[corpse.despawn]', '[corpse.access]'),
+    corpseDoc.replace(corpseSection + '\n', ''), corpseDoc + '\n[corpse.despawn]', corpseDoc + '\nextra=false',
+    corpseDoc.replace(accessSection, '[corpse.access]\nskeleton=false'), corpseDoc + '\nforce_time=12',
+    corpseDoc.replace('only_owner=true', 'time=31'), corpseDoc.replace('[corpse.access]', '[[corpse.access]]'),
+    corpseDoc.replace(corpseRoot, '[corpse]\n' + corpseRoot)
+  ]) assert.throws(() => load(corpse, doc), invalid)
 })

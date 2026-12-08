@@ -1,0 +1,101 @@
+{
+  "pack": "Prehistoric World 2 9.3.0",
+  "forge": "47.4.20",
+  "stockServerJarCount": 303,
+  "bind": "loopback",
+  "enforcedSyntheticAllowlist": true,
+  "cleanShutdown": true,
+  "sameBootComparison": true,
+  "serverJoinedPlayerCount": 0,
+  "serverRejectedChannelComparison": {
+    "reference": 75,
+    "candidate": 74,
+    "removed": [
+      "bountiful:play_sound_on_client"
+    ],
+    "added": []
+  },
+  "diagnostics": {
+    "referenceDiagnostic": {
+      "lastMilestone": "forge_registry",
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 75,
+      "clientConstructed": true,
+      "socketOpens": 2,
+      "forgeModListProcessed": true,
+      "appliedRegistries": [
+        "minecraft:command_argument_type",
+        "aether:moa_type",
+        "minecraft:villager_profession",
+        "minecraft:item",
+        "minecraft:potion",
+        "lrtactical:melee_type",
+        "minecraft:block_entity_type",
+        "forge:display_contexts",
+        "backpacked:augment_types"
+      ],
+      "appliedServerConfigurations": [],
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "sessionVerified": false,
+      "failure": {
+        "stage": "login",
+        "code": "CLIENT_ERROR",
+        "message": "write ECONNRESET"
+      }
+    },
+    "diagnostic": {
+      "lastMilestone": "forge_registry",
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 74,
+      "clientConstructed": true,
+      "socketOpens": 2,
+      "forgeModListProcessed": true,
+      "appliedRegistries": [
+        "minecraft:command_argument_type",
+        "aether:moa_type",
+        "minecraft:villager_profession",
+        "minecraft:item",
+        "minecraft:potion",
+        "lrtactical:melee_type",
+        "minecraft:block_entity_type",
+        "forge:display_contexts",
+        "backpacked:augment_types",
+        "minecraft:stat_type",
+        "twilightforest:enforcement",
+        "minecraft:menu",
+        "ae2:keytypes",
+        "minecraft:fluid",
+        "aether:advancement_sound_override"
+      ],
+      "appliedServerConfigurations": [],
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "sessionVerified": false,
+      "failure": {
+        "stage": "login",
+        "code": "CLIENT_ERROR",
+        "message": "write ECONNRESET"
+      }
+    }
+  },
+  "diagnosticSpawnVerified": false,
+  "diagnosticReconnectVerified": false,
+  "nativeControls": {
+    "configFrames": 36,
+    "corpseConfigNativeReceipt": {
+      "queueIndex": "63",
+      "name": "corpse-server.toml",
+      "bodyBytes": "1010",
+      "configBytes": "988",
+      "bodySha256": "88a0937c9cc377efd55c155a1a139321fa65193690b16e9cedadcb4bd30627c7",
+      "configSha256": "7fd1025fe4f2c5f05cdd8ac2cccbfaaea336a855e0ab97fb923c627d4a1a4a0a"
+    },
+    "corpseOriginalAlreadyLoadedValuesSha256": "1794e5d8a07e967f3056144ed066f2df22835866de395a6f211bfaba24dc0301",
+    "bountifulDetachedOriginalVectorsSha256": "f90d7d0fc9cec9efcbbbaacfd5c0825a28f48ac82fb530887fbf148d2f27d9f0"
+  }
+}

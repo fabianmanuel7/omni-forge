@@ -12,6 +12,20 @@ const dig = bytes => createHash('sha256').update(bytes).digest('hex')
 const [charge, lost, xp] = ['charginggadgets-server.toml', 'lost_aether_content-server.toml', 'xptome-server.toml']
 const elevator = 'elevatorid-server.toml'
 const toms = 'toms_storage-server.toml'
+const corpse = 'corpse-server.toml'
+const corpseDoc = (age, skeleton, time, force, flag) => `death_storage_duration=${age}
+[corpse]
+skeleton_time=${skeleton}
+lie_on_face=${flag}
+show_equipment=${!flag}
+fall_into_void=${flag}
+lava_damage=${!flag}
+[corpse.despawn]
+force_time=${force}
+time=${time}
+[corpse.access]
+skeleton=${flag}
+only_owner=${!flag}`
 const lrt = 'lrtactical-server.toml'
 const lrtDoc = (d, c, f, m) => '[melee]\nmelee_max_target=' + m + '\n["flash shield"]\nflash_shield_cooldown=' + c +
   '\nflash_shield_max_durability=' + d + '\n[throwable]\nflash_shield_cooldown=' + f
@@ -40,6 +54,9 @@ function changed () {
     [toms, tomsDoc([4, false, 16, 4, 16, -1, -1, -1, -1, 0])],
     [toms, tomsDoc([256, true, 2147483647, 64, 512, 4, 4, 4, 4, 2147483647])],
     [toms, tomsDoc([17, false, 130, 9, 190, 0, 1, 2, 3, 42])],
+    [corpse, corpseDoc('-1', '0', '20', '-1', false)],
+    [corpse, corpseDoc('+2147483647', '2147483647', '2_147_483_647', '2147483647', true)],
+    [corpse, corpseDoc('12', '31', '23', '0', false)],
     [lrt, lrtDoc('1', '20', '0.01', '1')],
     [lrt, lrtDoc('32767', '32767', '2e0', '512')],
     [lrt, lrtDoc('420', '50', '0.874_125', '24')],
@@ -98,8 +115,13 @@ function verify (queueDir, stockLibraries, java) {
   if (!lrtDigest.equals(Buffer.from(projectionDigest(lrtValues) + '\n', 'ascii'))) {
     throw Error('Original loaded LRT SERVER holders do not match the decoded document')
   }
+  const corpseDigest = read(path.join(queueDir, 'corpse-config-loaded.sha256'), 65)
+  const corpseValues = handlers[corpse].load(docs.find(([name]) => name === corpse)[1])
+  if (!corpseDigest.equals(Buffer.from(projectionDigest(corpseValues) + '\n', 'ascii'))) {
+    throw Error('Original loaded Corpse SERVER holders do not match the decoded document')
+  }
   return { stockDocuments: docs.length, changedDocuments: changedDocs.length, allFieldsMatchNightConfig: true,
-    stockTomsLoadedFieldsMatch: true, stockLrtLoadedFieldsMatch: true }
+    stockTomsLoadedFieldsMatch: true, stockLrtLoadedFieldsMatch: true, stockCorpseLoadedFieldsMatch: true }
 }
 function compareDocs (docs, stockLibraries, java) {
   const handlers = createPw2SmallServerConfigs().handlers.configurationFiles
