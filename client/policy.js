@@ -148,6 +148,15 @@ function buildPolicy (profile = {}, handlers = {}) {
     }
     playHandlers = { ...playHandlers, [seasonChannel]: createPw2LiveSereneSeasonsHandler() }
   }
+  const glitchChannel = 'glitchcore:config_sync'
+  if (identity === 'pw2-9.3.0-login-candidate' && Object.hasOwn(channels, glitchChannel)) {
+    const { VERSION, createGlitchCoreConfigHandler } = require('./addons/pw2-glitchcore')
+    if (channels[glitchChannel] !== VERSION ||
+        !Object.hasOwn(playHandlers, glitchChannel) || playHandlers[glitchChannel] !== createGlitchCoreConfigHandler) {
+      fail('config', 'HANDLER_MISSING', 'Expected the audited PW2 GlitchCore config factory.')
+    }
+    playHandlers = { ...playHandlers, [glitchChannel]: createGlitchCoreConfigHandler() }
+  }
   const installed = verifyMaps(channels, playHandlers, h => typeof h.play === 'function', 'channel')
   const early = verifyMaps(earlyLogin, handlers.earlyLogin ?? {}, h => typeof h.decode === 'function' &&
     boundedBytes(h.maxBytes) && (h.reply === 'none' ? h.maxReplyBytes === undefined :

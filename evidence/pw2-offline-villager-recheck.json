@@ -1,0 +1,279 @@
+{
+  "pack": "Prehistoric World 2 9.3.0",
+  "forge": "47.4.20",
+  "stockServerJarCount": 303,
+  "sameBoot": true,
+  "bind": "loopback",
+  "enforcedSyntheticAllowlist": true,
+  "serverJoinedPlayerCount": 0,
+  "serverMismatchMessageCount": 1,
+  "cleanShutdown": true,
+  "result": {
+    "mode": "offline-loopback",
+    "joinVerified": false,
+    "diagnosticSpawnVerified": false,
+    "diagnosticReconnectVerified": false,
+    "normal": {
+      "diagnosticJoin": false,
+      "pw2LiveDatapacks": false,
+      "pw2LiveCommands": false,
+      "pw2LiveMoa": false,
+      "liveSereneSeasons": false,
+      "pw2LiveVillagerProfessions": false,
+      "liveGlitchCore": false,
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 90,
+      "clientConstructed": false,
+      "socketOpens": 1,
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "earlyLogin": [],
+      "appliedRegistries": [],
+      "datapackNamesOffered": 0,
+      "datapackNamesValidated": 0,
+      "datapackRegistriesDecoded": 0,
+      "forgeModListProcessed": false,
+      "commandRegistryEntriesApplied": 0,
+      "commandTreesDecoded": 0,
+      "commandTreeNodes": 0,
+      "villagerProfessionsApplied": 0,
+      "glitchCoreDocumentsApplied": 0,
+      "lastMilestone": "before-status",
+      "sessionVerified": false,
+      "failure": {
+        "stage": "preflight",
+        "code": "REQUIRED_CHANNEL_UNSUPPORTED"
+      }
+    },
+    "legacyDiagnostic": {
+      "diagnosticJoin": true,
+      "pw2LiveDatapacks": false,
+      "pw2LiveCommands": false,
+      "pw2LiveMoa": false,
+      "liveSereneSeasons": false,
+      "pw2LiveVillagerProfessions": false,
+      "liveGlitchCore": false,
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 90,
+      "clientConstructed": true,
+      "socketOpens": 2,
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "earlyLogin": [
+        {
+          "channel": "tacz:handshake",
+          "replied": true
+        },
+        {
+          "channel": "tacztweaks:handshake",
+          "replied": false
+        }
+      ],
+      "appliedRegistries": [],
+      "datapackNamesOffered": 56,
+      "datapackNamesValidated": 0,
+      "datapackRegistriesDecoded": 0,
+      "forgeModListProcessed": false,
+      "commandRegistryEntriesApplied": 0,
+      "commandTreesDecoded": 0,
+      "commandTreeNodes": 0,
+      "villagerProfessionsApplied": 0,
+      "glitchCoreDocumentsApplied": 0,
+      "lastMilestone": "forge_datapack_requirements",
+      "sessionVerified": false,
+      "failure": {
+        "stage": "forge_login",
+        "code": "UNSUPPORTED_DATAPACK_REGISTRY"
+      }
+    },
+    "datapackDiagnostic": {
+      "diagnosticJoin": true,
+      "pw2LiveDatapacks": true,
+      "pw2LiveCommands": false,
+      "pw2LiveMoa": false,
+      "liveSereneSeasons": false,
+      "pw2LiveVillagerProfessions": false,
+      "liveGlitchCore": false,
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 90,
+      "clientConstructed": true,
+      "socketOpens": 2,
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "earlyLogin": [
+        {
+          "channel": "tacz:handshake",
+          "replied": true
+        },
+        {
+          "channel": "tacztweaks:handshake",
+          "replied": false
+        }
+      ],
+      "appliedRegistries": [],
+      "datapackNamesOffered": 56,
+      "datapackNamesValidated": 56,
+      "datapackRegistriesDecoded": 0,
+      "forgeModListProcessed": true,
+      "commandRegistryEntriesApplied": 0,
+      "commandTreesDecoded": 0,
+      "commandTreeNodes": 0,
+      "villagerProfessionsApplied": 0,
+      "glitchCoreDocumentsApplied": 0,
+      "lastMilestone": "forge_mod_list",
+      "sessionVerified": false,
+      "failure": {
+        "stage": "forge_login",
+        "code": "FML_MESSAGE_REJECTED",
+        "message": "Unsupported Forge command argument type: backpacked:backpack"
+      }
+    },
+    "commandsDiagnostic": {
+      "diagnosticJoin": true,
+      "pw2LiveDatapacks": true,
+      "pw2LiveCommands": true,
+      "pw2LiveMoa": false,
+      "liveSereneSeasons": false,
+      "pw2LiveVillagerProfessions": false,
+      "liveGlitchCore": false,
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 90,
+      "clientConstructed": true,
+      "socketOpens": 2,
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "earlyLogin": [
+        {
+          "channel": "tacz:handshake",
+          "replied": true
+        },
+        {
+          "channel": "tacztweaks:handshake",
+          "replied": false
+        }
+      ],
+      "appliedRegistries": [
+        "minecraft:command_argument_type"
+      ],
+      "datapackNamesOffered": 56,
+      "datapackNamesValidated": 56,
+      "datapackRegistriesDecoded": 0,
+      "forgeModListProcessed": true,
+      "commandRegistryEntriesApplied": 85,
+      "commandTreesDecoded": 0,
+      "commandTreeNodes": 0,
+      "villagerProfessionsApplied": 0,
+      "glitchCoreDocumentsApplied": 0,
+      "lastMilestone": "forge_registry",
+      "sessionVerified": false,
+      "failure": {
+        "stage": "forge_login",
+        "code": "UNSUPPORTED_REGISTRY",
+        "message": "No local registry decoder for aether:moa_type"
+      }
+    },
+    "moaDiagnostic": {
+      "diagnosticJoin": true,
+      "pw2LiveDatapacks": true,
+      "pw2LiveCommands": true,
+      "pw2LiveMoa": true,
+      "liveSereneSeasons": true,
+      "pw2LiveVillagerProfessions": false,
+      "liveGlitchCore": false,
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 89,
+      "clientConstructed": true,
+      "socketOpens": 2,
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "earlyLogin": [
+        {
+          "channel": "tacz:handshake",
+          "replied": true
+        },
+        {
+          "channel": "tacztweaks:handshake",
+          "replied": false
+        }
+      ],
+      "appliedRegistries": [
+        "minecraft:command_argument_type",
+        "aether:moa_type"
+      ],
+      "datapackNamesOffered": 56,
+      "datapackNamesValidated": 56,
+      "datapackRegistriesDecoded": 0,
+      "forgeModListProcessed": true,
+      "commandRegistryEntriesApplied": 85,
+      "commandTreesDecoded": 0,
+      "commandTreeNodes": 0,
+      "villagerProfessionsApplied": 0,
+      "glitchCoreDocumentsApplied": 0,
+      "lastMilestone": "forge_registry",
+      "sessionVerified": false,
+      "failure": {
+        "stage": "forge_login",
+        "code": "FML_MESSAGE_REJECTED",
+        "message": "Unsupported entry in minecraft:villager_profession: ae2:fluix_researcher"
+      }
+    },
+    "diagnostic": {
+      "diagnosticJoin": true,
+      "pw2LiveDatapacks": true,
+      "pw2LiveCommands": true,
+      "pw2LiveMoa": true,
+      "liveSereneSeasons": true,
+      "pw2LiveVillagerProfessions": true,
+      "liveGlitchCore": true,
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 88,
+      "clientConstructed": true,
+      "socketOpens": 2,
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "earlyLogin": [
+        {
+          "channel": "tacz:handshake",
+          "replied": true
+        },
+        {
+          "channel": "tacztweaks:handshake",
+          "replied": false
+        }
+      ],
+      "appliedRegistries": [
+        "minecraft:command_argument_type",
+        "aether:moa_type",
+        "minecraft:villager_profession"
+      ],
+      "datapackNamesOffered": 56,
+      "datapackNamesValidated": 56,
+      "datapackRegistriesDecoded": 0,
+      "forgeModListProcessed": true,
+      "commandRegistryEntriesApplied": 85,
+      "commandTreesDecoded": 0,
+      "commandTreeNodes": 0,
+      "villagerProfessionsApplied": 18,
+      "glitchCoreDocumentsApplied": 0,
+      "lastMilestone": "forge_registry",
+      "sessionVerified": false,
+      "failure": {
+        "stage": "forge_login",
+        "code": "FML_MESSAGE_REJECTED",
+        "message": "Unsupported stock registry remapping: minecraft:item"
+      }
+    }
+  }
+}

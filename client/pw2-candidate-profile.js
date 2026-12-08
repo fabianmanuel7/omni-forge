@@ -26,17 +26,29 @@ function verifyPw2CandidateInventory (inventory) {
   return sha
 }
 
-function createPw2CandidateProfile ({ liveSereneSeasons = false } = {}) {
+function createPw2CandidateProfile ({ liveSereneSeasons = false, liveGlitchCore = false } = {}) {
   if (typeof liveSereneSeasons !== 'boolean') throw new TypeError('Expected a boolean Serene Seasons opt-in')
-  const season = liveSereneSeasons ? require('./addons/pw2-serene-seasons') : null
+  if (typeof liveGlitchCore !== 'boolean') throw new TypeError('Expected a boolean GlitchCore opt-in')
+  const channels = {}
+  const factories = {}
+  if (liveSereneSeasons) {
+    const { CHANNEL, VERSION, createPw2LiveSereneSeasonsHandler } = require('./addons/pw2-serene-seasons')
+    channels[CHANNEL] = VERSION
+    factories[CHANNEL] = createPw2LiveSereneSeasonsHandler
+  }
+  if (liveGlitchCore) {
+    const { CHANNEL, VERSION, createGlitchCoreConfigHandler } = require('./addons/pw2-glitchcore')
+    channels[CHANNEL] = VERSION
+    factories[CHANNEL] = createGlitchCoreConfigHandler
+  }
   return Object.freeze({
     profile: Object.freeze({
       identity: 'pw2-9.3.0-login-candidate',
-      ...(season && { channels: Object.freeze({ [season.CHANNEL]: season.VERSION }) }),
+      ...((liveSereneSeasons || liveGlitchCore) && { channels: Object.freeze(channels) }),
       loginOnly: Object.freeze({ [mapping.CHANNEL]: mapping.VERSION, [tweaks.CHANNEL]: tweaks.VERSION })
     }),
     handlers: Object.freeze({
-      ...(season && { channels: Object.freeze({ [season.CHANNEL]: season.createPw2LiveSereneSeasonsHandler }) }),
+      ...((liveSereneSeasons || liveGlitchCore) && { channels: Object.freeze(factories) }),
       loginOnly: Object.freeze({
         [mapping.CHANNEL]: mapping.createPw2TaCzEntityMappingSession,
         [tweaks.CHANNEL]: tweaks.createPw2TaczTweaksEarlyLogin

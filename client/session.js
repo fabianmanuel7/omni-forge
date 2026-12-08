@@ -49,6 +49,10 @@ function normalize (input = {}) {
   if (options.pw2LiveMoa !== undefined && (options.pw2LiveMoa !== true || options.pw2LiveCommands !== true)) {
     fail('config', 'INVALID_PW2_MOA_MODE', 'PW2 moa sync requires the isolated live commands diagnostic.')
   }
+  if (options.pw2LiveVillagerProfessions !== undefined &&
+      (options.pw2LiveVillagerProfessions !== true || options.pw2LiveMoa !== true)) {
+    fail('config', 'INVALID_PW2_VILLAGER_MODE', 'PW2 villager profession sync requires the isolated live moa diagnostic.')
+  }
   if (!options.localTest && options.vanilla) {
     fail('config', 'LOCAL_ONLY_VANILLA', 'Vanilla mode is only for loopback controls.')
   }
@@ -139,9 +143,14 @@ function attachPw2PlayCommandParser (client, consume) {
 async function runSession (input, dependencies = {}) {
   const options = normalize(input)
   const policy = buildPolicy(options.profile, dependencies.handlers)
-  const serene = options.profile?.identity === 'pw2-9.3.0-login-candidate' ? policy.channels.get('sereneseasons:main') : undefined
+  const pw2Candidate = options.profile?.identity === 'pw2-9.3.0-login-candidate'
+  const serene = pw2Candidate ? policy.channels.get('sereneseasons:main') : undefined
+  const glitchCore = pw2Candidate ? policy.channels.get('glitchcore:config_sync') : undefined
   if (serene && options.pw2LiveDatapacks !== true) {
     fail('config', 'INVALID_PW2_SERENE_MODE', 'PW2 Serene Seasons receiver requires the isolated stock diagnostic.')
+  }
+  if (glitchCore && options.pw2LiveDatapacks !== true) {
+    fail('config', 'INVALID_PW2_GLITCHCORE_MODE', 'PW2 GlitchCore receiver requires the isolated stock diagnostic.')
   }
   const protocol = dependencies.protocol || bundledProtocol
   const report = options.report || (() => {})
@@ -208,6 +217,7 @@ async function runSession (input, dependencies = {}) {
       if (settled) return
       settled = true
       serene?.disconnect()
+      glitchCore?.reset()
       clearTimeout(timer)
       options.signal?.removeEventListener('abort', onSignal)
       const result = {
@@ -282,7 +292,9 @@ async function runSession (input, dependencies = {}) {
             ? require('./addons/pw2-datapack-batch').PW2_DATAPACK_BATCH : undefined,
           liveSessionCommands: options.pw2LiveCommands
             ? require('./addons/pw2-session-commands').PW2_SESSION_COMMANDS : undefined,
-          liveMoaInstaller: options.pw2LiveMoa ? require('./addons/pw2-moa-types').installPw2LiveMoaTypes : undefined })
+          liveMoaInstaller: options.pw2LiveMoa ? require('./addons/pw2-moa-types').installPw2LiveMoaTypes : undefined,
+          liveVillagerProfessionInstaller: options.pw2LiveVillagerProfessions
+            ? require('./addons/pw2-villager-data').installPw2LiveVillagerProfessions : undefined })
         if (options.pw2LiveCommands) attachPw2PlayCommandParser(client, bytes => {
           if (settled || !joined) fail('forge_play', 'INVALID_PW2_COMMAND_TREE', 'No accepted PW2 PLAY login')
           return fml.consumeLiveCommandTree(bytes)

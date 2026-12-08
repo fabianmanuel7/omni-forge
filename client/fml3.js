@@ -767,7 +767,7 @@ function readSnapshot (r) {
 
 function attachFml3 (client, { inventory, policy, onFailure, report, localPlayObservers, localLoginExtensions,
   localStockForgeQueueReplay, localTierOrderDecoder, localDatapackBatch, localSessionCommands, liveSessionCommands,
-  localMobRegistryEvidence, liveMoaInstaller, localInventoryRegistryEvidence,
+  localMobRegistryEvidence, liveMoaInstaller, liveVillagerProfessionInstaller, localInventoryRegistryEvidence,
   localBlockEntityRegistryEvidence, localMeleeTypeRegistryEvidence, localAugmentRegistryEvidence,
   localEnforcementRegistryEvidence, localMenuRegistryEvidence, localAeKeyRegistryEvidence, localFluidRegistryEvidence,
   localAetherAdvancementSoundRegistryEvidence, localRecipeSerializerRegistryEvidence, localSoundEventRegistryEvidence,
@@ -805,6 +805,11 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     (liveMoaInstaller !== require('./addons/pw2-moa-types').installPw2LiveMoaTypes ||
      !liveSessionCommands || localMobRegistryEvidence !== undefined || policy.registries.has(MOA))) {
     throw new Error('Expected the exclusive stock loopback PW2 moa installer')
+  }
+  if (liveVillagerProfessionInstaller !== undefined &&
+    (liveVillagerProfessionInstaller !== require('./addons/pw2-villager-data').installPw2LiveVillagerProfessions ||
+     !liveMoaInstaller || localMobRegistryEvidence !== undefined || policy.registries.has(PROFESSION))) {
+    throw new Error('Expected the exclusive stock loopback PW2 villager profession installer')
   }
   const mobReplay = localMobRegistryEvidence === undefined ? null : prepareLocalMobReplay(localMobRegistryEvidence, policy, client)
   const installedMobViews = mobReplay || liveMoaInstaller ? new Map() : null
@@ -1112,6 +1117,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       if (liveMoaInstaller && !expectedRegistries.has(MOA)) {
         fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise its moa registry')
       }
+      if (liveVillagerProfessionInstaller && !expectedRegistries.has(PROFESSION)) {
+        fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise its villager profession registry')
+      }
       for (const name of mobReplay?.keys() ?? []) {
         if (!expectedRegistries.has(name)) fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + name)
       }
@@ -1188,6 +1196,10 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
         }
       } else if (liveMoaInstaller && name === MOA) {
         try { installedMobViews.set(name, liveMoaInstaller(snapshot)) } catch (err) {
+          fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
+        }
+      } else if (liveVillagerProfessionInstaller && name === PROFESSION) {
+        try { installedMobViews.set(name, liveVillagerProfessionInstaller(snapshot)) } catch (err) {
           fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
         }
       } else if (mobReplay && (name === MOA || name === PROFESSION)) {

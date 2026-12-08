@@ -6,6 +6,9 @@ const { EventEmitter } = require('node:events')
 const { readFileSync, statSync } = require('node:fs')
 const { join } = require('node:path')
 const { attachFml3, parseModList } = require('./fml3')
+const { normalize } = require('./session')
+const { installPw2LiveMoaTypes } = require('./addons/pw2-moa-types')
+const { installPw2LiveVillagerProfessions } = require('./addons/pw2-villager-data')
 const { Reader, integer, list, str, wrap } = require('./codecs')
 const { buildPolicy } = require('./policy')
 const { PW2_SESSION_COMMANDS } = require('./addons/pw2-session-commands')
@@ -13,6 +16,7 @@ const { PW2_DATAPACK_BATCH } = require('./addons/pw2-datapack-batch')
 const { createPw2TaCzEntityMappingSession } = require('./addons/pw2-tacz-entity-sync')
 const { createPw2TaczTweaksEarlyLogin } = require('./addons/pw2-tacz-tweaks')
 const { inventory: stock } = require('../evidence/prehistoric-world-2-9.3.0.json')
+const { datapackRegistries: allDatapacks } = require('../evidence/fixtures/pw2-stock-login-requirements.json')
 const MOA = 'aether:moa_type'; const PROF = 'minecraft:villager_profession'
 const ITEMS = 'minecraft:item'; const POTIONS = 'minecraft:potion'
 const keys = [MOA, PROF]
@@ -54,6 +58,49 @@ test('no live client, policy overlap, extensible callback or empty native proof 
   assert.equal(f.sent.length, 1)
   assert.equal(f.failures[0].code, 'UNSUPPORTED_REGISTRY')
   assert.equal(f.session.getLocalMobRegistry(MOA), undefined)
+})
+
+test('isolated live profession RegistryData publishes a typed view before ACK, with no PLAY claim', () => {
+  assert.throws(() => normalize({ pw2LiveVillagerProfessions: true }), { code: 'INVALID_PW2_VILLAGER_MODE' })
+  const props = { omniLoopbackDiagnostic: true, setSocket () {} }
+  const opts = { liveSessionCommands: PW2_SESSION_COMMANDS, liveMoaInstaller: installPw2LiveMoaTypes,
+    localDatapackBatch: PW2_DATAPACK_BATCH, liveVillagerProfessionInstaller: installPw2LiveVillagerProfessions }
+  const badPolicy = buildPolicy({ registries: { [PROF]: 'other' } },
+    { registries: { [PROF]: { version: 'other', install () {} } } })
+  for (const bad of [{ liveVillagerProfessionInstaller: () => {} }, { liveMoaInstaller: undefined },
+    { policy: badPolicy }]) assert.throws(() => lab({ ...opts, ...bad }, props), /exclusive.*villager/)
+  assert.throws(() => lab(opts, { ...props, omniLoopbackDiagnostic: false }), /exclusive.*command/)
+  const catalog = ['none', 'armorer', 'butcher', 'cartographer', 'cleric', 'farmer', 'fisherman', 'fletcher',
+    'leatherworker', 'librarian', 'mason', 'nitwit', 'shepherd', 'toolsmith', 'weaponsmith'
+  ].map(n => 'minecraft:' + n).concat('ae2:fluix_researcher', 'betterarcheology:archeologist', 'wan_ancient_beasts:paleontologist')
+  const declaration = keys => Buffer.concat([integer(1), integer(0), integer(0), list(keys, str), list(allDatapacks, str)])
+  const prefix = Buffer.concat([integer(3), str(PROF)])
+  const frame = keys => Buffer.concat([prefix, integer(1), list(keys.map((key, i) => [key, 123 + i]),
+    ([name, id]) => Buffer.concat([str(name), integer(id)])), Buffer.alloc(3)])
+  const keys = ['minecraft:command_argument_type', MOA, PROF]
+  const f = lab(opts, props)
+  f.emit(0, declaration(keys))
+  f.emit(1, frame(catalog))
+  assert.deepEqual(f.failures, [])
+  assert.equal(f.sent.length, 2)
+  assert.deepEqual(f.sent[1].payload, integer(99))
+  const view = f.session.getLocalMobRegistry(PROF)
+  assert.equal(view, f.sent[1].views[1])
+  assert.deepEqual(view?.getProfessionById(138), { name: 'ae2:fluix_researcher', id: 138 })
+  assert.throws(() => f.session.validatePlayStart({}), { code: 'INVALID_FML_SEQUENCE' })
+  for (const broken of [Buffer.concat([prefix, integer(0)]), frame(catalog.slice(1)),
+    frame([...catalog.slice(1), 'unknown:profession'])]) {
+    const brokenPeer = lab(opts, props)
+    brokenPeer.emit(0, declaration(keys))
+    brokenPeer.emit(1, broken)
+    assert.equal(brokenPeer.sent.length, 1)
+    assert.equal(brokenPeer.failures[0].code, 'UNSUPPORTED_REGISTRY')
+    assert.equal(brokenPeer.session.getLocalMobRegistry(PROF), undefined)
+  }
+  const incomplete = lab(opts, props)
+  incomplete.emit(0, declaration(keys.slice(0, -1)))
+  assert.equal(incomplete.failures[0].code, 'UNSUPPORTED_REGISTRY')
+  assert.equal(incomplete.sent.length, 0)
 })
 
 const root = process.env.OMNI_PW2_MOB_SESSION_INTEGRATION_DIR

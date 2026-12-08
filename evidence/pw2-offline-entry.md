@@ -59,3 +59,21 @@ server independently logged mod-channel mismatch during the run.
 No client completed LOGIN, joined, spawned, or received a keepalive.
 The PLAY command decoder only passed unit/protocol parser tests, not a
 live command tree. See the [run comparison](pw2-offline-commands-recheck.json).
+
+## Same-boot villager profession retest
+
+The unmodified offline server sent all 18 professions, including
+`ae2:fluix_researcher`. The candidate installed their original,
+connection-local IDs, reached the item registry and stopped at
+`Unsupported stock registry remapping: minecraft:item`. The profession
+view does not implement villager behavior or the separate villager-type
+registry. The candidate additionally offered its bounded GlitchCore v1
+config receiver; its profile still lacked 88 of 93 mandatory channels.
+The server separately logged a mod-channel mismatch. Neither the
+GlitchCore receiver nor the PLAY datapack and command readers received
+live bodies, and there was no verified join or reconnection.
+
+See the [run comparison](pw2-offline-villager-recheck.json). The ordinary
+profile is unchanged. The expected item alias and override are described
+in the [remap audit](pw2-remap-and-datapack-recheck.json); the item name set
+still needs independent verification without reusing captured wire IDs.

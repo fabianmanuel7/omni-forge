@@ -33,8 +33,8 @@ function readPort (value) {
   return Number(value)
 }
 
-async function attempt (port, diagnosticJoin, { datapacks = false, commands = false, moa = false, serene = false } = {}) {
-  const { profile, handlers } = createPw2CandidateProfile({ liveSereneSeasons: serene })
+async function attempt (port, diagnosticJoin, { datapacks = false, commands = false, moa = false, serene = false, villagers = false, glitchCore = false } = {}) {
+  const { profile, handlers } = createPw2CandidateProfile({ liveSereneSeasons: serene, liveGlitchCore: glitchCore })
   const protocol = requireClient('minecraft-protocol')
   const policy = buildPolicy(profile, handlers)
   let statusSha256
@@ -52,12 +52,16 @@ async function attempt (port, diagnosticJoin, { datapacks = false, commands = fa
   let commandRegistryEntriesApplied = 0
   let commandTreesDecoded = 0
   let commandTreeNodes = 0
+  let villagerProfessionsApplied = 0
+  let glitchCoreDocumentsApplied = 0
   const earlyLogin = []
   const appliedRegistries = []
   let lastMilestone = 'before-status'
   const report = (event, fields) => {
     if (event === 'forge_early_login') earlyLogin.push({ channel: fields.channel, replied: fields.replied })
     if (event === 'forge_registry' && appliedRegistries.length < 64) appliedRegistries.push(fields.name)
+    if (event === 'forge_registry' && fields.name === 'minecraft:villager_profession') villagerProfessionsApplied = fields.entries
+    if (event === 'pw2_glitchcore_config_applied') glitchCoreDocumentsApplied++
     if (event === 'forge_command_schema') commandRegistryEntriesApplied = fields.entries
     if (event === 'forge_command_tree') {
       commandTreesDecoded++
@@ -81,6 +85,7 @@ async function attempt (port, diagnosticJoin, { datapacks = false, commands = fa
       ...(datapacks ? { pw2LiveDatapacks: true } : {}),
       ...(commands ? { pw2LiveCommands: true } : {}),
       ...(moa ? { pw2LiveMoa: true } : {}),
+      ...(villagers ? { pw2LiveVillagerProfessions: true } : {}),
       profile, timeout: 25, duration: 35, requireKeepalive: true, report
     }, {
       handlers,
@@ -114,10 +119,12 @@ async function attempt (port, diagnosticJoin, { datapacks = false, commands = fa
   }
   return {
     diagnosticJoin, pw2LiveDatapacks: datapacks, pw2LiveCommands: commands, pw2LiveMoa: moa, liveSereneSeasons: serene,
+    pw2LiveVillagerProfessions: villagers, liveGlitchCore: glitchCore,
     statusSha256, required, missing, clientConstructed, socketOpens,
     joined, spawned, keepalives, earlyLogin, appliedRegistries,
     datapackNamesOffered, datapackNamesValidated, datapackRegistriesDecoded, forgeModListProcessed, commandRegistryEntriesApplied,
     commandTreesDecoded, commandTreeNodes,
+    villagerProfessionsApplied, glitchCoreDocumentsApplied,
     lastMilestone, sessionVerified, failure
   }
 }
@@ -140,13 +147,15 @@ async function main (args) {
   const legacyDiagnostic = await attempt(port, true)
   const datapackDiagnostic = await attempt(port, true, { datapacks: true })
   const commandsDiagnostic = await attempt(port, true, { datapacks: true, commands: true })
-  const newest = { datapacks: true, commands: true, moa: true, serene: true }
+  const moaConfig = { datapacks: true, commands: true, moa: true, serene: true }
+  const moaDiagnostic = await attempt(port, true, moaConfig)
+  const newest = { ...moaConfig, villagers: true, glitchCore: true }
   const diagnostic = await attempt(port, true, newest)
   const diagnosticRepeat = diagnostic.sessionVerified ? await attempt(port, true, newest) : undefined
   console.log(JSON.stringify({
     mode: 'offline-loopback', joinVerified: false, diagnosticSpawnVerified: diagnostic.spawned,
     diagnosticReconnectVerified: diagnosticRepeat?.sessionVerified === true,
-    normal, legacyDiagnostic, datapackDiagnostic, commandsDiagnostic, diagnostic, diagnosticRepeat
+    normal, legacyDiagnostic, datapackDiagnostic, commandsDiagnostic, moaDiagnostic, diagnostic, diagnosticRepeat
   }))
 }
 

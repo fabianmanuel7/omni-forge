@@ -86,6 +86,32 @@ test('ordinary session rejects PW2 stock before opening login or requesting auth
   assert.equal(pings, 1)
 })
 
+test('GlitchCore opt-in creates fresh stock config handlers, never installs the metadata observer, and combines with Seasons', () => {
+  const channel = 'glitchcore:config_sync'
+  const { glitchCoreObserver } = require('./addons/pw2-glitchcore')
+  const { profile, handlers } = createPw2CandidateProfile({ liveGlitchCore: true })
+  assert.equal(candidate().channels.has(channel), false)
+  const p = buildPolicy(profile, handlers)
+  const q = buildPolicy(profile, handlers)
+  assert.deepEqual([...p.channels.keys()], [channel])
+  assert.deepEqual(p.mods, [])
+  assert.equal(capabilityVersion(p, channel), '1')
+  assert.notEqual(p.channels.get(channel), q.channels.get(channel))
+  assert.equal(p.channels.get(channel).getConfig('seasons'), null)
+  assert.equal(typeof p.channels.get(channel).reset, 'function')
+  assert.throws(() => buildPolicy(profile, { ...handlers, channels: { [channel]: glitchCoreObserver } }),
+    { code: 'HANDLER_MISSING' })
+  assert.throws(() => buildPolicy({ ...profile, channels: { [channel]: '2' } }, handlers), { code: 'HANDLER_MISSING' })
+  assert.throws(() => buildPolicy({ ...profile, identity: 'unrelated-profile' }, handlers), { code: 'HANDLER_MISSING' })
+  assert.throws(() => createPw2CandidateProfile({ liveGlitchCore: 1 }), /boolean/)
+  const combined = createPw2CandidateProfile({ liveSereneSeasons: true, liveGlitchCore: true })
+  const both = buildPolicy(combined.profile, combined.handlers)
+  assert.deepEqual([...both.channels.keys()].sort(), [channel, 'sereneseasons:main'])
+  assert.throws(() => checkStatus(response(inventory()), both, {}), {
+    code: 'REQUIRED_CHANNEL_UNSUPPORTED', message: /88 required channels/
+  })
+})
+
 test('the season-aware candidate is denied before network use outside the stock diagnostic', async () => {
   const { profile, handlers } = createPw2CandidateProfile({ liveSereneSeasons: true })
   await assert.rejects(runSession({
@@ -94,4 +120,14 @@ test('the season-aware candidate is denied before network use outside the stock 
     async ping () { assert.fail('unexpected ping') },
     createClient () { assert.fail('unexpected login connection') }
   } }), { stage: 'config', code: 'INVALID_PW2_SERENE_MODE' })
+})
+
+test('the GlitchCore candidate is denied before network use outside the stock diagnostic', async () => {
+  const { profile, handlers } = createPw2CandidateProfile({ liveGlitchCore: true })
+  await assert.rejects(runSession({
+    host: 'example.org', port: 25565, username: 'Pw2Candidate', profile
+  }, { handlers, protocol: {
+    async ping () { assert.fail('unexpected ping') },
+    createClient () { assert.fail('unexpected login connection') }
+  } }), { stage: 'config', code: 'INVALID_PW2_GLITCHCORE_MODE' })
 })

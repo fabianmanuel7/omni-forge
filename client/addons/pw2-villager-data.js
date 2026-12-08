@@ -58,15 +58,42 @@ function createPw2VillagerRegistryEvidence (typeTsv, professionTsv) {
   return evidence
 }
 
-function projectPw2VillagerData (snapshot, evidence) {
-  const tables = evidenceTables.get(evidence)
-  if (!tables) throw new Error('Expected same-boot PW2 villager registry evidence')
+function checkProfessionSnapshot (snapshot) {
   if (!(snapshot?.entries instanceof Map) || snapshot.entries.size !== PROFESSION_ROWS ||
       !(snapshot.aliases instanceof Map) || snapshot.aliases.size !== 0 ||
       !(snapshot.overrides instanceof Map) || snapshot.overrides.size !== 0 ||
       !Array.isArray(snapshot.blocked) || snapshot.blocked.length !== 0) {
     throw new Error('Unsupported PW2 villager profession snapshot or remapping')
   }
+}
+
+// The Forge profession snapshot provides the connection's numeric IDs.
+// It does not contain minecraft:villager_type. This projection resolves
+// only profession identities, not VillagerData, work/POI behavior or trades.
+function installPw2LiveVillagerProfessions (snapshot) {
+  checkProfessionSnapshot(snapshot)
+  const byName = new Map()
+  const byId = new Map()
+  for (const name of STOCK_PROFESSIONS) {
+    const id = snapshot.entries.get(name)
+    if (!Number.isSafeInteger(id) || id < 0 || id > MAX_ID || byId.has(id)) {
+      throw new Error('Invalid or missing stock PW2 villager profession entry: ' + name)
+    }
+    const row = Object.freeze({ id, name })
+    byName.set(name, row)
+    byId.set(id, row)
+  }
+  return Object.freeze({
+    registry: VILLAGER_PROFESSION, count: byName.size,
+    getProfessionById: id => byId.get(id),
+    getProfessionByName: name => byName.get(name)
+  })
+}
+
+function projectPw2VillagerData (snapshot, evidence) {
+  const tables = evidenceTables.get(evidence)
+  if (!tables) throw new Error('Expected same-boot PW2 villager registry evidence')
+  checkProfessionSnapshot(snapshot)
   const { types, professions } = tables
   for (const [name, row] of professions.byName) {
     if (snapshot.entries.get(name) !== row.id) throw new Error('PW2 profession IDs disagree with same-boot native writer table')
@@ -123,5 +150,5 @@ function encodePw2VillagerData (value, view) {
 
 module.exports = {
   VILLAGER_PROFESSION, VILLAGER_TYPE, createPw2VillagerRegistryEvidence, projectPw2VillagerData,
-  makePw2VillagerProfessionInstaller, decodePw2VillagerData, encodePw2VillagerData
+  makePw2VillagerProfessionInstaller, installPw2LiveVillagerProfessions, decodePw2VillagerData, encodePw2VillagerData
 }

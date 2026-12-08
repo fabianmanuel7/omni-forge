@@ -8,7 +8,7 @@ const { Reader, integer } = require('../codecs')
 const { readSnapshot } = require('../fml3')
 const {
   VILLAGER_PROFESSION, VILLAGER_TYPE, createPw2VillagerRegistryEvidence, projectPw2VillagerData,
-  makePw2VillagerProfessionInstaller, decodePw2VillagerData, encodePw2VillagerData
+  makePw2VillagerProfessionInstaller, installPw2LiveVillagerProfessions, decodePw2VillagerData, encodePw2VillagerData
 } = require('./pw2-villager-data')
 
 const typeNames = ['desert', 'jungle', 'plains', 'savanna', 'snow', 'swamp', 'taiga']
@@ -101,6 +101,39 @@ test('PW2 VillagerData rejects unbound objects, invalid level, bad VarInts, unkn
   assert.throws(() => decodePw2VillagerData(Buffer.concat([body(first, second), Buffer.of(0x84, 0)]), view), /VarInt/)
   assert.throws(() => decodePw2VillagerData(Buffer.concat([body(first, second), Buffer.of(0xff, 0xff, 0xff, 0xff, 0x0f)]), view), /VarInt/)
   assert.throws(() => decodePw2VillagerData(Buffer.alloc(16), view), /body size/)
+})
+
+test('live profession view uses exact stock names and only connection-local IDs', () => {
+  const input = snapshot()
+  const known = 'ae2:fluix_researcher'
+  const moved = professions.get(known) + 73
+  const first = installPw2LiveVillagerProfessions(input)
+  input.entries.set(known, moved)
+  const second = installPw2LiveVillagerProfessions(input)
+  assert.equal(first.count, 18)
+  assert.equal(first.registry, VILLAGER_PROFESSION)
+  assert.deepEqual(first.getProfessionByName(known), { name: known, id: professions.get(known) })
+  assert.deepEqual(second.getProfessionById(moved), { name: known, id: moved })
+  assert.equal(first.getProfessionById(moved), undefined)
+  assert.equal(second.getProfessionById(professions.get(known)), undefined)
+  assert.ok(Object.isFrozen(first) && Object.isFrozen(first.getProfessionByName(known)))
+  assert.equal(first.getTypeById, undefined)
+  assert.throws(() => decodePw2VillagerData(body(0, moved, 1), second), /bound/)
+  for (const change of [
+    x => x.entries.delete(known),
+    x => { x.entries.delete(known); x.entries.set('unknown:machine', moved) },
+    x => x.entries.set(known, professions.get('minecraft:none')),
+    x => x.entries.set(known, 1 + 0x7fffffff),
+    x => x.entries.set(known, '74'),
+    x => x.entries.set(known, -1),
+    x => x.aliases.set(known, 'minecraft:none'),
+    x => x.overrides.set(known, 'none'),
+    x => x.blocked.push(moved)
+  ]) {
+    const altered = snapshot()
+    change(altered)
+    assert.throws(() => installPw2LiveVillagerProfessions(altered), /PW2 villager profession/)
+  }
 })
 
 const fixtureDir = process.env.OMNI_PW2_VILLAGER_DIR
