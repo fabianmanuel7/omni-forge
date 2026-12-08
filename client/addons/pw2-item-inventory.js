@@ -65,6 +65,48 @@ function makePw2ItemInventoryInstaller (tsv) {
   }
 }
 
+// Verify an independently collected name set but learn IDs from this
+// connection. Keep compact indices rather than the decoded wire snapshot.
+function installPw2LiveItems (snapshot) {
+  const { alias, override } = projectPw2BlockItemRemaps(ITEMS, snapshot)
+  const names = [...snapshot.entries.keys()]
+  for (const name of names) {
+    if (typeof name !== 'string' || name.length > 256 || !RESOURCE.test(name) || /\s/.test(name)) {
+      throw new Error('Invalid PW2 live item name')
+    }
+  }
+  names.sort()
+  const hash = createHash('sha256')
+  const byName = new Map()
+  // Zero means no entry. A row index fits in Uint16; a sparse wire ID
+  // cannot force allocation of an array of that size.
+  const dense = new Uint16Array(ROWS * 2)
+  let sparse
+  for (let i = 0; i < names.length; i++) {
+    const name = names[i]
+    const id = snapshot.entries.get(name)
+    if (!Number.isSafeInteger(id) || id < 0 || id > 0x7ffffffe ||
+        (id < dense.length ? dense[id] !== 0 : sparse?.has(id))) throw new Error('Invalid or duplicate PW2 live item ID')
+    hash.update(name + '\n', 'ascii')
+    byName.set(name, id)
+    if (id < dense.length) dense[id] = i + 1
+    else (sparse ??= new Map()).set(id, i + 1)
+  }
+  const authority = require('../../evidence/fixtures/pw2-item-name-set.json')
+  if (authority.count !== ROWS || hash.digest('hex') !== authority.namesSha256) throw new Error('PW2 live item name set differs from stock')
+  const getByName = name => byName.has(name) ? Object.freeze({ id: byName.get(name), name }) : undefined
+  const getById = id => {
+    if (!Number.isSafeInteger(id) || id < 0 || id > 0x7ffffffe) return undefined
+    const n = id < dense.length ? dense[id] : sparse?.get(id)
+    return n ? Object.freeze({ id, name: names[n - 1] }) : undefined
+  }
+  // Do not brand this live projection as an independent native witness.
+  return Object.freeze({
+    registry: ITEMS, count: ROWS, alias, override, behaviorApplied: false, getByName, getById,
+    resolveName: name => getByName(name === alias.oldName ? alias.canonicalName : name)
+  })
+}
+
 // Independent read-only view of original inventory packet *bodies*. No
 // listener, ACK, inventory click, or mod-specific Java item behavior.
 function decodePw2InventoryPacket (mode, body, view) {
@@ -198,4 +240,4 @@ function verifyPw2NativeInventory (view, manifest, samples) {
   return Object.freeze({ packets: cases.size, slots })
 }
 
-module.exports = { makePw2ItemInventoryInstaller, isPw2ItemInventoryView, decodePw2InventoryPacket, verifyPw2NativeInventory }
+module.exports = { installPw2LiveItems, makePw2ItemInventoryInstaller, isPw2ItemInventoryView, decodePw2InventoryPacket, verifyPw2NativeInventory }

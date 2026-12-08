@@ -53,6 +53,13 @@ function normalize (input = {}) {
       (options.pw2LiveVillagerProfessions !== true || options.pw2LiveMoa !== true)) {
     fail('config', 'INVALID_PW2_VILLAGER_MODE', 'PW2 villager profession sync requires the isolated live moa diagnostic.')
   }
+  if (options.pw2LiveItems !== undefined &&
+      (options.pw2LiveItems !== true || options.pw2LiveVillagerProfessions !== true)) {
+    fail('config', 'INVALID_PW2_ITEM_MODE', 'PW2 item sync requires the isolated live profession diagnostic.')
+  }
+  if (options.pw2LivePotions !== undefined && (options.pw2LivePotions !== true || options.pw2LiveItems !== true)) {
+    fail('config', 'INVALID_PW2_POTION_MODE', 'PW2 potion sync requires the isolated live item diagnostic.')
+  }
   if (!options.localTest && options.vanilla) {
     fail('config', 'LOCAL_ONLY_VANILLA', 'Vanilla mode is only for loopback controls.')
   }
@@ -294,7 +301,9 @@ async function runSession (input, dependencies = {}) {
             ? require('./addons/pw2-session-commands').PW2_SESSION_COMMANDS : undefined,
           liveMoaInstaller: options.pw2LiveMoa ? require('./addons/pw2-moa-types').installPw2LiveMoaTypes : undefined,
           liveVillagerProfessionInstaller: options.pw2LiveVillagerProfessions
-            ? require('./addons/pw2-villager-data').installPw2LiveVillagerProfessions : undefined })
+            ? require('./addons/pw2-villager-data').installPw2LiveVillagerProfessions : undefined,
+          liveItemInstaller: options.pw2LiveItems ? require('./addons/pw2-item-inventory').installPw2LiveItems : undefined,
+          livePotionInstaller: options.pw2LivePotions ? require('./addons/pw2-potion-data').installPw2LivePotions : undefined })
         if (options.pw2LiveCommands) attachPw2PlayCommandParser(client, bytes => {
           if (settled || !joined) fail('forge_play', 'INVALID_PW2_COMMAND_TREE', 'No accepted PW2 PLAY login')
           return fml.consumeLiveCommandTree(bytes)

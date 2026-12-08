@@ -33,7 +33,7 @@ function readPort (value) {
   return Number(value)
 }
 
-async function attempt (port, diagnosticJoin, { datapacks = false, commands = false, moa = false, serene = false, villagers = false, glitchCore = false } = {}) {
+async function attempt (port, diagnosticJoin, { datapacks = false, commands = false, moa = false, serene = false, villagers = false, glitchCore = false, items = false, potions = false } = {}) {
   const { profile, handlers } = createPw2CandidateProfile({ liveSereneSeasons: serene, liveGlitchCore: glitchCore })
   const protocol = requireClient('minecraft-protocol')
   const policy = buildPolicy(profile, handlers)
@@ -54,6 +54,8 @@ async function attempt (port, diagnosticJoin, { datapacks = false, commands = fa
   let commandTreeNodes = 0
   let villagerProfessionsApplied = 0
   let glitchCoreDocumentsApplied = 0
+  let itemEntriesApplied = 0
+  let potionEntriesApplied = 0
   const earlyLogin = []
   const appliedRegistries = []
   let lastMilestone = 'before-status'
@@ -61,6 +63,8 @@ async function attempt (port, diagnosticJoin, { datapacks = false, commands = fa
     if (event === 'forge_early_login') earlyLogin.push({ channel: fields.channel, replied: fields.replied })
     if (event === 'forge_registry' && appliedRegistries.length < 64) appliedRegistries.push(fields.name)
     if (event === 'forge_registry' && fields.name === 'minecraft:villager_profession') villagerProfessionsApplied = fields.entries
+    if (event === 'forge_registry' && fields.name === 'minecraft:item') itemEntriesApplied = fields.entries
+    if (event === 'forge_registry' && fields.name === 'minecraft:potion') potionEntriesApplied = fields.entries
     if (event === 'pw2_glitchcore_config_applied') glitchCoreDocumentsApplied++
     if (event === 'forge_command_schema') commandRegistryEntriesApplied = fields.entries
     if (event === 'forge_command_tree') {
@@ -86,6 +90,8 @@ async function attempt (port, diagnosticJoin, { datapacks = false, commands = fa
       ...(commands ? { pw2LiveCommands: true } : {}),
       ...(moa ? { pw2LiveMoa: true } : {}),
       ...(villagers ? { pw2LiveVillagerProfessions: true } : {}),
+      ...(items ? { pw2LiveItems: true } : {}),
+      ...(potions ? { pw2LivePotions: true } : {}),
       profile, timeout: 25, duration: 35, requireKeepalive: true, report
     }, {
       handlers,
@@ -119,12 +125,12 @@ async function attempt (port, diagnosticJoin, { datapacks = false, commands = fa
   }
   return {
     diagnosticJoin, pw2LiveDatapacks: datapacks, pw2LiveCommands: commands, pw2LiveMoa: moa, liveSereneSeasons: serene,
-    pw2LiveVillagerProfessions: villagers, liveGlitchCore: glitchCore,
+    pw2LiveVillagerProfessions: villagers, liveGlitchCore: glitchCore, pw2LiveItems: items, pw2LivePotions: potions,
     statusSha256, required, missing, clientConstructed, socketOpens,
     joined, spawned, keepalives, earlyLogin, appliedRegistries,
     datapackNamesOffered, datapackNamesValidated, datapackRegistriesDecoded, forgeModListProcessed, commandRegistryEntriesApplied,
     commandTreesDecoded, commandTreeNodes,
-    villagerProfessionsApplied, glitchCoreDocumentsApplied,
+    villagerProfessionsApplied, glitchCoreDocumentsApplied, itemEntriesApplied, potionEntriesApplied,
     lastMilestone, sessionVerified, failure
   }
 }
@@ -149,13 +155,18 @@ async function main (args) {
   const commandsDiagnostic = await attempt(port, true, { datapacks: true, commands: true })
   const moaConfig = { datapacks: true, commands: true, moa: true, serene: true }
   const moaDiagnostic = await attempt(port, true, moaConfig)
-  const newest = { ...moaConfig, villagers: true, glitchCore: true }
+  const villagerConfig = { ...moaConfig, villagers: true, glitchCore: true }
+  const villagerDiagnostic = await attempt(port, true, villagerConfig)
+  const itemConfig = { ...villagerConfig, items: true }
+  const itemDiagnostic = await attempt(port, true, itemConfig)
+  const newest = { ...itemConfig, potions: true }
   const diagnostic = await attempt(port, true, newest)
   const diagnosticRepeat = diagnostic.sessionVerified ? await attempt(port, true, newest) : undefined
   console.log(JSON.stringify({
     mode: 'offline-loopback', joinVerified: false, diagnosticSpawnVerified: diagnostic.spawned,
     diagnosticReconnectVerified: diagnosticRepeat?.sessionVerified === true,
-    normal, legacyDiagnostic, datapackDiagnostic, commandsDiagnostic, moaDiagnostic, diagnostic, diagnosticRepeat
+    normal, legacyDiagnostic, datapackDiagnostic, commandsDiagnostic, moaDiagnostic, villagerDiagnostic, itemDiagnostic,
+    diagnostic, diagnosticRepeat
   }))
 }
 

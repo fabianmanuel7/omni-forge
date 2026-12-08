@@ -6,7 +6,7 @@ const { readFileSync } = require('node:fs')
 const { join } = require('node:path')
 const { createHash } = require('node:crypto')
 const { Reader, integer } = require('../codecs')
-const { makePw2ItemInventoryInstaller, isPw2ItemInventoryView, decodePw2InventoryPacket, verifyPw2NativeInventory } = require('./pw2-item-inventory')
+const { installPw2LiveItems, makePw2ItemInventoryInstaller, isPw2ItemInventoryView, decodePw2InventoryPacket, verifyPw2NativeInventory } = require('./pw2-item-inventory')
 
 const old = 'farmersdelight:basket'
 const basket = 'farmersdelight:bamboo_basket'
@@ -98,6 +98,16 @@ test('item parser fails closed on unknowns, invalid windows and malformed or ext
   assert.throws(() => decodePw2InventoryPacket('slot', Buffer.alloc(1024 * 1024 + 1), view), /length/)
 })
 
+test('live item catalog rejects counterfeit names, duplicate IDs, and additional remaps', () => {
+  const counterfeit = snapshot()
+  assert.throws(() => installPw2LiveItems(counterfeit), /name set differs/)
+  counterfeit.entries.set('test:item_4', counterfeit.entries.get('test:item_5'))
+  assert.throws(() => installPw2LiveItems(counterfeit), /duplicate PW2 live item ID/)
+  assert.throws(() => installPw2LiveItems({ ...counterfeit, blocked: [1] }), /shape/)
+  assert.throws(() => installPw2LiveItems({ ...counterfeit, aliases: new Map() }), /basket alias/)
+  assert.throws(() => installPw2LiveItems({ ...counterfeit, overrides: new Map() }), /owner/)
+})
+
 const dir = process.env.OMNI_PW2_ITEM_INVENTORY_DIR ?? process.env.OMNI_PW2_INVENTORY_DIR
 test('original stock item authority, remaps, all ten JVM packets and 56 native item positions', { skip: !dir }, () => {
   const read = file => readFileSync(join(dir, file))
@@ -117,6 +127,21 @@ test('original stock item authority, remaps, all ten JVM packets and 56 native i
   const keys = ['content', 'empty', 'cursor', 'modded', 'damaged', 'basket', 'shulker', 'potion-vanilla', 'potion-modded', 'potion-empty']
   const files = Object.fromEntries(keys.map(key => 'stock-inventory-' + key + '.bin').map(file => [file, read(file)]))
   assert.deepEqual(verifyPw2NativeInventory(actual, manifest, files), { packets: 10, slots: 56 })
+  const live = installPw2LiveItems(stock)
+  assert.equal(isPw2ItemInventoryView(live), false)
+  assert.throws(() => verifyPw2NativeInventory(live, manifest, files), /native inventory evidence/)
+  assert.deepEqual(live.resolveName(old), actual.getByName(basket))
+  assert.equal(live.getByName(old), undefined)
+  assert.deepEqual(live.override, actual.override)
+  const entries = new Map(stock.entries)
+  const was = entries.get(pick)
+  entries.set(pick, 0x7ffffffe)
+  const moved = installPw2LiveItems({ ...stock, entries })
+  assert.deepEqual(moved.getById(0x7ffffffe), { name: pick, id: 0x7ffffffe })
+  assert.equal(moved.getById(was), undefined)
+  assert.deepEqual(live.getById(was), actual.getByName(pick))
+  entries.clear()
+  assert.equal(moved.getByName(pick).id, 0x7ffffffe)
   const short = Buffer.from(manifest.toString().split('\n').filter(line => !line.startsWith('damaged\t')).join('\n'))
   assert.throws(() => verifyPw2NativeInventory(actual, short, files), /Incomplete/)
   const changed = Buffer.from(manifest.toString().replace('farmersdelight:basket\t', basket + '\t'))

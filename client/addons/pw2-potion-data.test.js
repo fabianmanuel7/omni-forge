@@ -7,7 +7,7 @@ const { join } = require('node:path')
 const { Reader, integer } = require('../codecs')
 const { readSnapshot } = require('../fml3')
 const { makePw2ItemInventoryInstaller } = require('./pw2-item-inventory')
-const { makePw2PotionInstaller, decodePw2PotionSetSlot, encodePw2PotionSetSlot } = require('./pw2-potion-data')
+const { installPw2LivePotions, makePw2PotionInstaller, decodePw2PotionSetSlot, encodePw2PotionSetSlot } = require('./pw2-potion-data')
 
 const SWIFT = 'minecraft:swiftness'
 const REMEDY = 'deep_aether:remedy_potion'
@@ -105,6 +105,36 @@ test('fails closed for unknown/stale item or potion, malformed and unexpected NB
     assert.throws(() => decodePw2PotionSetSlot(body.subarray(0, i), item, table))
   }
   assert.throws(() => decodePw2PotionSetSlot(Buffer.concat([body, Buffer.of(0)]), item, table), /trailing/)
+})
+
+test('live potion projection checks the native name set without replaying recorded IDs', () => {
+  const authority = readFileSync(join(__dirname, '../../evidence/fixtures/pw2-native-potion-authority.tsv'), 'utf8')
+  const names = authority.trimEnd().split('\n').slice(1).map(line => line.split('\t')[0])
+  const rows = new Map(names.reverse().map((name, i) => [name, i * 3 + 500]))
+  const fresh = new Map([...rows].map(([name, id]) => [name, id + 10000]))
+  const first = installPw2LivePotions(fixture(rows))
+  const second = installPw2LivePotions(fixture(fresh))
+  const id = rows.get(REMEDY)
+  assert.equal(first.registry, ITEM)
+  assert.equal(first.count, 104)
+  assert.deepEqual(first.getByName(REMEDY), { id, name: REMEDY })
+  assert.equal(first.getById(id), first.getByName(REMEDY))
+  assert.equal(second.getById(id), undefined)
+  assert.equal(second.getById(id + 10000).name, REMEDY)
+  assert.ok(Object.isFrozen(first) && Object.isFrozen(first.getByName(EMPTY)))
+  // A live projection is deliberately not a detached same-boot witness.
+  assert.throws(() => decodePw2PotionSetSlot(setSlot(115, tag(REMEDY)), itemView(), first), /installed/)
+  for (const mismatch of [
+    fixture(new Map([...rows].slice(1))),
+    fixture(new Map([...rows].map(([k, v]) => [k === REMEDY ? 'test:unknown_potion' : k, v]))),
+    fixture(new Map(rows).set(REMEDY, rows.get(EMPTY))),
+    ...[-1, 1.5, 0x80000000].map(bad => fixture(new Map(rows).set(REMEDY, bad))),
+    fixture(rows, new Map([['test:old', REMEDY]])),
+    fixture(rows, new Map(), new Map([[REMEDY, 'test']])),
+    fixture(rows, new Map(), new Map(), [1])
+  ]) assert.throws(() => installPw2LivePotions(mismatch))
+  rows.clear()
+  assert.equal(first.getById(id).name, REMEDY)
 })
 
 function nativeSnapshot (directory, registry) {

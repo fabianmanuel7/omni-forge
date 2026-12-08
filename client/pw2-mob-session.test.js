@@ -62,6 +62,8 @@ test('no live client, policy overlap, extensible callback or empty native proof 
 
 test('isolated live profession RegistryData publishes a typed view before ACK, with no PLAY claim', () => {
   assert.throws(() => normalize({ pw2LiveVillagerProfessions: true }), { code: 'INVALID_PW2_VILLAGER_MODE' })
+  assert.throws(() => normalize({ pw2LiveItems: true }), { code: 'INVALID_PW2_ITEM_MODE' })
+  assert.throws(() => normalize({ pw2LivePotions: true }), { code: 'INVALID_PW2_POTION_MODE' })
   const props = { omniLoopbackDiagnostic: true, setSocket () {} }
   const opts = { liveSessionCommands: PW2_SESSION_COMMANDS, liveMoaInstaller: installPw2LiveMoaTypes,
     localDatapackBatch: PW2_DATAPACK_BATCH, liveVillagerProfessionInstaller: installPw2LiveVillagerProfessions }

@@ -1,5 +1,6 @@
 'use strict'
 
+const { createHash } = require('node:crypto')
 const { Reader, RESOURCE, integer } = require('../codecs')
 const { readForgeSlot } = require('./create-recipes')
 
@@ -22,6 +23,39 @@ function viewToken (view) {
 
 const validName = name => typeof name === 'string' && name.length <= 256 &&
   RESOURCE.test(name) && !/\s/.test(name)
+
+function checkPotionSnapshot (snapshot) {
+  if (!(snapshot?.entries instanceof Map) || snapshot.entries.size !== POTION_COUNT ||
+      !(snapshot.aliases instanceof Map) || snapshot.aliases.size ||
+      !(snapshot.overrides instanceof Map) || snapshot.overrides.size ||
+      !Array.isArray(snapshot.blocked) || snapshot.blocked.length) {
+    throw new Error('Unexpected PW2 potion snapshot or remappings')
+  }
+}
+
+// SHA-256 of the 104 canonical names (ASCII sort, LF after every key)
+// independently emitted by BuiltInRegistries in pw2-native-potion-authority.tsv.
+// No numeric IDs from the captured boot participate in this identity check.
+const LIVE_STOCK_NAMES = '53786ec2bded75719d8e11ff8478d5215e7e9d6cec40a8701fb295a02d93341a'
+function installPw2LivePotions (snapshot) {
+  checkPotionSnapshot(snapshot)
+  const byId = new Map()
+  const byName = new Map()
+  for (const [name, id] of snapshot.entries) {
+    if (!validName(name) || !Number.isSafeInteger(id) || id < 0 || id > MAX_ITEM_ID || byId.has(id)) {
+      throw new Error('Invalid live PW2 potion name or ID')
+    }
+    const row = Object.freeze({ id, name })
+    byName.set(name, row)
+    byId.set(id, row)
+  }
+  const digest = createHash('sha256').update([...byName.keys()].sort().join('\n') + '\n').digest('hex')
+  if (digest !== LIVE_STOCK_NAMES) throw new Error('Unexpected stock PW2 potion names')
+  // This view describes identity only: no effects, PLAY receipt, or
+  // authority to use the detached same-boot SetSlot fixture reader.
+  return Object.freeze({ registry: POTION, count: byName.size,
+    getById: id => byId.get(id), getByName: name => byName.get(name) })
+}
 
 function makePw2PotionInstaller (nativeTsv) {
   if (!Buffer.isBuffer(nativeTsv) || !nativeTsv.length || nativeTsv.length > MAX_AUTHORITY_BYTES ||
@@ -48,12 +82,7 @@ function makePw2PotionInstaller (nativeTsv) {
   // The BuiltIn authority is separately written from original registry
   // objects by the laboratory observer. Require the complete Forge mapping.
   return snapshot => {
-    if (!(snapshot?.entries instanceof Map) || snapshot.entries.size !== POTION_COUNT ||
-        !(snapshot.aliases instanceof Map) || snapshot.aliases.size ||
-        !(snapshot.overrides instanceof Map) || snapshot.overrides.size ||
-        !Array.isArray(snapshot.blocked) || snapshot.blocked.length) {
-      throw new Error('Unexpected PW2 potion snapshot or remappings')
-    }
+    checkPotionSnapshot(snapshot)
     for (const [name, row] of byName) {
       if (snapshot.entries.get(name) !== row.id) throw new Error('PW2 potion differs from same-boot authority: ' + name)
     }
@@ -148,4 +177,4 @@ function encodePw2PotionSetSlot (decoded, itemView, potionView) {
   ])
 }
 
-module.exports = { POTION, POTION_COUNT, makePw2PotionInstaller, decodePw2PotionSetSlot, encodePw2PotionSetSlot }
+module.exports = { POTION, POTION_COUNT, installPw2LivePotions, makePw2PotionInstaller, decodePw2PotionSetSlot, encodePw2PotionSetSlot }

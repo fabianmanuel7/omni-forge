@@ -768,6 +768,7 @@ function readSnapshot (r) {
 function attachFml3 (client, { inventory, policy, onFailure, report, localPlayObservers, localLoginExtensions,
   localStockForgeQueueReplay, localTierOrderDecoder, localDatapackBatch, localSessionCommands, liveSessionCommands,
   localMobRegistryEvidence, liveMoaInstaller, liveVillagerProfessionInstaller, localInventoryRegistryEvidence,
+  liveItemInstaller, livePotionInstaller,
   localBlockEntityRegistryEvidence, localMeleeTypeRegistryEvidence, localAugmentRegistryEvidence,
   localEnforcementRegistryEvidence, localMenuRegistryEvidence, localAeKeyRegistryEvidence, localFluidRegistryEvidence,
   localAetherAdvancementSoundRegistryEvidence, localRecipeSerializerRegistryEvidence, localSoundEventRegistryEvidence,
@@ -811,6 +812,17 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
      !liveMoaInstaller || localMobRegistryEvidence !== undefined || policy.registries.has(PROFESSION))) {
     throw new Error('Expected the exclusive stock loopback PW2 villager profession installer')
   }
+  if (liveItemInstaller !== undefined &&
+    (liveItemInstaller !== require('./addons/pw2-item-inventory').installPw2LiveItems ||
+     !liveVillagerProfessionInstaller || localInventoryRegistryEvidence !== undefined || policy.registries.has(ITEMS))) {
+    throw new Error('Expected the exclusive stock loopback PW2 item installer')
+  }
+  if (livePotionInstaller !== undefined &&
+    (livePotionInstaller !== require('./addons/pw2-potion-data').installPw2LivePotions ||
+     !liveItemInstaller || localInventoryRegistryEvidence !== undefined || policy.registries.has(POTIONS))) {
+    throw new Error('Expected the exclusive stock loopback PW2 potion installer')
+  }
+  const liveInventory = liveItemInstaller ? new Map() : null
   const mobReplay = localMobRegistryEvidence === undefined ? null : prepareLocalMobReplay(localMobRegistryEvidence, policy, client)
   const installedMobViews = mobReplay || liveMoaInstaller ? new Map() : null
   const inventoryReplay = localInventoryRegistryEvidence === undefined ? null
@@ -1120,6 +1132,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       if (liveVillagerProfessionInstaller && !expectedRegistries.has(PROFESSION)) {
         fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise its villager profession registry')
       }
+      if ((liveItemInstaller && !expectedRegistries.has(ITEMS)) || (livePotionInstaller && !expectedRegistries.has(POTIONS))) {
+        fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise requested item or potion registry')
+      }
       for (const name of mobReplay?.keys() ?? []) {
         if (!expectedRegistries.has(name)) fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + name)
       }
@@ -1207,6 +1222,18 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
           const install = mobReplay.get(name)
           if (!install) throw new Error('No independent native mob authority')
           installedMobViews.set(name, install(snapshot))
+        } catch (err) {
+          fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
+        }
+      } else if ((liveItemInstaller && name === ITEMS) || (livePotionInstaller && name === POTIONS)) {
+        const prefix = name === ITEMS ? [COMMANDS, MOA, PROFESSION] : [COMMANDS, MOA, PROFESSION, ITEMS]
+        if ([...receivedRegistries].join('\n') !== prefix.join('\n') || !installedCommandSchema ||
+            !installedMobViews.has(MOA) || !installedMobViews.has(PROFESSION) || (name === POTIONS && !liveInventory.has(ITEMS))) {
+          fail('forge_login', 'INVALID_FML_SEQUENCE', 'Unexpected order before the stock PW2 ' + name + ' registry')
+        }
+        try {
+          const install = name === ITEMS ? liveItemInstaller : livePotionInstaller
+          liveInventory.set(name, install(snapshot))
         } catch (err) {
           fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
         }
@@ -1442,6 +1469,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     },
     getLocalInventoryRegistry (name) {
       return installedInventoryViews?.get(name)
+    },
+    getLiveInventoryRegistry (name) {
+      return liveInventory?.get(name)
     },
     getLocalBlockEntityRegistry () {
       return installedBlockEntityView
