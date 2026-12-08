@@ -202,7 +202,9 @@ function buildPolicy (profile = {}, handlers = {}) {
       ['soul_fire_d:ddfires', () => require('./addons/pw2-live-soul-fire'), 'createPw2LiveSoulFireHandler'],
       ['particular:main', () => require('./addons/pw2-live-particular'), 'createPw2LiveParticularHandler'],
       ['patchouli:main', () => require('./addons/pw2-patchouli'), 'createPw2LivePatchouliHandler'],
-      ['kambrik:test_msg', () => require('./addons/pw2-kambrik-test'), 'createPw2LiveKambrikTestHandler']
+      ['kambrik:test_msg', () => require('./addons/pw2-kambrik-test'), 'createPw2LiveKambrikTestHandler'],
+      ['endermanoverhaul:main', () => require('./addons/pw2-enderman-flash'), 'createPw2LiveEndermanFlashHandler'],
+      ['bountiful:clipboard_copy', () => require('./addons/pw2-bountiful-clipboard'), 'createPw2LiveBountifulClipboardHandler']
     ]
     for (const [name, load, factoryKey] of receivers) {
       if (!Object.hasOwn(channels, name)) continue

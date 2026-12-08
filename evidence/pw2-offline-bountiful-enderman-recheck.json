@@ -1,0 +1,97 @@
+{
+  "pack": "Prehistoric World 2 9.3.0",
+  "forge": "47.4.20",
+  "stockServerJarCount": 303,
+  "bind": "loopback",
+  "enforcedSyntheticAllowlist": true,
+  "cleanShutdown": true,
+  "sameBootComparison": true,
+  "serverJoinedPlayerCount": 0,
+  "serverRejectedChannelComparison": {
+    "reference": 78,
+    "candidate": 76,
+    "removed": [
+      "bountiful:clipboard_copy",
+      "endermanoverhaul:main"
+    ],
+    "added": []
+  },
+  "diagnostics": {
+    "referenceDiagnostic": {
+      "lastMilestone": "forge_registry",
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 78,
+      "clientConstructed": true,
+      "socketOpens": 2,
+      "forgeModListProcessed": true,
+      "appliedRegistries": [
+        "minecraft:command_argument_type",
+        "aether:moa_type",
+        "minecraft:villager_profession",
+        "minecraft:item",
+        "minecraft:potion",
+        "lrtactical:melee_type",
+        "minecraft:block_entity_type",
+        "forge:display_contexts",
+        "backpacked:augment_types"
+      ],
+      "appliedServerConfigurations": [],
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "sessionVerified": false,
+      "failure": {
+        "stage": "login",
+        "code": "CLIENT_ERROR",
+        "message": "write ECONNRESET"
+      }
+    },
+    "diagnostic": {
+      "lastMilestone": "forge_registry",
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 76,
+      "clientConstructed": true,
+      "socketOpens": 2,
+      "forgeModListProcessed": true,
+      "appliedRegistries": [
+        "minecraft:command_argument_type",
+        "aether:moa_type",
+        "minecraft:villager_profession",
+        "minecraft:item",
+        "minecraft:potion",
+        "lrtactical:melee_type",
+        "minecraft:block_entity_type",
+        "forge:display_contexts",
+        "backpacked:augment_types"
+      ],
+      "appliedServerConfigurations": [],
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "sessionVerified": false,
+      "failure": {
+        "stage": "login",
+        "code": "CLIENT_ERROR",
+        "message": "write ECONNRESET"
+      }
+    }
+  },
+  "diagnosticSpawnVerified": false,
+  "diagnosticReconnectVerified": false,
+  "nativeControls": {
+    "configFrames": 36,
+    "tomsConfigNativeQueueReceipt": {
+      "queueIndex": "59",
+      "name": "toms_storage-server.toml",
+      "bodyBytes": "1328",
+      "configBytes": "1300",
+      "bodySha256": "e62a038d90a403030536b4794ed9059dfe5c63c074aeac47c787f8f7e7c7127a",
+      "configSha256": "d94f0c9013b9b39c4804ea0de68f472cdaa8166986bba0f546d11ae9387e203e"
+    },
+    "tomsAlreadyLoadedScalarProjectionSha256": "e4b7867bbd21f892cb1206fdcd0f9f916f3168719e83eecd9252ea7efbd26f47",
+    "bountifulDetachedWriterReaderSamplesSha256": "85cc4cd376b50406b160de76995da6c5f7fccf9b3ae10318375bad8667871088",
+    "endermanDetachedWriterReaderSampleSha256": "726bc7466f4108493d26ff08bbb534ca35e71d2f455b89aabadb3485dc04a570"
+  }
+}

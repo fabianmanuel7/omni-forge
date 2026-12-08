@@ -38,6 +38,9 @@ dwarf_rabbit_variant=${OMNI_PW2_DWARF_RABBIT_VARIANT:-0}
 enchantment=${OMNI_PW2_ENCHANTMENT:-0}
 entity_type=${OMNI_PW2_ENTITY_TYPE:-0}
 forge_config_queue=${OMNI_PW2_FORGE_CONFIG_QUEUE:-0}
+toms_config_view=${OMNI_PW2_TOMS_CONFIG_VIEW:-0}
+[[ "$toms_config_view" == 0 || ( "$toms_config_view" == 1 && "$forge_config_queue" == 1 ) ]] ||
+  fail 'Tom’s server config view needs the same-boot config queue capture'
 for capture in "$forge_config_queue" "$enchantment" "$entity_type" "$mob_effect" "$throwable_type" "$dwarf_rabbit_variant" "$entity_data_serializer" "$block_catalog" "$particle_type" "$tf_tiny_bird_variant" "$painting_variant" "$aether_advancement_sound" "$recipe_serializer" "$lrt_melee" "$block_entities" "$augments" "$tf_enforcement" "$menu_types" "$ae_keys"; do
   [[ "$capture" == 0 || ( "$capture" == 1 && "$registry_frames" == 1 ) ]] ||
     fail 'Detached registry samples require same-boot registry frames'
@@ -204,7 +207,9 @@ if [[ "$entity_data_serializer" == 1 ]]; then
   sources+=("$fixture/Pw2EntityDataSerializerProbe.java")
   classpath="$classpath:mods/block_factorys_bosses-2.1.2-forge-1.20.1.jar"
 fi
-if [[ "$forge_config_queue" == 1 ]]; then sources+=("$fixture/Pw2ForgeConfigQueueProbe.java"); fi
+if [[ "$forge_config_queue" == 1 ]]; then
+  sources+=("$fixture/Pw2ForgeConfigQueueProbe.java" "$fixture/Pw2SmallServerConfigProbe.java")
+fi
 if [[ "$enchantment" == 1 ]]; then sources+=("$fixture/Pw2EnchantmentProbe.java"); fi
 if [[ "$entity_type" == 1 ]]; then sources+=("$fixture/Pw2EntityTypeProbe.java"); fi
 if [[ "$mob_effect" == 1 ]]; then sources+=("$fixture/Pw2MobEffectProbe.java"); fi
@@ -437,6 +442,10 @@ if [[ "$forge_config_queue" == 1 ]]; then
   for file in forge-config-queue.tsv forge-config-queue-summary.tsv forge-config-queue-data.bin early-fml-display.bin; do
     [[ -s "pw2-stock-post-frames/$file" ]] || fail "Missing Forge config queue evidence: $file ($run)"
   done
+fi
+if [[ "$toms_config_view" == 1 ]]; then
+  grep -Eq '^[a-f0-9]{64}$' pw2-stock-post-frames/toms-config-loaded.sha256 ||
+    fail "Missing or invalid original Tom’s config projection: $run"
 fi
 if [[ "$enchantment" == 1 ]]; then
   [[ ! -f pw2-stock-post-frames/enchantment.failed ]] || fail "Native enchantment failed: $(cat pw2-stock-post-frames/enchantment.failed) ($run)"

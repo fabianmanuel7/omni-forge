@@ -22,13 +22,13 @@ function scalar (type, token) {
     if (n < 0 || n > 1) invalid()
     return n
   }
-  const min = type === 'elevatorRange' ? 3 : (type === 'positive' ? 1 : 0)
-  const max = type === 'elevatorRange' ? 4064 : 2147483647
+  const [min, max] = Array.isArray(type) ? type : type === 'elevatorRange' ? [3, 4064]
+    : [type === 'positive' ? 1 : 0, 2147483647]
   if (!Number.isSafeInteger(n) || n < min || n > max) invalid()
   return n === 0 ? 0 : n // Java Integer has no signed zero.
 }
 
-function makeLoader (header, section, keys) {
+function makeLoader (header, section, keys, project) {
   return Object.freeze(data => {
     if (!Buffer.isBuffer(data) || data.length === 0 || data.length > LIMIT) invalid()
     let text
@@ -55,6 +55,7 @@ function makeLoader (header, section, keys) {
     }
     if (Object.keys(values).length !== Object.keys(keys).length) invalid()
     Object.freeze(values)
+    if (project) return project(values)
     return section === null ? values : Object.freeze({ [section]: values })
   })
 }
@@ -71,9 +72,20 @@ const configHandlers = Object.freeze(Object.fromEntries([
   ['elevatorid-server.toml', '1.20.1-1.9.2-forge', '[General]', 'General', {
     sameColor: 'bool', range: 'elevatorRange', precisionTarget: 'bool', mobSpawn: 'bool',
     resetPitchNormal: 'bool', resetPitchDirectional: 'bool', useXP: 'bool', XPPointsAmount: 'positive'
-  }]
-].map(([name, version, header, section, keys]) => [name, Object.freeze({
-  version, load: makeLoader(header, section, Object.freeze(keys))
+  }],
+  ['toms_storage-server.toml', '1.7.1', null, null, {
+    inventoryConnectorRange: [4, 256], onlyTrimsConnect: 'bool', invCableConnectorMaxScanSize: [16, 2147483647],
+    wirelessReach: [4, 64], advWirelessRange: [16, 512], wirelessTermBeaconLvl: [-1, 4],
+    wirelessTermBeaconLvlDim: [-1, 4], invLinkBeaconLvl: [-1, 4], invLinkBeaconLvlDim: [-1, 4], invDupScanSize: 'natural'
+  }, document => Object.freeze({ document, loaded: Object.freeze({
+    onlyTrims: document.onlyTrimsConnect, invRange: document.inventoryConnectorRange ** 2,
+    invConnectorMax: document.invCableConnectorMaxScanSize, wirelessRange: document.wirelessReach,
+    advWirelessRange: document.advWirelessRange, wirelessTermBeaconLvl: document.wirelessTermBeaconLvl,
+    wirelessTermBeaconLvlDim: document.wirelessTermBeaconLvlDim, invLinkBeaconLvl: document.invLinkBeaconLvl,
+    invLinkBeaconLvlDim: document.invLinkBeaconLvlDim, invDupScanSize: document.invDupScanSize
+  }) })]
+].map(([name, version, header, section, keys, project]) => [name, Object.freeze({
+  version, load: makeLoader(header, section, Object.freeze(keys), project)
 })])))
 const configurationFiles = Object.freeze(Object.fromEntries(Object.entries(configHandlers).map(([k, h]) => [k, h.version])))
 // No session state lives here. The FML receiver owns the return value only

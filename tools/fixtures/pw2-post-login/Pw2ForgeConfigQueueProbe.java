@@ -86,6 +86,7 @@ final class Pw2ForgeConfigQueueProbe {
             } finally { input.release(); output.release(); }
         }
         check(expected.isEmpty(), "missing config frames");
+        if ("1".equals(System.getenv("OMNI_PW2_TOMS_CONFIG_VIEW"))) Pw2SmallServerConfigProbe.captureTomsView(out);
         var manifest = "queueIndex\tname\tbodyBytes\tconfigBytes\tbodySha256\tconfigSha256\n" + rows;
         var totals = "frames\tbodyBytes\tconfigBytes\torderedRowsSha256\n"
             + (AFTER - FIRST) + "\t" + samples.size() + "\t" + configBytes + "\t" + sha(rows.toString().getBytes(US_ASCII)) + "\n";

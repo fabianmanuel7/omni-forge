@@ -1,3 +1,5 @@
+package omniforge.fixture;
+
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
 import com.electronwill.nightconfig.toml.TomlParser;
 import java.io.DataInputStream;
@@ -12,6 +14,26 @@ import java.util.TreeMap;
 // Read length-bounded documents from stdin. Return typed projection digests,
 // never filenames, configuration values, or parser exception text.
 class Pw2SmallServerConfigProbe {
+    // In the disposable stock exporter, observe already-loaded mod fields. No
+    // simulated holder, config reload, disk modification or gameplay action.
+    static void captureTomsView(java.nio.file.Path output) throws Exception {
+        Class<?> type = Class.forName("com.tom.storagemod.Config");
+        Object live = type.getMethod("get").invoke(null);
+        var values = new TreeMap<String,String>();
+        values.put("onlyTrims", type.getField("onlyTrims").getBoolean(live) ? "B:1" : "B:0");
+        for (String key : new String[]{"invRange", "invConnectorMax", "wirelessRange",
+                "advWirelessRange", "wirelessTermBeaconLvl", "wirelessTermBeaconLvlDim",
+                "invLinkBeaconLvl", "invLinkBeaconLvlDim", "invDupScanSize"})
+            values.put(key, "I:" + type.getField(key).getInt(live));
+        java.nio.file.Files.writeString(output.resolve("toms-config-loaded.sha256"),
+            digest(values) + "\n", StandardCharsets.US_ASCII, java.nio.file.StandardOpenOption.CREATE_NEW);
+    }
+    private static String digest(Map<String,String> fields) throws Exception {
+        var canonical = new StringBuilder();
+        fields.forEach((k, v) -> canonical.append(k).append('=').append(v).append('\n'));
+        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+              .digest(canonical.toString().getBytes(StandardCharsets.UTF_8)));
+    }
     private static void flatten(Map<String,String> fields, String path, UnmodifiableConfig doc) {
         for (var e : doc.entrySet()) {
             String key = path + e.getKey();
@@ -38,10 +60,7 @@ class Pw2SmallServerConfigProbe {
                 var doc = new TomlParser().parse(new String(bytes, StandardCharsets.UTF_8));
                 var fields = new TreeMap<String,String>();
                 flatten(fields, "", doc);
-                var canonical = new StringBuilder();
-                fields.forEach((k, v) -> canonical.append(k).append('=').append(v).append('\n'));
-                lines.append(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                      .digest(canonical.toString().getBytes(StandardCharsets.UTF_8)))).append('\n');
+                lines.append(digest(fields)).append('\n');
             }
             if (in.read() != -1) throw new IllegalArgumentException();
             System.out.print(lines);

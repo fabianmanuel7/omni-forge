@@ -11,6 +11,11 @@ const { verifyPw2StockForgeConfigQueue, PW2_CONFIG_QUEUE_MAX_AUTHORITY, PW2_CONF
 const dig = bytes => createHash('sha256').update(bytes).digest('hex')
 const [charge, lost, xp] = ['charginggadgets-server.toml', 'lost_aether_content-server.toml', 'xptome-server.toml']
 const elevator = 'elevatorid-server.toml'
+const toms = 'toms_storage-server.toml'
+const tomsKeys = ['inventoryConnectorRange', 'onlyTrimsConnect', 'invCableConnectorMaxScanSize',
+  'wirelessReach', 'advWirelessRange', 'wirelessTermBeaconLvl', 'wirelessTermBeaconLvlDim', 'invLinkBeaconLvl',
+  'invLinkBeaconLvlDim', 'invDupScanSize']
+const tomsDoc = values => tomsKeys.map((k, i) => k + '=' + values[i]).join('\n')
 const elevatorDoc = (range, points) => '[General]\nsameColor=true\nrange=' + range +
   '\nprecisionTarget=false\nmobSpawn=true\nresetPitchNormal=true\nresetPitchDirectional=false\nuseXP=true\nXPPointsAmount=' + points
 const BASE = 'com/electronwill/night-config'
@@ -29,6 +34,9 @@ function changed () {
     [charge, '[general]\nchargerMaxEnergy=+2_147_483_647'],
     [elevator, elevatorDoc('3', '1')],
     [elevator, elevatorDoc('4_064', '2147483647')],
+    [toms, tomsDoc([4, false, 16, 4, 16, -1, -1, -1, -1, 0])],
+    [toms, tomsDoc([256, true, 2147483647, 64, 512, 4, 4, 4, 4, 2147483647])],
+    [toms, tomsDoc([17, false, 130, 9, 190, 0, 1, 2, 3, 42])],
     [lost, '["Animal Tweaks"]\nmutation_animal_sounds=false\nmutation_wing_colors=true'],
     ...[['1', '0.0'], ['2147483647', '1E0'], ['215', '0.12_5'], ['7', '-0.0']].map(([max, percentage]) =>
       [xp, 'retrieve_xp_orbs=true\nstore_until_previous_level=true\nretrieve_until_next_level=false\n' +
@@ -74,13 +82,22 @@ function verify (queueDir, stockLibraries, java) {
   if (docs.length !== Object.keys(handlers).length) throw Error('Missing native config')
   const changedDocs = changed()
   compareDocs([...docs, ...changedDocs], stockLibraries, java)
-  return { stockDocuments: docs.length, changedDocuments: changedDocs.length, allFieldsMatchNightConfig: true }
+  const holderDigest = read(path.join(queueDir, 'toms-config-loaded.sha256'), 65)
+  const tomsProjection = handlers[toms].load(docs.find(([name]) => name === toms)[1])
+  if (!holderDigest.equals(Buffer.from(projectionDigest(tomsProjection.loaded) + '\n', 'ascii'))) {
+    throw Error('Original loaded Tom’s Simple Storage view does not match the decoded SERVER document')
+  }
+  return { stockDocuments: docs.length, changedDocuments: changedDocs.length, allFieldsMatchNightConfig: true,
+    stockTomsLoadedFieldsMatch: true }
 }
 function compareDocs (docs, stockLibraries, java) {
   const handlers = createPw2SmallServerConfigs().handlers.configurationFiles
   const size = n => { const b = Buffer.alloc(4); b.writeInt32BE(n); return b }
   const input = Buffer.concat([size(docs.length), ...docs.flatMap(([, b]) => [size(b.length), b])])
-  const expected = docs.map(([name, bytes]) => projectionDigest(handlers[name].load(bytes)))
+  const expected = docs.map(([name, bytes]) => {
+    const value = handlers[name].load(bytes)
+    return projectionDigest(name === toms ? value.document : value)
+  })
   const cp = PINNED.map(([rel, sha]) => {
     const jar = path.resolve(stockLibraries, rel)
     if (dig(read(jar, 1024 * 1024)) !== sha) throw Error('Wrong NightConfig library')

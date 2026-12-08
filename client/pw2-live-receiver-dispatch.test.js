@@ -128,3 +128,35 @@ test('Patchouli and Kambrik receive only in exclusive negotiated validated PLAY'
     handlers: pair.handlers, protocol: { ping () { assert.fail('Receiver escaped exact lab gate') } }
   }), { code: 'INVALID_PW2_RECEIVER_MODE' })
 })
+
+test('Enderman flash and Bountiful clipboard are passive, opt-in, scoped to independent validated PLAY sessions', async () => {
+  const pair = createPw2CandidateProfile({ liveEndermanFlash: true, liveBountifulClipboard: true })
+  const { loginOnly, ...profile } = pair.profile
+  const names = ['endermanoverhaul:main', 'bountiful:clipboard_copy']
+  assert.deepEqual(Object.entries(profile.channels), names.map(name => [name, '1']))
+  for (const name of names) {
+    assert.equal(createPw2CandidateProfile().profile.channels?.[name], undefined)
+    const wrong = { channels: { ...pair.handlers.channels, [name]: { version: '1', play () {} } } }
+    assert.throws(() => buildPolicy(profile, wrong), { code: 'HANDLER_MISSING' })
+  }
+  const build = () => buildPolicy(profile, { channels: pair.handlers.channels })
+  const rows = names.map(name => [name, '1'])
+  const frames = [Buffer.of(1), Buffer.concat([integer(1), str('{"text":"private fixture"}')])]
+  const before = lab({ policy: build() }); before.negotiate(rows)
+  before.client.emit('custom_payload', { channel: names[1], data: frames[1] })
+  assert.equal(before.failures[0].code, 'INVALID_PW2_RECEIVER_PHASE')
+  const policy = build()
+  const f = lab({ policy }); f.negotiate(rows); f.makePlay()
+  frames.forEach((data, i) => f.client.emit('custom_payload', { channel: names[i], data }))
+  assert.deepEqual(f.failures, [])
+  assert.equal(f.sent.length, 1)
+  assert.doesNotMatch(JSON.stringify(f.events), /private fixture/)
+  const clip = policy.channels.get(names[1])
+  assert.equal(clip.matchesClipboard('private fixture'), true)
+  assert.equal(build().channels.get(names[1]).matchesClipboard('private fixture'), false)
+  clip.disconnect()
+  assert.equal(clip.matchesClipboard('private fixture'), false)
+  await assert.rejects(runSession({ username: 'PW2Test', localTest: true, profile: pair.profile }, {
+    handlers: pair.handlers, protocol: { ping () { assert.fail('Receiver escaped exact lab gate') } }
+  }), { code: 'INVALID_PW2_RECEIVER_MODE' })
+})

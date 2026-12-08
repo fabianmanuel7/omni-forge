@@ -3,6 +3,7 @@ const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const { createPw2SmallServerConfigs: create } = require('./pw2-small-server-configs')
 const [charge, lost, xp] = ['charginggadgets-server.toml', 'lost_aether_content-server.toml', 'xptome-server.toml']
+const toms = 'toms_storage-server.toml'
 const elevator = 'elevatorid-server.toml'
 const adapters = create().handlers.configurationFiles
 const load = (name, str) => adapters[name].load(Buffer.from(str))
@@ -12,8 +13,8 @@ const book = (max, rate) => 'store_until_previous_level=true\nretrieve_xp_orbs=f
   'retrieval_percentage=' + rate + '\nretrieve_until_next_level=true\nmax_xp=' + max
 const invalid = /Invalid or unsupported PW2 server config/
 
-test('four exact stable versioned config readers only, no session-shared values or gameplay claims', () => {
-  assert.deepEqual(create().profile, { configurationFiles: { [charge]: '1.11.0', [lost]: '1.2.3', [xp]: '2.2.1', [elevator]: '1.20.1-1.9.2-forge' } })
+test('five exact stable versioned config readers only, no session-shared values or gameplay claims', () => {
+  assert.deepEqual(create().profile, { configurationFiles: { [charge]: '1.11.0', [lost]: '1.2.3', [xp]: '2.2.1', [elevator]: '1.20.1-1.9.2-forge', [toms]: '1.7.1' } })
   assert.deepEqual(Object.keys(create().handlers), ['configurationFiles'])
   assert.equal(adapters[charge].load, create().handlers.configurationFiles[charge].load)
   assert.equal(adapters['forge-server.toml'], undefined)
@@ -76,4 +77,36 @@ test('ElevatorID preserves all eight typed config values, without actions', () =
   for (const value of ['2', '4065', '3.0', '03', 'true']) assert.throws(() => load(elevator, elevatorDoc(value, '1')), invalid)
   for (const value of ['0', '2147483648', '1.0', 'false']) assert.throws(() => load(elevator, elevatorDoc('3', value)), invalid)
   assert.throws(() => load(elevator, elevatorDoc('3', '1') + '\n[General]'), invalid)
+})
+
+const tomsGood = { inventoryConnectorRange: 17, onlyTrimsConnect: true, invCableConnectorMaxScanSize: 123456,
+  wirelessReach: 7, advWirelessRange: 503, wirelessTermBeaconLvl: -1, wirelessTermBeaconLvlDim: 0,
+  invLinkBeaconLvl: 1, invLinkBeaconLvlDim: 4, invDupScanSize: 532 }
+const tomsDoc = obj => Object.entries(obj).map(([k, v]) => k + '=' + v).join('\n')
+test('Tom’s original SERVER projection contains the 10 settings and the independent 10 loaded fields', () => {
+  const { document, loaded } = load(toms, tomsDoc(tomsGood))
+  assert.deepEqual(document, tomsGood)
+  assert.deepEqual(loaded, { onlyTrims: true, invRange: 289, invConnectorMax: 123456,
+    wirelessRange: 7, advWirelessRange: 503, wirelessTermBeaconLvl: -1, wirelessTermBeaconLvlDim: 0,
+    invLinkBeaconLvl: 1, invLinkBeaconLvlDim: 4, invDupScanSize: 532 })
+  for (const v of [document, loaded]) assert.ok(Object.isFrozen(v))
+  assert.throws(() => { loaded.invRange = 1 }, TypeError)
+  assert.equal(load(toms, tomsDoc({ ...tomsGood, inventoryConnectorRange: 256 })).loaded.invRange, 65536)
+})
+test('Tom’s enforces all native inclusive bounds, complete atomic shape and int/bool distinction', () => {
+  for (const [key, min, max] of [
+    ['inventoryConnectorRange', 4, 256], ['invCableConnectorMaxScanSize', 16, 2147483647],
+    ['wirelessReach', 4, 64], ['advWirelessRange', 16, 512], ['wirelessTermBeaconLvl', -1, 4],
+    ['wirelessTermBeaconLvlDim', -1, 4], ['invLinkBeaconLvl', -1, 4], ['invLinkBeaconLvlDim', -1, 4],
+    ['invDupScanSize', 0, 2147483647]
+  ]) {
+    for (const val of [min, max]) assert.equal(load(toms, tomsDoc({ ...tomsGood, [key]: val })).document[key], val)
+    for (const val of [min - 1, max + 1, min + '.0',false]) assert.throws(() => load(toms, tomsDoc({ ...tomsGood, [key]: val })), invalid)
+  }
+  const { onlyTrimsConnect, ...missing } = tomsGood
+  for (const bad of [tomsDoc(missing), tomsDoc({ ...tomsGood, onlyTrimsConnect: 1 }),
+    tomsDoc({ ...tomsGood, invRange: 289 }), tomsDoc(tomsGood) + '\nonlyTrimsConnect=false', '[SERVER]\n' + tomsDoc(tomsGood)]) {
+    assert.throws(() => load(toms, bad), invalid)
+  }
+  assert.equal(load(toms, tomsDoc({ ...tomsGood, onlyTrimsConnect: false })).loaded.onlyTrims, false)
 })
