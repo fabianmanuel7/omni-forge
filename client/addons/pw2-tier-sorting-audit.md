@@ -49,3 +49,23 @@ session; reset clears it. A caller must supply trusted local evidence:
 consistency between a manifest and a payload does not authenticate a
 server. This module neither implements tool/mining behavior nor declares
 network compatibility or changes admission.
+
+## Exact-pack live order
+
+A fresh isolated stock native export produced 24 registered tiers in 543
+bytes with frame SHA-256
+`565d205eede78afeff6417ad0c5c392d268b54d8f1724fb705783b29d35c9630`.
+The [source fixture](../../evidence/fixtures/pw2-tier-order-native.json)
+retains that specific writer's order only to reconstruct and check its
+bytes; the live reader pins the **set**, not the historical ranks. It
+validates all 24 unique names and stores the newest order on the current
+connection. This does not implement item harvesting, mining or damage.
+
+In the exact loopback candidate, the decoder requires a matching Forge
+tier ModList version and a validated PLAY login. Synthetic negotiated
+PLAY tests exercised the actual dispatcher's resync, failure and teardown
+paths. The server sends no reply-dependent transaction on this channel;
+the receiver writes no packet. No stock PLAY delivery or world entry is
+implied by these tests. The ordinary vanilla-tier decoder and the capture-
+specific detached decoder remain separate. No mandatory channel coverage
+count changes just because the tier reader was enabled.

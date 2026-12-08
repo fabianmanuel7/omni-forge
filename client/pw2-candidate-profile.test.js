@@ -164,3 +164,33 @@ test('the live Wither receiver requires the local stock diagnostic before networ
     createClient () { assert.fail('unexpected login connection') }
   } }), { stage: 'config', code: 'INVALID_PW2_WITHER_MODE' })
 })
+
+test('ConfigLib opt-in accounts for one exact mandatory channel only with the fresh canonical factory', () => {
+  const { CHANNEL, VERSION, makePw2ConfigLibObserver } = require('./addons/pw2-supermartijn')
+  const flags = { liveSereneSeasons: true, liveGlitchCore: true, liveWitherSpawnAnimation: true, liveConfigLib: true }
+  const { profile, handlers } = createPw2CandidateProfile(flags)
+  const p = buildPolicy(profile, handlers)
+  assert.equal(candidate().channels.has(CHANNEL), false)
+  assert.equal(capabilityVersion(p, CHANNEL), VERSION)
+  assert.notEqual(p.channels.get(CHANNEL), buildPolicy(profile, handlers).channels.get(CHANNEL))
+  assert.throws(() => checkStatus(response(inventory()), p, {}), {
+    code: 'REQUIRED_CHANNEL_UNSUPPORTED', message: /86 required channels/
+  })
+  for (const wrong of [makePw2ConfigLibObserver, makePw2ConfigLibObserver(), p.channels.get(CHANNEL)]) {
+    assert.throws(() => buildPolicy(profile, { ...handlers, channels: { ...handlers.channels, [CHANNEL]: wrong } }),
+      { code: 'HANDLER_MISSING' })
+  }
+  assert.throws(() => buildPolicy({ ...profile, channels: { ...profile.channels, [CHANNEL]: 'another' } }, handlers),
+    { code: 'HANDLER_MISSING' })
+  assert.throws(() => createPw2CandidateProfile({ liveConfigLib: 'true' }), /boolean/)
+})
+
+test('ConfigLib PW2 option is not available before a trusted local stock diagnostic', async () => {
+  const { profile, handlers } = createPw2CandidateProfile({ liveConfigLib: true })
+  await assert.rejects(runSession({
+    host: 'example.invalid', port: 25565, username: 'Pw2Candidate', profile
+  }, { handlers, protocol: {
+    async ping () { assert.fail('unexpected ping') },
+    createClient () { assert.fail('unexpected login connection') }
+  } }), { stage: 'config', code: 'INVALID_PW2_CONFIGLIB_MODE' })
+})

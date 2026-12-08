@@ -149,3 +149,95 @@ test('detached ConfigLib sync records only the last validated state digest witho
   assert.deepEqual(second.getState(), initial)
   assert.deepEqual(events, [GOLDEN, NONDEFAULT].map(b => ['pw2_configlib_sync_observed', decodePw2ConfigLib(b)]))
 })
+
+function typedDigest (values) {
+  const hash = createHash('sha256')
+  for (const key of Object.keys(values).sort()) {
+    const { lenPos } = settings.get(key)
+    const len = GOLDEN.readInt32BE(lenPos)
+    const value = values[key]
+    const header = Buffer.alloc(4 + key.length + 4)
+    header.writeInt32BE(key.length, 0); header.write(key, 4, 'ascii'); header.writeInt32BE(len, 4 + key.length)
+    const bytes = Buffer.alloc(len)
+    if (len === 1) {
+      assert.equal(typeof value, 'boolean')
+      bytes.writeUInt8(value ? 1 : 0)
+    } else if (len === 4) {
+      assert.ok(Number.isInteger(value))
+      bytes.writeInt32BE(value)
+    } else {
+      assert.equal(typeof value, 'number')
+      bytes.writeDoubleBE(value)
+    }
+    hash.update(header).update(bytes)
+  }
+  return hash.digest('hex')
+}
+
+test('scoped ConfigLib session installs all 25 typed values atomically, without retaining or sending the frame', () => {
+  const { createPw2LiveConfigLibHandler } = require('./pw2-supermartijn')
+  const a = createPw2LiveConfigLibHandler(); const b = createPw2LiveConfigLibHandler()
+  const events = []
+  const client = new Proxy({}, { get: () => assert.fail('No network calls') })
+  const receive = packet => a.play(packet, client, (...args) => events.push(args))
+  assert.equal(a.getConfig(), null)
+  const copy = Buffer.from(GOLDEN)
+  receive(copy); copy.fill(0)
+  const before = a.getConfig()
+  assert.deepEqual(Object.keys(before).sort(), [...settings.keys()].sort())
+  assert.equal(typedDigest(before), '6bdeefb634fca1450011854ee28b3f1610c3791c71fdb9aeae740bad2813e7bd')
+  assert.ok(Object.isFrozen(before))
+  assert.equal(Object.getPrototypeOf(before), null)
+  assert.throws(() => receive(NONDEFAULT.subarray(0, -1)))
+  assert.equal(a.getConfig(), before)
+  receive(NONDEFAULT)
+  assert.equal(typedDigest(a.getConfig()), decodePw2ConfigLibStateDigest(NONDEFAULT))
+  assert.equal(a.getConfig()['Totems.Growth.growthTotemGrowRadius'], 50)
+  assert.equal(a.getConfig()['Artifacts.SoaringWinds.soaringWindsBoost'], 3)
+  assert.equal(a.getConfig()['Fossils.guardianFossilEffectsEnabled'], false)
+  assert.equal(typedDigest(before), decodePw2ConfigLibStateDigest(GOLDEN))
+  assert.equal(b.getConfig(), null)
+  a.disconnect(); a.disconnect()
+  assert.equal(a.getConfig(), null)
+  assert.throws(() => receive(GOLDEN), /closed/)
+  assert.deepEqual(events, [GOLDEN, NONDEFAULT].map(buf => ['pw2_configlib_sync_applied', decodePw2ConfigLib(buf)]))
+})
+
+test('ConfigLib canonical receiver is routed through negotiated PLAY and never replies', () => {
+  const { EventEmitter } = require('node:events')
+  const { attachFml3 } = require('../fml3')
+  const { buildPolicy, checkStatus } = require('../policy')
+  const { integer, list, mapPairs, wrap } = require('../codecs')
+  const { createPw2CandidateProfile } = require('../pw2-candidate-profile')
+  const { profile, handlers } = createPw2CandidateProfile({ liveConfigLib: true })
+  const policy = buildPolicy({ identity: profile.identity, channels: profile.channels }, { channels: handlers.channels })
+  const core = 'fml:handshake'
+  const channels = [[core, 'FML3'], [CHANNEL, VERSION]]
+  const status = { version: { protocol: 763 }, forgeData: { fmlNetworkVersion: 3, mods: [],
+    channels: channels.map(([name, version]) => ({ name, version, required: false })) } }
+  const client = new EventEmitter()
+  const reports = []; const writes = []; const errors = []
+  client.write = (...args) => writes.push(args)
+  const session = attachFml3(client, { inventory: checkStatus(status, policy, {}), policy,
+    onFailure: e => errors.push(e), report: (...args) => reports.push(args) })
+  client.emit('login_plugin_request', { channel: 'fml:loginwrapper', messageId: 1, data: wrap(core,
+    Buffer.concat([integer(1), list([], str), mapPairs(channels), list([], str), list([], str)])) })
+  session.validatePlayStart({})
+  assert.equal(writes.length, 1)
+  for (const data of [GOLDEN, NONDEFAULT]) client.emit('custom_payload', { channel: CHANNEL, data })
+  assert.deepEqual(errors, [])
+  assert.deepEqual(reports.filter(([k]) => k === 'pw2_configlib_sync_applied').map(([, v]) => v),
+    [GOLDEN, NONDEFAULT].map(decodePw2ConfigLib))
+  assert.equal(typedDigest(policy.channels.get(CHANNEL).getConfig()), decodePw2ConfigLibStateDigest(NONDEFAULT))
+  assert.equal(writes.length, 1)
+})
+
+const captureRoot = process.env.OMNI_PW2_CONFIGLIB_CAPTURE_DIR
+test('fresh registered stock writer and per-field Java serializers agree with the live typed overlay', { skip: !captureRoot }, () => {
+  const buf = readFileSync(path.join(captureRoot, NATIVE_FILE))
+  const proof = verifyPw2ConfigLibNativeCapture(readFileSync(path.join(captureRoot, 'configlib-native-manifest.tsv')), buf)
+  const handler = require('./pw2-supermartijn').createPw2LiveConfigLibHandler()
+  handler.play(buf, null, () => {})
+  assert.equal(typedDigest(handler.getConfig()), proof.observation.stateSha256)
+  assert.equal(Object.keys(handler.getConfig()).length, 25)
+})

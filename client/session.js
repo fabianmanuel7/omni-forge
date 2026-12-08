@@ -67,6 +67,14 @@ function normalize (input = {}) {
       (options.pw2LiveBlockEntities !== true || options.pw2LiveLrtMelee !== true)) {
     fail('config', 'INVALID_PW2_BLOCK_ENTITY_MODE', 'PW2 block entity sync requires the isolated live LR Tactical diagnostic.')
   }
+  if (options.pw2LiveSmallRegistries !== undefined &&
+      (options.pw2LiveSmallRegistries !== true || options.pw2LiveBlockEntities !== true)) {
+    fail('config', 'INVALID_PW2_SMALL_REGISTRY_MODE', 'PW2 small registry sync requires the isolated live block entity diagnostic.')
+  }
+  if (options.pw2LiveTierOrder !== undefined &&
+      (options.pw2LiveTierOrder !== true || options.pw2LiveDatapacks !== true)) {
+    fail('config', 'INVALID_PW2_TIER_MODE', 'PW2 tier sync requires the isolated live datapack diagnostic.')
+  }
   if (!options.localTest && options.vanilla) {
     fail('config', 'LOCAL_ONLY_VANILLA', 'Vanilla mode is only for loopback controls.')
   }
@@ -161,6 +169,7 @@ async function runSession (input, dependencies = {}) {
   const serene = pw2Candidate ? policy.channels.get('sereneseasons:main') : undefined
   const glitchCore = pw2Candidate ? policy.channels.get('glitchcore:config_sync') : undefined
   const wither = pw2Candidate ? policy.channels.get('wither_spawn_animation:wither_spawn_animation') : undefined
+  const configLib = pw2Candidate ? policy.channels.get('supermartijn642configlib:sync_configs') : undefined
   if (serene && options.pw2LiveDatapacks !== true) {
     fail('config', 'INVALID_PW2_SERENE_MODE', 'PW2 Serene Seasons receiver requires the isolated stock diagnostic.')
   }
@@ -169,6 +178,9 @@ async function runSession (input, dependencies = {}) {
   }
   if (wither && options.pw2LiveDatapacks !== true) {
     fail('config', 'INVALID_PW2_WITHER_MODE', 'PW2 Wither receiver requires the isolated stock diagnostic.')
+  }
+  if (configLib && options.pw2LiveDatapacks !== true) {
+    fail('config', 'INVALID_PW2_CONFIGLIB_MODE', 'PW2 ConfigLib receiver requires the isolated stock diagnostic.')
   }
   const protocol = dependencies.protocol || bundledProtocol
   const report = options.report || (() => {})
@@ -237,6 +249,8 @@ async function runSession (input, dependencies = {}) {
       serene?.disconnect()
       glitchCore?.reset()
       wither?.disconnect()
+      configLib?.disconnect()
+      fml?.closeLiveTierOrder()
       clearTimeout(timer)
       options.signal?.removeEventListener('abort', onSignal)
       const result = {
@@ -307,7 +321,9 @@ async function runSession (input, dependencies = {}) {
         const localLoginExtensions = isLocal ? dependencies.localLoginExtensions : undefined
         const localTierOrderDecoder = isLocal ? dependencies.localTierOrderDecoder : undefined
         fml = attachFml3(client, { inventory, policy, onFailure: settle, report, localPlayObservers, localLoginExtensions,
-          localTierOrderDecoder, localDatapackBatch: options.pw2LiveDatapacks
+          localTierOrderDecoder,
+          livePw2TierOrderDecoder: options.pw2LiveTierOrder ? require('./addons/pw2-tier-sorting').decodePw2LiveTierOrder : undefined,
+          localDatapackBatch: options.pw2LiveDatapacks
             ? require('./addons/pw2-datapack-batch').PW2_DATAPACK_BATCH : undefined,
           liveSessionCommands: options.pw2LiveCommands
             ? require('./addons/pw2-session-commands').PW2_SESSION_COMMANDS : undefined,
@@ -318,7 +334,8 @@ async function runSession (input, dependencies = {}) {
           livePotionInstaller: options.pw2LivePotions ? require('./addons/pw2-potion-data').installPw2LivePotions : undefined,
           liveMeleeTypeInstaller: options.pw2LiveLrtMelee ? require('./addons/pw2-lrt-melee').installPw2LiveMeleeType : undefined,
           liveBlockEntityInstaller: options.pw2LiveBlockEntities
-            ? require('./pw2-live-block-entities').installPw2LiveBlockEntities : undefined })
+            ? require('./pw2-live-block-entities').installPw2LiveBlockEntities : undefined,
+          liveSmallRegistries: options.pw2LiveSmallRegistries })
         if (options.pw2LiveCommands) attachPw2PlayCommandParser(client, bytes => {
           if (settled || !joined) fail('forge_play', 'INVALID_PW2_COMMAND_TREE', 'No accepted PW2 PLAY login')
           return fml.consumeLiveCommandTree(bytes)

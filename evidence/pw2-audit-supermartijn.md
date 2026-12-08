@@ -91,3 +91,32 @@ Pasaron siete pruebas Node sin arrancar Forge, incluidas todas las
 truncaciones del paquete base, la invariancia al orden, la verificación
 de la huella y que el observador no llama al cliente de red.
 No se hizo una medición de RAM del proceso completo ni un ingreso real.
+
+### Receptor de sesión del cliente ligero
+
+El candidato exacto de PW2 puede activar `liveConfigLib` en la prueba
+offline local. La política crea un receptor nuevo por conexión y no
+admite sustituirlo por el observador que solo calcula huellas. Un
+paquete válido reemplaza, de manera atómica, los 25 valores tipados
+del archivo sincronizado en memoria. No conserva el paquete, no toca
+archivos ni emite respuestas. La desconexión elimina la configuración
+recibida. Esto reproduce la superposición de valores sincronizados,
+no los efectos de juego de Better Archeology.
+
+Los dos escritores Java publicados se probaron por la ruta de mensajes
+PLAY en una sesión simulada. El fixture opcional compara los 25 valores
+ya instalados, serializados de nuevo, con la huella calculada por los
+serializadores del mod Java original. Para ejecutarlo, definir
+`OMNI_PW2_CONFIGLIB_CAPTURE_DIR` con el directorio de la exportación que
+contiene `configlib-native-manifest.tsv`. La reducción de canales que
+faltan no demuestra que el servidor haya admitido al cliente, que haya
+emitido este paquete en un mundo real ni que el bot haya recibido un
+keepalive.
+
+Además, el ensayo Java aislado sí ejecutó el lector de paquete completo
+`ConfigLib.handleSyncConfigPacket` sobre las dos tramas de prueba. Los
+25 campos `syncedValue` comenzaron vacíos, adquirieron los valores
+esperados y quedaron vacíos otra vez tras `ConfigLib.onLeaveGame`. Las
+dos salidas del escritor siguieron coincidiendo byte por byte con los
+fixtures. Esto se hizo únicamente sobre configuraciones temporales de
+prueba; el exportador del servidor no modifica el estado original.

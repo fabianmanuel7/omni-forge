@@ -133,6 +133,9 @@ public final class Pw2PostLoginProbe {
                     if ("1".equals(System.getenv("OMNI_PW2_BAGUS_PLAY"))) {
                         sample("bagus-play", "omniforge.fixture.Pw2BagusPlayProbe", staged);
                     }
+                    if ("1".equals(System.getenv("OMNI_PW2_CEI_EDITS"))) {
+                        sample("cei-edits", "omniforge.fixture.Pw2CeiEditProbe", staged);
+                    }
                     if ("1".equals(System.getenv("OMNI_PW2_BAGUS_ITEM_DIALOG"))) {
                         sample("bagus-item-dialog", "omniforge.fixture.Pw2BagusItemDialogProbe", staged);
                     }

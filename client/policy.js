@@ -166,6 +166,15 @@ function buildPolicy (profile = {}, handlers = {}) {
     }
     playHandlers = { ...playHandlers, [witherChannel]: createPw2LiveWitherHandler() }
   }
+  const configLibChannel = 'supermartijn642configlib:sync_configs'
+  if (identity === 'pw2-9.3.0-login-candidate' && Object.hasOwn(channels, configLibChannel)) {
+    const { VERSION, createPw2LiveConfigLibHandler } = require('./addons/pw2-supermartijn')
+    if (channels[configLibChannel] !== VERSION ||
+        !Object.hasOwn(playHandlers, configLibChannel) || playHandlers[configLibChannel] !== createPw2LiveConfigLibHandler) {
+      fail('config', 'HANDLER_MISSING', 'Expected the audited PW2 ConfigLib factory.')
+    }
+    playHandlers = { ...playHandlers, [configLibChannel]: createPw2LiveConfigLibHandler() }
+  }
   const installed = verifyMaps(channels, playHandlers, h => typeof h.play === 'function', 'channel')
   const early = verifyMaps(earlyLogin, handlers.earlyLogin ?? {}, h => typeof h.decode === 'function' &&
     boundedBytes(h.maxBytes) && (h.reply === 'none' ? h.maxReplyBytes === undefined :

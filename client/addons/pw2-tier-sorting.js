@@ -33,6 +33,18 @@ function readOrder (packet) {
   return order
 }
 
+// Membership belongs to the exact pack; order belongs to this connection.
+// Do not use historical numeric ranks or mutate a global mining/tool table.
+const liveNames = new Set(require('../../evidence/fixtures/pw2-tier-order-native.json').order)
+function decodePw2LiveTierOrder (packet) {
+  if (!Buffer.isBuffer(packet) || packet.length !== 543) throw new Error('Unexpected PW2 tier frame length')
+  const order = readOrder(packet)
+  if (order.length !== 24 || liveNames.size !== 24 || order.some(name => !liveNames.has(name))) {
+    throw new Error('Unexpected PW2 registered tier set')
+  }
+  return Object.freeze(order)
+}
+
 // Evidence must come from the caller's trusted, matching disposable server
 // boot. A hash does not establish a remote server's identity.
 function verifyPw2TierSortingCapture (manifest, packet) {
@@ -67,4 +79,4 @@ function createPw2TierSortingSession (proof) {
   })
 }
 
-module.exports = { CHANNEL, VERSION, verifyPw2TierSortingCapture, createPw2TierSortingSession }
+module.exports = { CHANNEL, VERSION, decodePw2LiveTierOrder, verifyPw2TierSortingCapture, createPw2TierSortingSession }

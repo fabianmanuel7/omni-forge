@@ -5,7 +5,7 @@ const { installCommandRegistryEntries } = require('minecraft-protocol-forge/src/
 const { MOD, ClientFailure, fail, isLoginOnlyChannel, capabilityVersion, hasEarlyLogin,
   earlyLoginEntries, getEarlyLoginMeta, decodeEarlyLogin, earlyLoginCompleted } = require('./policy')
 const { parseForgeServerConfig } = require('./forge-config')
-const { TIER_CHANNEL, decodeTierOrder, BASE_REGISTRIES, validateBaseRegistry } = require('./forge-stock')
+const { TIER_CHANNEL, TIER_VERSION, decodeTierOrder, BASE_REGISTRIES, validateBaseRegistry } = require('./forge-stock')
 
 const WRAPPER = 'fml:loginwrapper'
 const HANDSHAKE = 'fml:handshake'
@@ -766,9 +766,9 @@ function readSnapshot (r) {
 }
 
 function attachFml3 (client, { inventory, policy, onFailure, report, localPlayObservers, localLoginExtensions,
-  localStockForgeQueueReplay, localTierOrderDecoder, localDatapackBatch, localSessionCommands, liveSessionCommands,
+  localStockForgeQueueReplay, localTierOrderDecoder, livePw2TierOrderDecoder, localDatapackBatch, localSessionCommands, liveSessionCommands,
   localMobRegistryEvidence, liveMoaInstaller, liveVillagerProfessionInstaller, localInventoryRegistryEvidence,
-  liveItemInstaller, livePotionInstaller, liveMeleeTypeInstaller, liveBlockEntityInstaller,
+  liveItemInstaller, livePotionInstaller, liveMeleeTypeInstaller, liveBlockEntityInstaller, liveSmallRegistries,
   localBlockEntityRegistryEvidence, localMeleeTypeRegistryEvidence, localAugmentRegistryEvidence,
   localEnforcementRegistryEvidence, localMenuRegistryEvidence, localAeKeyRegistryEvidence, localFluidRegistryEvidence,
   localAetherAdvancementSoundRegistryEvidence, localRecipeSerializerRegistryEvidence, localSoundEventRegistryEvidence,
@@ -782,6 +782,13 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     (localDatapackBatch !== require('./addons/pw2-datapack-batch').PW2_DATAPACK_BATCH ||
      policy.datapackRegistries?.size)) {
     throw new Error('Expected an exclusive original PW2 batch decoder')
+  }
+  if (livePw2TierOrderDecoder !== undefined &&
+      (livePw2TierOrderDecoder !== require('./addons/pw2-tier-sorting').decodePw2LiveTierOrder ||
+       !localDatapackBatch || localTierOrderDecoder !== undefined || localStockForgeQueueReplay !== undefined ||
+       client.version !== '1.20.1' || client.omniLoopbackDiagnostic !== true || typeof client.setSocket !== 'function' ||
+       localPlayObservers?.has(TIER_CHANNEL))) {
+    throw new Error('Expected exclusive stock loopback PW2 tier receiver')
   }
   // The ordinary Minecraft connection uses the upstream deserializer. This
   // resolver is exclusively for an in-memory replay, not a live capability.
@@ -832,6 +839,19 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     (liveBlockEntityInstaller !== require('./pw2-live-block-entities').installPw2LiveBlockEntities ||
      !liveMeleeTypeInstaller || localBlockEntityRegistryEvidence !== undefined || policy.registries.has(BLOCK_ENTITIES))) {
     throw new Error('Expected the exclusive stock loopback PW2 block entity type installer')
+  }
+  let liveSmallInstallers
+  let liveSmallViews
+  if (liveSmallRegistries !== undefined) {
+    if (liveSmallRegistries !== true || !liveBlockEntityInstaller ||
+        localAugmentRegistryEvidence !== undefined || localEnforcementRegistryEvidence !== undefined ||
+        localAeKeyRegistryEvidence !== undefined || [AUGMENT_TYPES, TF_ENFORCEMENT, AE_KEY_TYPES].some(name => policy.registries.has(name))) {
+      throw new Error('Expected exclusive stock loopback PW2 small registry installers')
+    }
+    const small = require('./pw2-live-small-registries')
+    liveSmallInstallers = new Map([[AUGMENT_TYPES, small.installPw2LiveAugmentTypes],
+      [TF_ENFORCEMENT, small.installPw2LiveEnforcementTypes], [AE_KEY_TYPES, small.installPw2LiveAeKeyTypes]])
+    liveSmallViews = new Map()
   }
   let liveBlockEntityView
   const liveInventory = liveItemInstaller ? new Map() : null
@@ -937,6 +957,14 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   let listed = false
   let failed = false
   let tierOrder
+  let liveTiersClosed = false
+  const closeLiveTierOrder = () => {
+    if (livePw2TierOrderDecoder) {
+      liveTiersClosed = true
+      tierOrder = undefined
+    }
+  }
+  if (livePw2TierOrderDecoder) client.once('end', closeLiveTierOrder)
   let negotiated = new Map()
   // Allocated only for an explicitly opted-in policy. At most one request
   // per configured channel, no payload or decoded state kept here.
@@ -1119,6 +1147,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
           fail('forge_login', 'NEGOTIATION_INVENTORY_CHANGED', 'Post-list login channel missing from ModList: ' + name)
         }
       }
+      if (livePw2TierOrderDecoder && remote.channels.get(TIER_CHANNEL) !== TIER_VERSION) {
+        fail('forge_login', 'NEGOTIATION_INVENTORY_CHANGED', 'PW2 ModList missing the audited Forge tier version')
+      }
       expectedDatapackRegistries = remote.dataRegistries
       if (expectedDatapackRegistries.length) report('forge_datapack_requirements', { registryNames: [...expectedDatapackRegistries] })
       if (localDatapackBatch) {
@@ -1152,6 +1183,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
         if (!expectedRegistries.has(name)) fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + name)
       }
       for (const name of inventoryReplay?.keys() ?? []) {
+        if (!expectedRegistries.has(name)) fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + name)
+      }
+      for (const name of liveSmallInstallers?.keys() ?? []) {
         if (!expectedRegistries.has(name)) fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + name)
       }
       if ((blockEntityReplay || liveBlockEntityInstaller) && !expectedRegistries.has(BLOCK_ENTITIES)) {
@@ -1301,6 +1335,15 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
         } catch (err) {
           fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
         }
+      } else if (liveSmallInstallers?.has(name)) {
+        const prefix = PW2_NATIVE_CATALOG_PREFIX.slice(0, PW2_NATIVE_CATALOG_PREFIX.indexOf(name))
+        if (!liveBlockEntityView || [...receivedRegistries].join('\n') !== prefix.join('\n') ||
+            [...liveSmallInstallers.keys()].some(key => prefix.includes(key) && !liveSmallViews.has(key))) {
+          fail('forge_login', 'INVALID_FML_SEQUENCE', 'Unexpected order before the stock PW2 ' + name + ' registry')
+        }
+        try { liveSmallViews.set(name, liveSmallInstallers.get(name)(snapshot)) } catch (err) {
+          fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
+        }
       } else if (augmentReplay && name === AUGMENT_TYPES) {
         try {
           installedAugmentTypeView = augmentReplay(snapshot)
@@ -1421,7 +1464,10 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       return
     }
     if (packet.channel === TIER_CHANNEL && negotiated.has(TIER_CHANNEL)) {
-      tierOrder = (localTierOrderDecoder ?? decodeTierOrder)(packet.data)
+      if (livePw2TierOrderDecoder && (!batchInstalled || liveTiersClosed || client.state !== 'play')) {
+        fail('forge_play', 'INVALID_TIER_PHASE', 'No accepted PW2 PLAY login for the live tier update')
+      }
+      tierOrder = (livePw2TierOrderDecoder ?? localTierOrderDecoder ?? decodeTierOrder)(packet.data)
       report('forge_tiers_synced', { tiers: tierOrder.length })
       return
     }
@@ -1444,6 +1490,8 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   }))
 
   return {
+    getLiveTierOrder () { return livePw2TierOrderDecoder ? tierOrder : undefined },
+    closeLiveTierOrder,
     consumeLiveCommandTree (bytes) {
       if (!liveSessionCommands || !batchInstalled || failed || !installedCommandSchema) {
         fail('forge_play', 'INVALID_PW2_COMMAND_TREE', 'No verified PW2 PLAY state and command schema')
@@ -1516,6 +1564,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     },
     getLiveInventoryRegistry (name) {
       return liveInventory?.get(name)
+    },
+    getLiveSmallRegistry (name) {
+      return liveSmallViews?.get(name)
     },
     getLiveBlockEntityRegistry () {
       return liveBlockEntityView

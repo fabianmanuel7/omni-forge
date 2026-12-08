@@ -122,3 +122,32 @@ was received, and there is no verified reconnect. The default profile
 still lacks 90 required channels. See the
 [same-boot comparison](pw2-offline-block-entity-recheck.json) and the
 [next independently audited channels and identities](pw2-admission-next.md).
+
+## ConfigLib, tool tiers and three typed registry identities
+
+The exact original Forge writer emitted a 1,217-byte Better Archeology
+ConfigLib packet with 25 values. The candidate's receive-only overlay
+matched the original Java reader's state digest and clears at disconnect.
+The native Forge tier writer produced a third different ordering of the
+same 24 names. The opt-in client keeps the order sent in this session,
+with exact membership, and clears it at disconnect. Tier handling adds
+no declaration, because the version was already a core Forge capability.
+
+The experimental login can now validate the next Backpacked, Twilight
+Forest and AE2 identity tables, in their original positions and without
+reusing old numeric IDs. Detached data proofs are still separate, and
+these tables do not install any of the three mods' PLAY channels. The
+Create Enchantment Industry codecs are detached reference tools; neither
+registers a channel nor sends game actions. See the
+[CEI codec audit](pw2-cei-edit-codec.md).
+
+In a separate unmodified offline stock-server boot, the current
+candidate removed ConfigLib from Forge's **actual** version-rejection
+list (87 to 86); the comparison added no other rejected channels. Its
+client-side login accepted Backpacked's 13 augment identities,
+the stock stat-type snapshot, and Twilight Forest's five enforcement
+identities. The reference reset after display contexts; the candidate
+reset after enforcement. It did not receive the menu or AE2 identity
+snapshot, nor any ConfigLib or tier PLAY packet. There was no
+join, spawn, keepalive or reconnect. Both Forge boots shut down cleanly.
+See the [same-boot comparison and separate native writer evidence](pw2-offline-configlib-tier-recheck.json).

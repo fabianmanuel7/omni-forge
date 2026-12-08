@@ -93,3 +93,24 @@ test('original stock keys can move on reconnect; each view retains its own IDs a
   assert.ok(Object.isFrozen(current))
   assert.throws(() => decodePw2BlockEntitySpecimen(Buffer.from([0]), 'data', current), /Expected installed PW2/)
 })
+
+test('live small registries require block identities, declarations and the exact preceding snapshot order', () => {
+  const small = ['backpacked:augment_types', 'twilightforest:enforcement', 'ae2:keytypes']
+  const extra = { liveSmallRegistries: true }
+  assert.throws(() => normalize({ pw2LiveSmallRegistries: true }), { code: 'INVALID_PW2_SMALL_REGISTRY_MODE' })
+  assert.throws(() => fixture({ ...extra, liveBlockEntityInstaller: undefined }), /exclusive stock loopback PW2 small registry/)
+  assert.throws(() => fixture({ ...extra, localAeKeyRegistryEvidence: {} }), /exclusive stock loopback PW2 small registry/)
+  const missing = fixture(extra)
+  missing.emit(0, modlist([...keys, ...small.slice(1)]))
+  assert.match(missing.failures[0].message, /does not advertise backpacked:augment_types/)
+  assert.equal(missing.replies.length, 0)
+  for (const name of small) {
+    const early = fixture(extra)
+    early.emit(0, modlist([...keys, ...small]))
+    assert.equal(early.failures.length, 0)
+    early.emit(1, Buffer.concat([integer(3), str(name), integer(1), Buffer.alloc(4)]))
+    assert.equal(early.failures[0].code, 'INVALID_FML_SEQUENCE')
+    assert.equal(early.replies.length, 1)
+    assert.equal(early.session.getLiveSmallRegistry(name), undefined)
+  }
+})

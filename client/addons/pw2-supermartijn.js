@@ -57,7 +57,7 @@ const stateFields = [...specs].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
     return { index: schema.get(key).index, header: Buffer.concat([i32(bytes.length), bytes, i32(length)]) }
   })
 
-function validatePw2ConfigLib (packet, valueOffsets) {
+function validatePw2ConfigLib (packet, valueOffsets, values) {
   if (!Buffer.isBuffer(packet) || packet.length > MAX_PACKET) throw new Error('Invalid PW2 ConfigLib packet length')
   const r = new Reader(packet)
   if (r.byte() !== 0) throw new Error('Unexpected PW2 ConfigLib message ID')
@@ -74,14 +74,16 @@ function validatePw2ConfigLib (packet, valueOffsets) {
     const len = r.take(4).readInt32BE()
     if (len !== field.length) throw new Error('Unexpected PW2 ConfigLib setting length')
     if (valueOffsets) valueOffsets[field.index] = r.pos
-    if (len === 1) r.bool()
+    let value
+    if (len === 1) value = r.bool()
     else {
       const bytes = r.take(len)
-      const value = len === 4 ? bytes.readInt32BE() : bytes.readDoubleBE()
+      value = len === 4 ? bytes.readInt32BE() : bytes.readDoubleBE()
       if (!Number.isFinite(value) || value < field.min || value > field.max) {
         throw new Error('PW2 ConfigLib setting outside its validated range')
       }
     }
+    if (values) values[specs[field.index][0]] = value
   }
   r.finish()
   return count
@@ -171,7 +173,29 @@ function createPw2ConfigLibSyncSession (proof) {
   return Object.freeze({ handler, getState: () => state })
 }
 
+// The exact stock pack has a single synchronized configuration. Similar to
+// ConfigLib's syncedValue, keep a connection-local overlay, not a rewritten
+// file or a shared config. No state becomes visible until the entire packet
+// has been checked. Unknown keys cannot be written to the lookup object.
+function createPw2LiveConfigLibHandler () {
+  let values = null
+  let closed = false
+  return Object.freeze({
+    version: VERSION,
+    play (packet, _client, report) {
+      if (closed) throw new Error('PW2 ConfigLib session is closed')
+      const next = Object.create(null)
+      const entries = validatePw2ConfigLib(packet, undefined, next)
+      const summary = metadata(packet, entries)
+      values = Object.freeze(next)
+      report('pw2_configlib_sync_applied', summary)
+    },
+    getConfig: () => values,
+    disconnect () { closed = true; values = null }
+  })
+}
+
 module.exports = {
   CHANNEL, VERSION, MANIFEST_MAX, NATIVE_FILE, decodePw2ConfigLib, decodePw2ConfigLibStateDigest, makePw2ConfigLibObserver,
-  verifyPw2ConfigLibNativeCapture, createPw2ConfigLibSyncSession
+  verifyPw2ConfigLibNativeCapture, createPw2ConfigLibSyncSession, createPw2LiveConfigLibHandler
 }

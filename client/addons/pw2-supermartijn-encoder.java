@@ -11,6 +11,7 @@ import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Objects;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.fml.loading.FMLPaths;
 import net.Pandarix.betterarcheology.BetterArcheologyConfig;
@@ -57,7 +58,35 @@ final class Pw2SupermartijnEncoder {
         try {
             out.writeByte(0); // Exact Forge IndexedMessageCodec discriminator; ConfigLib encodes the rest.
             encode.invoke(null, constructor.newInstance(config), out);
-            System.out.println(ByteBufUtil.hexDump(out));
+            String encoded = ByteBufUtil.hexDump(out);
+            // Exercise the original complete reader only in this disposable JVM.
+            // The native server inventory probe intentionally leaves its config alone.
+            Field entriesField = ModConfig.class.getDeclaredField("syncableEntries");
+            entriesField.setAccessible(true);
+            List<?> entries = (List<?>) entriesField.get(config);
+            if (entries.size() != 25 || out.readUnsignedByte() != 0) throw new AssertionError("Wrong stock schema");
+            Field local = entries.get(0).getClass().getDeclaredField("value");
+            Field synced = entries.get(0).getClass().getDeclaredField("syncedValue");
+            local.setAccessible(true);
+            synced.setAccessible(true);
+            for (Object entry : entries) {
+                if (local.get(entry) == null || synced.get(entry) != null) throw new AssertionError("Unexpected initial overlay");
+            }
+            Method decode = ConfigLib.class.getDeclaredMethod("handleSyncConfigPacket", FriendlyByteBuf.class);
+            decode.setAccessible(true);
+            if (!(decode.invoke(null, out) instanceof ConfigSyncPacket) || out.isReadable()) {
+                throw new AssertionError("Native ConfigLib reader did not finish its frame");
+            }
+            for (Object entry : entries) {
+                if (!Objects.equals(local.get(entry), synced.get(entry))) throw new AssertionError("Native scalar mismatch");
+            }
+            Method leave = ConfigLib.class.getDeclaredMethod("onLeaveGame");
+            leave.setAccessible(true);
+            leave.invoke(null);
+            for (Object entry : entries) {
+                if (synced.get(entry) != null) throw new AssertionError("Stock disconnect retained synced data");
+            }
+            System.out.println(encoded);
         } finally {
             out.release();
         }

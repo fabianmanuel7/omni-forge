@@ -26,10 +26,11 @@ function verifyPw2CandidateInventory (inventory) {
   return sha
 }
 
-function createPw2CandidateProfile ({ liveSereneSeasons = false, liveGlitchCore = false, liveWitherSpawnAnimation = false } = {}) {
+function createPw2CandidateProfile ({ liveSereneSeasons = false, liveGlitchCore = false, liveWitherSpawnAnimation = false, liveConfigLib = false } = {}) {
   if (typeof liveSereneSeasons !== 'boolean') throw new TypeError('Expected a boolean Serene Seasons opt-in')
   if (typeof liveGlitchCore !== 'boolean') throw new TypeError('Expected a boolean GlitchCore opt-in')
   if (typeof liveWitherSpawnAnimation !== 'boolean') throw new TypeError('Expected a boolean Wither opt-in')
+  if (typeof liveConfigLib !== 'boolean') throw new TypeError('Expected a boolean ConfigLib opt-in')
   const channels = {}
   const factories = {}
   if (liveSereneSeasons) {
@@ -46,6 +47,11 @@ function createPw2CandidateProfile ({ liveSereneSeasons = false, liveGlitchCore 
     const { CHANNEL, VERSION, createPw2LiveWitherHandler } = require('./addons/pw2-wither')
     channels[CHANNEL] = VERSION
     factories[CHANNEL] = createPw2LiveWitherHandler
+  }
+  if (liveConfigLib) {
+    const { CHANNEL, VERSION, createPw2LiveConfigLibHandler } = require('./addons/pw2-supermartijn')
+    channels[CHANNEL] = VERSION
+    factories[CHANNEL] = createPw2LiveConfigLibHandler
   }
   const hasPlay = Object.keys(channels).length !== 0
   return Object.freeze({
