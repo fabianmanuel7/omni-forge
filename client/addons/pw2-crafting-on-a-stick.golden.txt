@@ -1,0 +1,1 @@
+OMNI_PW2_CODEC com.ofek2608.crafting_on_a_stick.network.SBOpenCurios 00

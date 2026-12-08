@@ -1,0 +1,23 @@
+{
+  "backpacked:augment_types": {
+    "count": 13,
+    "nativeOrdinal": 9,
+    "namesSha256": "d27cc854a9cb6d33085a4af3f152cbe052b1e40a3b6a3a500cc1636301160d0a",
+    "nativeRowsSha256": "436ac577c9a9b921a66720f8cee4f51add6d748d8fc0a02fc35d3d7deb295d2b",
+    "nativeFrameSha256": "46854573cf64f4972fdf134e34e7176aee4806ca6136e4ba3946ee032dcfe463"
+  },
+  "twilightforest:enforcement": {
+    "count": 5,
+    "nativeOrdinal": 11,
+    "namesSha256": "16ba5174709853fb92f0d142a80dfcea97d9b3da1ff3bc2c5b097e80131d6b60",
+    "nativeRowsSha256": "56a27f254e831990bc413dc867af32b376138bc4329767aec6f4dc654b5131d9",
+    "nativeFrameSha256": "4393dad8796ffe6853b2ab201b702326226e73f9648407f13e01d3d64481641e"
+  },
+  "ae2:keytypes": {
+    "count": 2,
+    "nativeOrdinal": 13,
+    "namesSha256": "8aa2cf48dfb45838d8baa709f4a9f3acb3b5a839fe4882e2af88dcda244b0f7e",
+    "nativeRowsSha256": "0b02fea2aa2be7b8a1404cb788da0809d6bdc656db0515094faeb4f33e120f52",
+    "nativeFrameSha256": "f677e98ea5cf296d08d1fd14dec94093b09edc152eed31b112a106f932bc29fe"
+  }
+}

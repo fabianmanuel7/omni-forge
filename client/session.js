@@ -63,6 +63,10 @@ function normalize (input = {}) {
   if (options.pw2LiveLrtMelee !== undefined && (options.pw2LiveLrtMelee !== true || options.pw2LivePotions !== true)) {
     fail('config', 'INVALID_PW2_LRT_MELEE_MODE', 'PW2 LR Tactical type sync requires the isolated live potion diagnostic.')
   }
+  if (options.pw2LiveBlockEntities !== undefined &&
+      (options.pw2LiveBlockEntities !== true || options.pw2LiveLrtMelee !== true)) {
+    fail('config', 'INVALID_PW2_BLOCK_ENTITY_MODE', 'PW2 block entity sync requires the isolated live LR Tactical diagnostic.')
+  }
   if (!options.localTest && options.vanilla) {
     fail('config', 'LOCAL_ONLY_VANILLA', 'Vanilla mode is only for loopback controls.')
   }
@@ -156,11 +160,15 @@ async function runSession (input, dependencies = {}) {
   const pw2Candidate = options.profile?.identity === 'pw2-9.3.0-login-candidate'
   const serene = pw2Candidate ? policy.channels.get('sereneseasons:main') : undefined
   const glitchCore = pw2Candidate ? policy.channels.get('glitchcore:config_sync') : undefined
+  const wither = pw2Candidate ? policy.channels.get('wither_spawn_animation:wither_spawn_animation') : undefined
   if (serene && options.pw2LiveDatapacks !== true) {
     fail('config', 'INVALID_PW2_SERENE_MODE', 'PW2 Serene Seasons receiver requires the isolated stock diagnostic.')
   }
   if (glitchCore && options.pw2LiveDatapacks !== true) {
     fail('config', 'INVALID_PW2_GLITCHCORE_MODE', 'PW2 GlitchCore receiver requires the isolated stock diagnostic.')
+  }
+  if (wither && options.pw2LiveDatapacks !== true) {
+    fail('config', 'INVALID_PW2_WITHER_MODE', 'PW2 Wither receiver requires the isolated stock diagnostic.')
   }
   const protocol = dependencies.protocol || bundledProtocol
   const report = options.report || (() => {})
@@ -228,6 +236,7 @@ async function runSession (input, dependencies = {}) {
       settled = true
       serene?.disconnect()
       glitchCore?.reset()
+      wither?.disconnect()
       clearTimeout(timer)
       options.signal?.removeEventListener('abort', onSignal)
       const result = {
@@ -307,7 +316,9 @@ async function runSession (input, dependencies = {}) {
             ? require('./addons/pw2-villager-data').installPw2LiveVillagerProfessions : undefined,
           liveItemInstaller: options.pw2LiveItems ? require('./addons/pw2-item-inventory').installPw2LiveItems : undefined,
           livePotionInstaller: options.pw2LivePotions ? require('./addons/pw2-potion-data').installPw2LivePotions : undefined,
-          liveMeleeTypeInstaller: options.pw2LiveLrtMelee ? require('./addons/pw2-lrt-melee').installPw2LiveMeleeType : undefined })
+          liveMeleeTypeInstaller: options.pw2LiveLrtMelee ? require('./addons/pw2-lrt-melee').installPw2LiveMeleeType : undefined,
+          liveBlockEntityInstaller: options.pw2LiveBlockEntities
+            ? require('./pw2-live-block-entities').installPw2LiveBlockEntities : undefined })
         if (options.pw2LiveCommands) attachPw2PlayCommandParser(client, bytes => {
           if (settled || !joined) fail('forge_play', 'INVALID_PW2_COMMAND_TREE', 'No accepted PW2 PLAY login')
           return fml.consumeLiveCommandTree(bytes)

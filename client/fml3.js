@@ -768,7 +768,7 @@ function readSnapshot (r) {
 function attachFml3 (client, { inventory, policy, onFailure, report, localPlayObservers, localLoginExtensions,
   localStockForgeQueueReplay, localTierOrderDecoder, localDatapackBatch, localSessionCommands, liveSessionCommands,
   localMobRegistryEvidence, liveMoaInstaller, liveVillagerProfessionInstaller, localInventoryRegistryEvidence,
-  liveItemInstaller, livePotionInstaller, liveMeleeTypeInstaller,
+  liveItemInstaller, livePotionInstaller, liveMeleeTypeInstaller, liveBlockEntityInstaller,
   localBlockEntityRegistryEvidence, localMeleeTypeRegistryEvidence, localAugmentRegistryEvidence,
   localEnforcementRegistryEvidence, localMenuRegistryEvidence, localAeKeyRegistryEvidence, localFluidRegistryEvidence,
   localAetherAdvancementSoundRegistryEvidence, localRecipeSerializerRegistryEvidence, localSoundEventRegistryEvidence,
@@ -828,6 +828,12 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
      policy.channels.has(MELEE_SYNC_CHANNEL) || localPlayObservers?.has(MELEE_SYNC_CHANNEL))) {
     throw new Error('Expected the exclusive stock loopback PW2 LR Tactical type installer')
   }
+  if (liveBlockEntityInstaller !== undefined &&
+    (liveBlockEntityInstaller !== require('./pw2-live-block-entities').installPw2LiveBlockEntities ||
+     !liveMeleeTypeInstaller || localBlockEntityRegistryEvidence !== undefined || policy.registries.has(BLOCK_ENTITIES))) {
+    throw new Error('Expected the exclusive stock loopback PW2 block entity type installer')
+  }
+  let liveBlockEntityView
   const liveInventory = liveItemInstaller ? new Map() : null
   let liveMeleeTypeView
   const mobReplay = localMobRegistryEvidence === undefined ? null : prepareLocalMobReplay(localMobRegistryEvidence, policy, client)
@@ -1148,7 +1154,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       for (const name of inventoryReplay?.keys() ?? []) {
         if (!expectedRegistries.has(name)) fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + name)
       }
-      if (blockEntityReplay && !expectedRegistries.has(BLOCK_ENTITIES)) {
+      if ((blockEntityReplay || liveBlockEntityInstaller) && !expectedRegistries.has(BLOCK_ENTITIES)) {
         fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + BLOCK_ENTITIES)
       }
       if ((meleeTypeReplay || liveMeleeTypeInstaller) && !expectedRegistries.has(MELEE_TYPES)) {
@@ -1196,7 +1202,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       if (!expectedRegistries.has(name) || receivedRegistries.has(name)) {
         fail('forge_login', 'INVALID_FML_SEQUENCE', 'Unexpected registry: ' + name)
       }
-      if (name === BLOCK_ENTITIES && liveMeleeTypeView && snapshot?.entries.size === 667 &&
+      if (name === BLOCK_ENTITIES && !liveBlockEntityInstaller && liveMeleeTypeView && snapshot?.entries.size === 667 &&
           !snapshot.aliases.size && !snapshot.overrides.size && !snapshot.blocked.length) {
         // Evidence only: compare to a previously audited native rows digest.
         // This does not install the registry or acknowledge the frame.
@@ -1265,6 +1271,14 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
           if (!install) throw new Error('No independent native inventory authority')
           installedInventoryViews.set(name, install(snapshot, installedInventoryViews.get(ITEMS)))
         } catch (err) {
+          fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
+        }
+      } else if (liveBlockEntityInstaller && name === BLOCK_ENTITIES) {
+        const prefix = PW2_NATIVE_CATALOG_PREFIX.slice(0, 6)
+        if (!liveMeleeTypeView || [...receivedRegistries].join('\n') !== prefix.join('\n')) {
+          fail('forge_login', 'INVALID_FML_SEQUENCE', 'Unexpected order before the stock PW2 ' + name + ' registry')
+        }
+        try { liveBlockEntityView = liveBlockEntityInstaller(snapshot) } catch (err) {
           fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
         }
       } else if (blockEntityReplay && name === BLOCK_ENTITIES) {
@@ -1502,6 +1516,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     },
     getLiveInventoryRegistry (name) {
       return liveInventory?.get(name)
+    },
+    getLiveBlockEntityRegistry () {
+      return liveBlockEntityView
     },
     getLocalBlockEntityRegistry () {
       return installedBlockEntityView

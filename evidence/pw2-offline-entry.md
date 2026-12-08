@@ -97,3 +97,28 @@ telemetry did not install or acknowledge the block entity registry and
 does not imply support for its NBT or chunks. See the [local connection
 comparison](pw2-offline-lrt-recheck.json) and the [verified names
 digest](fixtures/pw2-block-entity-name-set.json).
+
+## Same-boot block entity and Wither channel retest
+
+On the original offline loopback server the combined experimental
+candidate installed all **667** block-entity identities from its own
+connection and then accepted the stock Forge display-context snapshot.
+A prior same-boot probe confirmed the same block-entity names digest but
+a different canonical ID-row digest than the historical audit. The
+catalog deliberately pins only the names and does not install any NBT,
+chunk, or Java object behavior.
+
+The Wither Spawn Animation v1 profile now installs a fresh receiver for
+its audited server-to-client packet, with both map flag values and the
+empty world scope recognized. This accounts for one more of 93
+mandatory channels in status (88 missing previously, now 87). No
+Wither PLAY packets reached the client in the stock run; their handling
+was independently exercised in a simulated negotiated PLAY session.
+
+The combined probe ended with a connection reset after display contexts.
+A block-only probe reset earlier, and the server independently logged
+mod-list channel mismatch. No player joined or spawned, no keepalive
+was received, and there is no verified reconnect. The default profile
+still lacks 90 required channels. See the
+[same-boot comparison](pw2-offline-block-entity-recheck.json) and the
+[next independently audited channels and identities](pw2-admission-next.md).

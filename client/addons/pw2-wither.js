@@ -97,25 +97,37 @@ const EMPTY_WORLD = Object.freeze({})
 // has no dimension identifier, so no indexed dimension state is inferred.
 function createPw2WitherSyncSession (proof) {
   if (!nativeProofs.has(proof)) throw new Error('Expected verified PW2 Wither stock writer and reader evidence')
+  const { version, play, getState } = createPw2LiveWitherHandler()
+  return Object.freeze({ handler: Object.freeze({ version, play }), getState })
+}
+
+// The exact-stock candidate creates a new receiver for every connection.
+// It is not a native fixture receipt or authority for entities/animation.
+function createPw2LiveWitherHandler () {
+  let closed = false
   let map = MAP_DEFAULT
   let mapReceived = false
   let worldReceived = false
-  const handler = Object.freeze({
+  return Object.freeze({
     version: VERSION,
     play (payload, _client, report) {
+      if (closed) throw new Error('PW2 Wither session is closed')
       const received = decodePw2WitherSync(payload)
       if (received.scope === 'map') {
         map = received.spawnFix ? MAP_ON : MAP_DEFAULT
         mapReceived = true
       } else worldReceived = true
       report('pw2_wither_sync_observed', received)
-    }
-  })
-  return Object.freeze({
-    handler,
+    },
+    disconnect () {
+      closed = true
+      map = MAP_DEFAULT
+      mapReceived = false
+      worldReceived = false
+    },
     getState: () => Object.freeze({ map, mapReceived, world: EMPTY_WORLD, worldReceived })
   })
 }
 
 module.exports = { CHANNEL, VERSION, MOD_SHA256, MANIFEST_MAX, NATIVE_FILES, decodePw2WitherSync, witherSyncObserver,
-  verifyPw2WitherNativeCapture, createPw2WitherSyncSession }
+  verifyPw2WitherNativeCapture, createPw2WitherSyncSession, createPw2LiveWitherHandler }

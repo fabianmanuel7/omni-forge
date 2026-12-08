@@ -131,3 +131,36 @@ test('the GlitchCore candidate is denied before network use outside the stock di
     createClient () { assert.fail('unexpected login connection') }
   } }), { stage: 'config', code: 'INVALID_PW2_GLITCHCORE_MODE' })
 })
+
+test('Wither stock opt-in requires its exact fresh receiver and accounts for precisely one channel', () => {
+  const { CHANNEL, witherSyncObserver } = require('./addons/pw2-wither')
+  const flags = { liveSereneSeasons: true, liveGlitchCore: true, liveWitherSpawnAnimation: true }
+  const { profile, handlers } = createPw2CandidateProfile(flags)
+  const one = buildPolicy(profile, handlers)
+  assert.equal(candidate().channels.has(CHANNEL), false)
+  assert.deepEqual([...one.channels.keys()].sort(), ['glitchcore:config_sync', 'sereneseasons:main', CHANNEL])
+  assert.deepEqual(one.mods, [])
+  assert.equal(capabilityVersion(one, CHANNEL), '1')
+  assert.notEqual(one.channels.get(CHANNEL), buildPolicy(profile, handlers).channels.get(CHANNEL))
+  assert.throws(() => checkStatus(response(inventory()), one, {}), {
+    code: 'REQUIRED_CHANNEL_UNSUPPORTED', message: /87 required channels/
+  })
+  for (const wrong of [witherSyncObserver, one.channels.get(CHANNEL), () => one.channels.get(CHANNEL)]) {
+    assert.throws(() => buildPolicy(profile, { ...handlers, channels: { ...handlers.channels, [CHANNEL]: wrong } }), {
+      code: 'HANDLER_MISSING'
+    })
+  }
+  assert.throws(() => buildPolicy({ ...profile, channels: { ...profile.channels, [CHANNEL]: '2' } }, handlers),
+    { code: 'HANDLER_MISSING' })
+  assert.throws(() => createPw2CandidateProfile({ liveWitherSpawnAnimation: '1' }), /boolean/)
+})
+
+test('the live Wither receiver requires the local stock diagnostic before network use', async () => {
+  const { profile, handlers } = createPw2CandidateProfile({ liveWitherSpawnAnimation: true })
+  await assert.rejects(runSession({
+    host: 'example.invalid', port: 25565, username: 'Pw2Candidate', profile
+  }, { handlers, protocol: {
+    async ping () { assert.fail('unexpected ping') },
+    createClient () { assert.fail('unexpected login connection') }
+  } }), { stage: 'config', code: 'INVALID_PW2_WITHER_MODE' })
+})

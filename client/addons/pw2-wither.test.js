@@ -196,3 +196,59 @@ test('properly negotiated explicit Wither channel decodes every native specimen 
   assert.equal(writes.length, 1)
   assert.equal(getState().map.spawnFix, true)
 })
+
+test('live receiver shares the stock reader, resets on disconnect, and never replies', () => {
+  const { createPw2LiveWitherHandler } = require('./pw2-wither')
+  const a = createPw2LiveWitherHandler(); const b = createPw2LiveWitherHandler()
+  const normal = { map: { spawnFix: false }, mapReceived: false, world: {}, worldReceived: false }
+  const reports = []
+  const client = new Proxy({}, { get: () => assert.fail('Wither receiver must not access its client') })
+  const apply = bytes => a.play(bytes, client, (...args) => reports.push(args))
+  assert.deepEqual(a.getState(), normal)
+  apply(MAP_TRUE); apply(WORLD)
+  assert.throws(() => apply(changed(MAP_FALSE, 20, 2)), /boolean/)
+  assert.deepEqual(a.getState(), { ...normal, map: { spawnFix: true }, mapReceived: true, worldReceived: true })
+  // A dimension change sends only the empty world data, not a fresh map.
+  apply(WORLD)
+  assert.equal(a.getState().map.spawnFix, true)
+  apply(MAP_FALSE)
+  assert.deepEqual(a.getState(), { ...normal, mapReceived: true, worldReceived: true })
+  assert.deepEqual(b.getState(), normal)
+  a.disconnect(); a.disconnect()
+  assert.deepEqual(a.getState(), normal)
+  assert.throws(() => apply(MAP_TRUE), /closed/)
+  assert.deepEqual(reports, [MAP_TRUE, WORLD, WORLD, MAP_FALSE].map(bytes => ['pw2_wither_sync_observed', decodePw2WitherSync(bytes)]))
+})
+
+test('candidate routes the three audited wire forms through the negotiated live receiver without a reply', () => {
+  // A one-channel transport fixture, not a substitute for the full server.
+  const { createPw2CandidateProfile } = require('../pw2-candidate-profile')
+  const { profile, handlers } = createPw2CandidateProfile({ liveWitherSpawnAnimation: true })
+  const policy = buildPolicy({ identity: profile.identity, channels: profile.channels }, { channels: handlers.channels })
+  const core = 'fml:handshake'
+  const channels = [[core, 'FML3'], [CHANNEL, VERSION]]
+  const status = { version: { protocol: 763 }, forgeData: { fmlNetworkVersion: 3, mods: [],
+    channels: channels.map(([name, version]) => ({ name, version, required: false })) } }
+  const client = new EventEmitter()
+  const writes = []; const reports = []; const failures = []
+  client.write = (...args) => writes.push(args)
+  const session = attachFml3(client, { inventory: checkStatus(status, policy, {}), policy,
+    onFailure: err => failures.push(err), report: (...args) => reports.push(args) })
+  client.emit('login_plugin_request', { channel: 'fml:loginwrapper', messageId: 1, data: wrap(core,
+    Buffer.concat([integer(1), list([], str), mapPairs(channels), list([], str), list([], str)])) })
+  session.validatePlayStart({})
+  assert.equal(writes.length, 1)
+  const wrapper = new Reader(writes[0][1].data)
+  assert.equal(wrapper.resource(), core)
+  const response = new Reader(wrapper.bytes()); wrapper.finish()
+  assert.equal(response.byte(), 2)
+  assert.deepEqual(response.list(r => r.string()), [])
+  assert.equal(new Map(response.list(r => [r.resource(), r.string()])).get(CHANNEL), VERSION)
+  assert.equal(response.byte(), 0); response.finish()
+  for (const bytes of [MAP_FALSE, MAP_TRUE, WORLD]) client.emit('custom_payload', { channel: CHANNEL, data: bytes })
+  assert.deepEqual(failures, [])
+  assert.deepEqual(reports.filter(([key]) => key === 'pw2_wither_sync_observed').map(([, value]) => value),
+    [MAP_FALSE, MAP_TRUE, WORLD].map(decodePw2WitherSync))
+  assert.equal(policy.channels.get(CHANNEL).getState().map.spawnFix, true)
+  assert.equal(writes.length, 1)
+})

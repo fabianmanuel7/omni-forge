@@ -34,8 +34,8 @@ function readPort (value) {
   return Number(value)
 }
 
-async function attempt (port, diagnosticJoin, { datapacks = false, commands = false, moa = false, serene = false, villagers = false, glitchCore = false, items = false, potions = false, lrtMelee = false } = {}) {
-  const { profile, handlers } = createPw2CandidateProfile({ liveSereneSeasons: serene, liveGlitchCore: glitchCore })
+async function attempt (port, diagnosticJoin, { datapacks = false, commands = false, moa = false, serene = false, villagers = false, glitchCore = false, items = false, potions = false, lrtMelee = false, blockEntities = false, wither = false } = {}) {
+  const { profile, handlers } = createPw2CandidateProfile({ liveSereneSeasons: serene, liveGlitchCore: glitchCore, liveWitherSpawnAnimation: wither })
   const protocol = requireClient('minecraft-protocol')
   const policy = buildPolicy(profile, handlers)
   let statusSha256
@@ -58,6 +58,7 @@ async function attempt (port, diagnosticJoin, { datapacks = false, commands = fa
   let itemEntriesApplied = 0
   let potionEntriesApplied = 0
   let lrtMeleeEntriesApplied = 0
+  let blockEntityEntriesApplied = 0
   let observedBlockEntityCatalog
   const earlyLogin = []
   const appliedRegistries = []
@@ -68,6 +69,7 @@ async function attempt (port, diagnosticJoin, { datapacks = false, commands = fa
     if (event === 'forge_registry' && fields.name === 'minecraft:villager_profession') villagerProfessionsApplied = fields.entries
     if (event === 'forge_registry' && fields.name === 'minecraft:item') itemEntriesApplied = fields.entries
     if (event === 'forge_registry' && fields.name === 'minecraft:potion') potionEntriesApplied = fields.entries
+    if (event === 'forge_registry' && fields.name === 'minecraft:block_entity_type') blockEntityEntriesApplied = fields.entries
     if (event === 'forge_registry' && fields.name === 'lrtactical:melee_type') lrtMeleeEntriesApplied = fields.entries
     if (event === 'forge_block_entity_catalog_observed') {
       observedBlockEntityCatalog = {
@@ -102,6 +104,7 @@ async function attempt (port, diagnosticJoin, { datapacks = false, commands = fa
       ...(items ? { pw2LiveItems: true } : {}),
       ...(potions ? { pw2LivePotions: true } : {}),
       ...(lrtMelee ? { pw2LiveLrtMelee: true } : {}),
+      ...(blockEntities ? { pw2LiveBlockEntities: true } : {}),
       profile, timeout: 25, duration: 35, requireKeepalive: true, report
     }, {
       handlers,
@@ -136,13 +139,13 @@ async function attempt (port, diagnosticJoin, { datapacks = false, commands = fa
   return {
     diagnosticJoin, pw2LiveDatapacks: datapacks, pw2LiveCommands: commands, pw2LiveMoa: moa, liveSereneSeasons: serene,
     pw2LiveVillagerProfessions: villagers, liveGlitchCore: glitchCore, pw2LiveItems: items, pw2LivePotions: potions,
-    pw2LiveLrtMelee: lrtMelee,
+    pw2LiveLrtMelee: lrtMelee, pw2LiveBlockEntities: blockEntities, liveWitherSpawnAnimation: wither,
     statusSha256, required, missing, clientConstructed, socketOpens,
     joined, spawned, keepalives, earlyLogin, appliedRegistries,
     datapackNamesOffered, datapackNamesValidated, datapackRegistriesDecoded, forgeModListProcessed, commandRegistryEntriesApplied,
     commandTreesDecoded, commandTreeNodes,
     villagerProfessionsApplied, glitchCoreDocumentsApplied, itemEntriesApplied, potionEntriesApplied, lrtMeleeEntriesApplied,
-    observedBlockEntityCatalog,
+    blockEntityEntriesApplied, observedBlockEntityCatalog,
     lastMilestone, sessionVerified, failure
   }
 }
@@ -173,14 +176,18 @@ async function main (args) {
   const itemDiagnostic = await attempt(port, true, itemConfig)
   const potionConfig = { ...itemConfig, potions: true }
   const potionDiagnostic = await attempt(port, true, potionConfig)
-  const newest = { ...potionConfig, lrtMelee: true }
+  const lrtMeleeConfig = { ...potionConfig, lrtMelee: true }
+  const lrtMeleeDiagnostic = await attempt(port, true, lrtMeleeConfig)
+  const blockEntityConfig = { ...lrtMeleeConfig, blockEntities: true }
+  const blockEntityDiagnostic = await attempt(port, true, blockEntityConfig)
+  const newest = { ...blockEntityConfig, wither: true }
   const diagnostic = await attempt(port, true, newest)
   const diagnosticRepeat = diagnostic.sessionVerified ? await attempt(port, true, newest) : undefined
   console.log(JSON.stringify({
     mode: 'offline-loopback', joinVerified: false, diagnosticSpawnVerified: diagnostic.spawned,
     diagnosticReconnectVerified: diagnosticRepeat?.sessionVerified === true,
     normal, legacyDiagnostic, datapackDiagnostic, commandsDiagnostic, moaDiagnostic, villagerDiagnostic, itemDiagnostic, potionDiagnostic,
-    diagnostic, diagnosticRepeat
+    lrtMeleeDiagnostic, blockEntityDiagnostic, diagnostic, diagnosticRepeat
   }))
 }
 

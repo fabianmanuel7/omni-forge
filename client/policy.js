@@ -157,6 +157,15 @@ function buildPolicy (profile = {}, handlers = {}) {
     }
     playHandlers = { ...playHandlers, [glitchChannel]: createGlitchCoreConfigHandler() }
   }
+  const witherChannel = 'wither_spawn_animation:wither_spawn_animation'
+  if (identity === 'pw2-9.3.0-login-candidate' && Object.hasOwn(channels, witherChannel)) {
+    const { VERSION, createPw2LiveWitherHandler } = require('./addons/pw2-wither')
+    if (channels[witherChannel] !== VERSION ||
+        !Object.hasOwn(playHandlers, witherChannel) || playHandlers[witherChannel] !== createPw2LiveWitherHandler) {
+      fail('config', 'HANDLER_MISSING', 'Expected the audited PW2 Wither factory.')
+    }
+    playHandlers = { ...playHandlers, [witherChannel]: createPw2LiveWitherHandler() }
+  }
   const installed = verifyMaps(channels, playHandlers, h => typeof h.play === 'function', 'channel')
   const early = verifyMaps(earlyLogin, handlers.earlyLogin ?? {}, h => typeof h.decode === 'function' &&
     boundedBytes(h.maxBytes) && (h.reply === 'none' ? h.maxReplyBytes === undefined :
