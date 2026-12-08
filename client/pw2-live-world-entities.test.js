@@ -1,9 +1,13 @@
 'use strict'
 const test = require('node:test')
 const assert = require('node:assert/strict')
+const { createHash } = require('node:crypto')
+const fs = require('node:fs')
+const path = require('node:path')
 const mc = require('minecraft-protocol')
 const { integer } = require('./codecs')
 const { startPw2WorldEntityWitness: start, readPw2ForgeSpawnEnvelope: envelope } = require('./pw2-live-world-entities')
+const { installPw2WorldEntityTypes: install, CART } = require('./pw2-live-world-entities-authority')
 const opts = { state: 'play', version: '1.20.1' }
 const encoder = mc.createSerializer({ ...opts, isServer: true })
 const decoder = mc.createDeserializer({ ...opts, isServer: false })
@@ -31,12 +35,12 @@ function player (w, n) { event(w, 'named_entity_spawn', { ...pos, entityId: n, p
 function respawn (w, dim) {
   event(w, 'respawn', { dimension: dim, worldName: dim, hashedSeed: [0, 0], gamemode: 0, previousGamemode: 0, isDebug: false, isFlat: false, copyMetadata: false, portalCooldown: 0 })
 }
-function forgeFrame (n, tail = Buffer.from([0xde, 0xad])) {
+function forgeFrame (n, tail = Buffer.from([0xde, 0xad]), typeId = 1215, objectUUID = uid) {
   const f = Buffer.alloc(4 + 16 + 24 + 3 + 6)
   f.writeInt32BE(n)
-  Buffer.from(uid.replaceAll('-', ''), 'hex').copy(f, 4)
+  Buffer.from(objectUUID.replaceAll('-', ''), 'hex').copy(f, 4)
   f.writeDoubleBE(65, 28)
-  return Buffer.concat([integer(0), integer(1215), f, integer(tail.length), tail])
+  return Buffer.concat([integer(0), integer(typeId), f, integer(tail.length), tail])
 }
 
 test('wire: joined player + remote player + orb, explicit remove, ID reuse and respawn epochs', () => {
@@ -117,4 +121,94 @@ test('storage cap is hard; no silent eviction that would fabricate a negative', 
   for (let i = 0; i < 4095; i++) w.observe('spawn_entity_experience_orb', { ...pos, count: 3, entityId: 100 + i })
   assert.throws(() => w.observe('spawn_entity_experience_orb', { ...pos, count: 3, entityId: 5000 }), /bound/)
   assert.equal(w.level, null)
+})
+
+const stockRows = fs.readFileSync(path.join(__dirname, 'pw2-live-world-entities-authority.tsv'), 'ascii')
+function snapshot () {
+  const entries = new Map(stockRows.trimEnd().split('\n').slice(1).map(row => {
+    const [name, id] = row.split('\t')
+    return [name, Number(id)]
+  }))
+  return { entries, aliases: new Map(), overrides: new Map(), blocked: [] }
+}
+function boundWorld (session = {}, s = snapshot()) {
+  const entityTypes = install(session, s)
+  return { entityTypes, w: start(wire('login', login), { session, entityTypes }) }
+}
+function forge (w, data) { event(w, 'custom_payload', { channel: 'fml:play', data }) }
+
+test('exact Forge entity type authority agrees with original boot bytes and uses the connection IDs', () => {
+  assert.equal(createHash('sha256').update(stockRows, 'ascii').digest('hex'), '14d8daabfee481e201fdbbb410cb395c305f062f134d677010b4e332e8394b23')
+  const s = snapshot()
+  const originalCartId = s.entries.get(CART)
+  const remappedId = 68000
+  s.entries.set(CART, remappedId)
+  const { w, entityTypes } = boundWorld({}, s)
+  s.entries.set(CART, originalCartId) // mutating the source map cannot remap a live witness
+  assert.equal(entityTypes.getById(remappedId), entityTypes.getByName(CART))
+  assert.equal(entityTypes.getById(originalCartId), undefined)
+  forge(w, forgeFrame(70, Buffer.alloc(0), remappedId))
+  assert.deepEqual(w.getById(70), { id: 70, level: w.level, kind: 'lootr-cart-spawn', uuid: uid, positive: true, typeId: remappedId, extraBytes: 0, typeName: CART })
+  assert.throws(() => forge(w, forgeFrame(71, Buffer.alloc(0), originalCartId)), /not in connected registry/)
+  assert.equal(w.level, null)
+})
+
+test('bound authority cannot be forged, cross-wired or reused; exact snapshot rejects aliases, overrides and mismatches', () => {
+  const session = {}
+  const authority = install(session, snapshot())
+  const join = wire('login', login)
+  assert.throws(() => start(join, { session: {}, entityTypes: authority }), /this connection/)
+  assert.throws(() => start(join, { session, entityTypes: { ...authority } }), /this connection/)
+  assert.throws(() => start(join, { session }), /this connection/)
+  start(join, { session, entityTypes: authority }).close()
+  assert.throws(() => start(join, { session, entityTypes: authority }), /unused/)
+  assert.throws(() => install(session, snapshot()), /owner/)
+  for (const mutate of [
+    s => s.entries.set(CART, s.entries.get('minecraft:bee')),
+    s => s.entries.set(CART, 0x80000000),
+    s => { s.entries.delete('minecraft:bee'); s.entries.set('test:substitute', 200000) },
+    s => s.aliases.set(CART, 'minecraft:minecart'),
+    s => s.overrides.set(CART, 'fake'),
+    s => s.blocked.push(s.entries.get(CART))
+  ]) {
+    const copy = snapshot()
+    mutate(copy)
+    assert.throws(() => install({}, copy), /entity type/)
+  }
+})
+
+test('wire: audited cart positive supports multiple tracked carts, remove, reuse and same-dimension reset', () => {
+  const { w, entityTypes } = boundWorld()
+  const type = entityTypes.getByName(CART).id
+  const second = uid.replace(/42$/, '43')
+  forge(w, forgeFrame(42, Buffer.alloc(0), type))
+  forge(w, forgeFrame(43, Buffer.alloc(0), type, second))
+  assert.equal(w.getById(42).uuid, uid)
+  assert.equal(w.getById(43).uuid, second)
+  event(w, 'entity_destroy', { entityIds: [42] })
+  assert.throws(() => w.getById(42), /unproven/)
+  assert.equal(w.getById(43).uuid, second)
+  orb(w, 42)
+  assert.equal(w.getById(42).kind, 'experience-orb')
+  let epoch = w.level
+  respawn(w, 'minecraft:overworld')
+  assert.notEqual(epoch, w.level)
+  assert.throws(() => w.getById(43), /unproven/)
+  forge(w, forgeFrame(43, Buffer.alloc(0), type, uid))
+  assert.equal(w.getById(43).uuid, uid)
+  assert.equal(w.getById(43).level, w.level)
+  const otherType = entityTypes.getByName('minecraft:bee').id
+  forge(w, forgeFrame(43, Buffer.alloc(0), otherType, second))
+  assert.equal(w.packetFact(43).kind, 'forge-spawn-envelope')
+  assert.throws(() => w.getById(43), /unproven/)
+})
+
+test('unproven wire paths for the exact cart type invalidate rather than manufacture an entity', () => {
+  const { w, entityTypes } = boundWorld()
+  const type = entityTypes.getByName(CART).id
+  assert.throws(() => forge(w, forgeFrame(42, Buffer.of(0), type)), /unrecognized Lootr cart spawn/)
+  assert.equal(w.level, null)
+  const { w: w2 } = boundWorld()
+  assert.throws(() => event(w2, 'spawn_entity', { ...pos, entityId: 42, type, objectUUID: uid, headPitch: 1, objectData: 0, velocity: { x: 0, y: 0, z: 0 } }), /non-Forge spawn path/)
+  assert.equal(w2.level, null)
 })

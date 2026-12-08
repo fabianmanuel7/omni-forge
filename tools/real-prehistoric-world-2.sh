@@ -299,6 +299,15 @@ if [[ "$offline_diagnostic" == 1 ]]; then
   mv -- "$run/offline-entry.partial.json" "$run/offline-entry.json"
 fi
 stop_server || die "Forge did not shut down cleanly. See $console"
+if [[ "$offline_diagnostic" == 1 ]]; then
+  node "$here/pw2-offline-join-proof.js" "$run/offline-entry.json" "$console" >"$run/offline-join-proof.partial.json" ||
+    die "Reported offline success was not corroborated by the native server. See $console"
+  if [[ -s "$run/offline-join-proof.partial.json" ]]; then
+    mv -- "$run/offline-join-proof.partial.json" "$run/offline-join-proof.json"
+  else
+    rm -f -- "$run/offline-join-proof.partial.json"
+  fi
+fi
 mv -- "$run/inventory.partial.json" "$run/inventory.json"
 if [[ "$readiness" == 1 ]]; then
   join_readiness "$run/inventory.json" >"$run/join-readiness.partial.json"

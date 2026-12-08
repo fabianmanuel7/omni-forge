@@ -206,7 +206,9 @@ function buildPolicy (profile = {}, handlers = {}) {
       ['endermanoverhaul:main', () => require('./addons/pw2-enderman-flash'), 'createPw2LiveEndermanFlashHandler'],
       ['bountiful:clipboard_copy', () => require('./addons/pw2-bountiful-clipboard'), 'createPw2LiveBountifulClipboardHandler'],
       ['aquamirae:main', () => require('./addons/pw2-aquamirae-scroll'), 'createPw2LiveAquamiraeScrollHandler'],
-      ['bountiful:play_sound_on_client', () => require('./addons/pw2-bountiful-alert'), 'createPw2LiveBountifulAlertHandler']
+      ['bountiful:play_sound_on_client', () => require('./addons/pw2-bountiful-alert'), 'createPw2LiveBountifulAlertHandler'],
+      ['jearchaeology:jea', () => require('./addons/pw2-jearchaeology'), 'createPw2LiveJeArchaeologyHandler'],
+      ['easymagic:1', () => require('./addons/pw2-easy-magic'), 'createPw2LiveEasyMagicHandler']
     ]
     for (const [name, load, factoryKey] of receivers) {
       if (!Object.hasOwn(channels, name)) continue

@@ -798,11 +798,14 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     throw new Error('Expected exclusive stock loopback PW2 Crafting on a Stick sender')
   }
   const startupReceivers = policy.identity === 'pw2-9.3.0-login-candidate'
-    ? ['mezz_config:server_config', 'yungscavebiomes:messages', 'soul_fire_d:ddfires', 'particular:main', 'patchouli:main', 'kambrik:test_msg', 'endermanoverhaul:main', 'bountiful:clipboard_copy', 'aquamirae:main', 'bountiful:play_sound_on_client'].filter(name => policy.channels.has(name)) : []
+    ? ['mezz_config:server_config', 'yungscavebiomes:messages', 'soul_fire_d:ddfires', 'particular:main', 'patchouli:main', 'kambrik:test_msg', 'endermanoverhaul:main', 'bountiful:clipboard_copy', 'aquamirae:main', 'bountiful:play_sound_on_client', 'jearchaeology:jea', 'easymagic:1'].filter(name => policy.channels.has(name)) : []
   if (startupReceivers.length && (!localDatapackBatch || localStockForgeQueueReplay !== undefined ||
       client.version !== '1.20.1' || client.omniLoopbackDiagnostic !== true || typeof client.setSocket !== 'function' ||
       startupReceivers.some(name => localPlayObservers?.has(name) || localLoginExtensions?.has(name)))) {
     throw new Error('Expected exclusive stock loopback PW2 startup receivers')
+  }
+  if (startupReceivers.includes('easymagic:1') && (!liveMenus || !liveTailCatalogs)) {
+    throw new Error('Easy Magic requires exact current menu and enchantment identities')
   }
   if (livePw2TierOrderDecoder !== undefined &&
       (livePw2TierOrderDecoder !== require('./addons/pw2-tier-sorting').decodePw2LiveTierOrder ||
@@ -919,6 +922,11 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   }
   let liveBlockEntityView
   const liveInventory = liveItemInstaller ? new Map() : null
+  const jeArchaeology = startupReceivers.includes('jearchaeology:jea') ? policy.channels.get('jearchaeology:jea') : undefined
+  if (jeArchaeology) {
+    if (!liveInventory) throw new Error('JEArchaeology requires exact current item identities')
+    jeArchaeology.bind({ getItemRegistry: () => liveInventory.get(ITEMS) })
+  }
   let liveMeleeTypeView
   const mobReplay = localMobRegistryEvidence === undefined ? null : prepareLocalMobReplay(localMobRegistryEvidence, policy, client)
   const installedMobViews = mobReplay || liveMoaInstaller ? new Map() : null

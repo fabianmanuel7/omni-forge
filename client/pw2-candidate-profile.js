@@ -26,7 +26,7 @@ function verifyPw2CandidateInventory (inventory) {
   return sha
 }
 
-function createPw2CandidateProfile ({ liveSereneSeasons = false, liveGlitchCore = false, liveWitherSpawnAnimation = false, liveConfigLib = false, liveCraftingOnAStick = false, liveFarmersDelight = false, liveMezzConfig = false, liveYungsCave = false, liveSoulFire = false, liveSmallServerConfigs = false, liveParticular = false, livePatchouli = false, liveKambrikTest = false, liveEndermanFlash = false, liveBountifulClipboard = false, liveAquamiraeScroll = false, liveBountifulAlert = false } = {}) {
+function createPw2CandidateProfile ({ liveSereneSeasons = false, liveGlitchCore = false, liveWitherSpawnAnimation = false, liveConfigLib = false, liveCraftingOnAStick = false, liveFarmersDelight = false, liveMezzConfig = false, liveYungsCave = false, liveSoulFire = false, liveSmallServerConfigs = false, liveParticular = false, livePatchouli = false, liveKambrikTest = false, liveEndermanFlash = false, liveBountifulClipboard = false, liveAquamiraeScroll = false, liveBountifulAlert = false, liveJeArchaeology = false, liveEasyMagic = false } = {}) {
   if (typeof liveSereneSeasons !== 'boolean') throw new TypeError('Expected a boolean Serene Seasons opt-in')
   if (typeof liveGlitchCore !== 'boolean') throw new TypeError('Expected a boolean GlitchCore opt-in')
   if (typeof liveWitherSpawnAnimation !== 'boolean') throw new TypeError('Expected a boolean Wither opt-in')
@@ -121,6 +121,18 @@ function createPw2CandidateProfile ({ liveSereneSeasons = false, liveGlitchCore 
     const { CHANNEL, VERSION, createPw2LiveBountifulAlertHandler } = require('./addons/pw2-bountiful-alert')
     channels[CHANNEL] = VERSION
     factories[CHANNEL] = createPw2LiveBountifulAlertHandler
+  }
+  if (typeof liveJeArchaeology !== 'boolean') throw new TypeError('Expected a boolean JEArchaeology opt-in')
+  if (liveJeArchaeology) {
+    const { CHANNEL, VERSION, createPw2LiveJeArchaeologyHandler } = require('./addons/pw2-jearchaeology')
+    channels[CHANNEL] = VERSION
+    factories[CHANNEL] = createPw2LiveJeArchaeologyHandler
+  }
+  if (typeof liveEasyMagic !== 'boolean') throw new TypeError('Expected a boolean Easy Magic opt-in')
+  if (liveEasyMagic) {
+    const { CHANNEL, VERSION, createPw2LiveEasyMagicHandler } = require('./addons/pw2-easy-magic')
+    channels[CHANNEL] = VERSION
+    factories[CHANNEL] = createPw2LiveEasyMagicHandler
   }
   if (typeof liveSmallServerConfigs !== 'boolean') throw new TypeError('Expected a boolean PW2 server config opt-in')
   const config = liveSmallServerConfigs ? require('./addons/pw2-small-server-configs').createPw2SmallServerConfigs() : null

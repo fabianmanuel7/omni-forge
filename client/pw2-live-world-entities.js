@@ -1,6 +1,7 @@
 'use strict'
 
 const { Reader, RESOURCE } = require('./codecs')
+const { claimPw2WorldEntityTypes, CART } = require('./pw2-live-world-entities-authority')
 const MAX = 4096
 const MAX_EXTRA = 64 * 1024
 const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
@@ -33,9 +34,10 @@ function readPw2ForgeSpawnEnvelope (frame) {
 
 // Owner MUST call only after the same socket's Forge play-start and identity checks.
 // Exposes packet facts, NOT a complete native ClientLevel or a channel capability.
-function startPw2WorldEntityWitness (login) {
+function startPw2WorldEntityWitness (login, options) {
   const localId = id(login?.entityId)
   let level = Object.freeze({ dimension: name(login.worldName) })
+  const types = options === undefined ? null : claimPw2WorldEntityTypes(options?.session, options?.entityTypes)
   const facts = new Map()
   const byUuid = new Map()
   const profiles = new Set()
@@ -47,14 +49,14 @@ function startPw2WorldEntityWitness (login) {
   }
   function clear () { facts.clear(); byUuid.clear() }
   function close () { clear(); profiles.clear(); level = null }
-  function put (n, kind, u, positive, typeId, extraBytes) {
+  function put (n, kind, u, positive, typeId, extraBytes, typeName) {
     id(n)
     if (u != null) uuid(u)
     if (byUuid.has(u) && byUuid.get(u) !== n) bad('ambiguous UUID reuse')
     if (n === localId && kind !== 'local') bad('spawn collides with local player')
     discard(n)
     if (facts.size >= MAX) bad('entity storage bound')
-    const row = Object.freeze({ id: n, level, kind, uuid: u, positive, typeId, extraBytes })
+    const row = Object.freeze({ id: n, level, kind, uuid: u, positive, typeId, extraBytes, typeName })
     facts.set(n, row)
     if (u != null) byUuid.set(u, n)
   }
@@ -96,6 +98,7 @@ function startPw2WorldEntityWitness (login) {
           break
         case 'spawn_entity':
           xyz(packet)
+          if (types && packet.type === types.getByName(CART).id) bad('Lootr cart on non-Forge spawn path')
           // Raw type numbers come from this connection. Never treat them as a
           // fixed minecraft-data ID or infer a successful/canonical entity factory.
           clear(); profiles.clear() // unmodelled factory or multipart children
@@ -110,8 +113,15 @@ function startPw2WorldEntityWitness (login) {
             r.string(1024); r.finish()
           } else if (packet.channel === 'fml:play' && Buffer.isBuffer(packet.data) && packet.data[0] === 0) {
             const p = readPw2ForgeSpawnEnvelope(packet.data)
-            clear(); profiles.clear() // a custom factory and readSpawnData are arbitrary code
-            put(p.entityId, 'forge-spawn-envelope', p.objectUUID, false, p.typeId, p.extraBytes)
+            const type = types?.getById(p.typeId)
+            if (types && !type) bad('Forge spawn type not in connected registry')
+            if (type?.name === CART) {
+              if (types.getByName(CART) !== type || p.extraBytes !== 0) bad('unrecognized Lootr cart spawn')
+              put(p.entityId, 'lootr-cart-spawn', p.objectUUID, true, p.typeId, 0, CART)
+            } else {
+              clear(); profiles.clear() // a custom factory and readSpawnData are arbitrary code
+              put(p.entityId, 'forge-spawn-envelope', p.objectUUID, false, p.typeId, p.extraBytes)
+            }
           } else {
             // An unaudited handler can change arbitrary entities or profiles.
             // Never reinterpret its bytes as a spawn, nor keep stale positives.

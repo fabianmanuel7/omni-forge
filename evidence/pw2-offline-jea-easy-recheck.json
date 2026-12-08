@@ -1,0 +1,114 @@
+{
+  "pack": "Prehistoric World 2 9.3.0",
+  "forge": "47.4.20",
+  "stockServerJarCount": 303,
+  "activeServerJarsSha256": "40233469be757481479b3167f53f4a1ab14c0148fdf772d76aea7efbf22360b5",
+  "bind": "loopback",
+  "enforcedSyntheticAllowlist": true,
+  "cleanShutdown": true,
+  "sameBootComparison": true,
+  "serverJoinedPlayerCount": 0,
+  "serverRejectedChannelComparison": {
+    "reference": 74,
+    "candidate": 72,
+    "removed": [
+      "easymagic:1",
+      "jearchaeology:jea"
+    ],
+    "added": []
+  },
+  "diagnostics": {
+    "referenceDiagnostic": {
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 74,
+      "clientConstructed": true,
+      "socketOpens": 2,
+      "forgeModListProcessed": true,
+      "lastMilestone": "forge_registry",
+      "appliedRegistries": [
+        "minecraft:command_argument_type",
+        "aether:moa_type",
+        "minecraft:villager_profession",
+        "minecraft:item",
+        "minecraft:potion",
+        "lrtactical:melee_type",
+        "minecraft:block_entity_type",
+        "forge:display_contexts",
+        "backpacked:augment_types"
+      ],
+      "appliedServerConfigurations": [],
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "playMilestones": [],
+      "sessionVerified": false,
+      "failure": {
+        "stage": "login",
+        "code": "CLIENT_ERROR"
+      }
+    },
+    "diagnostic": {
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 72,
+      "clientConstructed": true,
+      "socketOpens": 2,
+      "forgeModListProcessed": true,
+      "lastMilestone": "forge_registry",
+      "appliedRegistries": [
+        "minecraft:command_argument_type",
+        "aether:moa_type",
+        "minecraft:villager_profession",
+        "minecraft:item",
+        "minecraft:potion",
+        "lrtactical:melee_type",
+        "minecraft:block_entity_type",
+        "forge:display_contexts",
+        "backpacked:augment_types",
+        "minecraft:stat_type",
+        "twilightforest:enforcement",
+        "minecraft:menu",
+        "ae2:keytypes",
+        "minecraft:fluid",
+        "aether:advancement_sound_override"
+      ],
+      "appliedServerConfigurations": [],
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "playMilestones": [],
+      "sessionVerified": false,
+      "failure": {
+        "stage": "login",
+        "code": "CLIENT_ERROR"
+      }
+    }
+  },
+  "diagnosticSpawnVerified": false,
+  "diagnosticReconnectVerified": false,
+  "corroboratedJoinProofProduced": false,
+  "originalControls": {
+    "jeArchaeology": {
+      "stockSniffRecipes": 1,
+      "stockSniffOptions": 10,
+      "stockBrushRecipes": 19,
+      "stockBrushOptions": 252,
+      "currentItemIdentities": 17064,
+      "nativeFrames": 6,
+      "nativeVectorsSha256": "6f5d8c92dd69e95dd054f79d9f3fecf45d5d60acbacc7e40b73b0944707e5c1c"
+    },
+    "easyMagic": {
+      "currentMenuIdentities": 257,
+      "currentEnchantmentIdentities": 140,
+      "nativeFrames": 4,
+      "nativeVectorsSha256": "4d3ffb00851cf6e01a49b15baf1394af8c4f6c3394835212dce7e38a3b493d3d"
+    }
+  },
+  "integratedTests": {
+    "total": 1012,
+    "passed": 808,
+    "skipped": 204,
+    "failed": 0
+  }
+}

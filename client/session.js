@@ -196,6 +196,14 @@ async function runSession (input, dependencies = {}) {
   const kambrikTest = pw2Candidate ? policy.channels.get('kambrik:test_msg') : undefined
   const endermanFlash = pw2Candidate ? policy.channels.get('endermanoverhaul:main') : undefined
   const bountifulClipboard = pw2Candidate ? policy.channels.get('bountiful:clipboard_copy') : undefined
+  const easyMagic = pw2Candidate ? policy.channels.get('easymagic:1') : undefined
+  if (easyMagic && (options.pw2LiveMenus !== true || options.pw2LiveTailCatalogs !== true)) {
+    fail('config', 'INVALID_PW2_EASY_MAGIC_MODE', 'Easy Magic requires exact stock loopback menu and enchantment identities.')
+  }
+  const jeArchaeology = pw2Candidate ? policy.channels.get('jearchaeology:jea') : undefined
+  if (jeArchaeology && options.pw2LiveItems !== true) {
+    fail('config', 'INVALID_PW2_JEARCHAEOLOGY_MODE', 'JEArchaeology requires the isolated stock diagnostic and current item identities.')
+  }
   const aquamiraeScroll = pw2Candidate ? policy.channels.get('aquamirae:main') : undefined
   const bountifulAlert = pw2Candidate ? policy.channels.get('bountiful:play_sound_on_client') : undefined
   if ((mezz || yungs || soulFire || particular || patchouli || kambrikTest || endermanFlash || bountifulClipboard || aquamiraeScroll || bountifulAlert) && options.pw2LiveDatapacks !== true) {
@@ -313,6 +321,8 @@ async function runSession (input, dependencies = {}) {
       bountifulClipboard?.disconnect()
       aquamiraeScroll?.disconnect()
       bountifulAlert?.disconnect()
+      jeArchaeology?.disconnect()
+      easyMagic?.disconnect()
       fml?.closeLiveTierOrder()
       fml?.clearLiveServerConfigurations()
       clearTimeout(timer)
@@ -321,7 +331,7 @@ async function runSession (input, dependencies = {}) {
         player: client?.username, teleports, keepalives,
         elapsedMs: spawned ? Date.now() - started : 0,
         maxRssKiB: process.resourceUsage().maxRSS, heapBytes: process.memoryUsage().heapUsed,
-        forge: Boolean(fml)
+        forge: Boolean(fml), forcedTcpClose: false
       }
       const complete = () => {
         if (error) reject(error)
@@ -338,7 +348,10 @@ async function runSession (input, dependencies = {}) {
       }
       // Allow any last packet already buffered to flush and close with TCP
       // FIN. Bound cleanup in case the peer does not close its end.
-      const forcedClose = setTimeout(() => socket.destroy(), 2000)
+      const forcedClose = setTimeout(() => {
+        result.forcedTcpClose = true
+        socket.destroy()
+      }, 2000)
       socket.once('close', () => {
         clearTimeout(forcedClose)
         complete()
@@ -402,6 +415,27 @@ async function runSession (input, dependencies = {}) {
           liveSmallRegistries: options.pw2LiveSmallRegistries, liveMenus: options.pw2LiveMenus,
           liveFluidCatalogs: options.pw2LiveFluidCatalogs, liveTailCatalogs: options.pw2LiveTailCatalogs,
           liveSmallServerConfigs: options.pw2LiveSmallServerConfigs })
+        if (easyMagic) {
+          const { readPw2PhysicalOpenScreen } = require('./pw2-physical-open-screen')
+          easyMagic.bind({
+            getMenuRegistry: () => fml.getLiveMenuRegistry(),
+            getEnchantmentRegistry: () => fml.getLiveCatalogRegistry('minecraft:enchantment')
+          })
+          const invalidates = new Set(['close_window', 'open_horse_window', 'open_book', 'open_sign_entity',
+            'respawn', 'death_combat_event', 'custom_payload'])
+          client.on('packet', (packet, meta, raw, full) => {
+            if (settled || !joined || meta?.state !== 'play') return
+            try {
+              if (meta.name === 'open_window') {
+                easyMagic.observeMenuPacket(meta.name, readPw2PhysicalOpenScreen(packet, meta, raw, full))
+              } else if (invalidates.has(meta.name)) {
+                easyMagic.observeMenuPacket(meta.name, packet)
+              }
+            } catch (err) {
+              settle(new ClientFailure('forge_play', 'INVALID_PW2_EASY_MAGIC_MENU', err.message))
+            }
+          })
+        }
         if (skillet) {
           const id = () => fml.getLiveInventoryRegistry('minecraft:item')?.getByName('farmersdelight:skillet')?.id
           client.on('held_item_slot', p => skillet.select(p?.slot))
@@ -464,6 +498,7 @@ async function runSession (input, dependencies = {}) {
         }
         serene?.setCurrentDimension(packet.worldName)
         skillet?.start(packet.entityId)
+        easyMagic?.start()
         joined = true
         stage = 'play'
         if (yungs) {

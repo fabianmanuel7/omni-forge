@@ -12,13 +12,12 @@ OMNI_PW2_JOIN_READINESS=1 OMNI_PW2_OFFLINE_DIAGNOSTIC=1 \
   bash tools/real-prehistoric-world-2.sh PACK_DIR JAVA_17 APPROVED_TEST_EULA RESULTS_DIR 25765
 ```
 
-The tool tests the candidate's strict session first. If its preflight
-reports unimplemented mandatory channels, it compares the original
-loopback-only diagnostic with a second session that also has the exact
-PW2 datapack decoder enabled. All three use the same candidate profile
-and the same boot. Neither diagnostic advertises an unimplemented
-channel or modifies server-side Forge negotiation. Normal runs keep
-their original capability checks.
+The tool tests the default candidate's strict session first. If preflight
+reports unimplemented mandatory channels, the runner compares the preceding
+validated receiver set with the current receiver set using independent
+loopback sessions on one stock boot. Set `OMNI_PW2_OFFLINE_LATEST_ONLY=1`
+to omit the historical intermediate profiles. No variant advertises an
+unimplemented channel or changes server-side Forge negotiation.
 
 The local evidence records client construction, normal and diagnostic
 stages, early handler names, datapack declarations versus decoded bodies,
@@ -27,6 +26,15 @@ session is repeated with an independent connection. Mere TCP
 connectivity, a received Forge packet, or an offline
 username is not evidence of appearing in the world. The harness closes
 the server cleanly and deletes the disposable world.
+
+A reported successful reconnect also has to produce a separate
+`offline-join-proof.json` after clean server termination. Its verifier checks
+both exact-stock client receipts (zero missing, ordered join/teleport/
+keepalive/completion, no forced socket shutdown) and the stock log (one
+loopback boot, two join-and-leave sequences, then shutdown).
+The RSS field is the peak of the local client process over both connections,
+not a per-session measurement or an EC2 result. A refused comparison does
+not produce this file, and unit tests of the verifier are not live proof.
 
 ## Same-boot retest with the live datapack option
 
