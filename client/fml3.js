@@ -774,8 +774,8 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   localFluidTypeRegistryReplay, localBlockCatalogRegistryEvidence, localEntityDataSerializerRegistryEvidence,
   localMobEffectRegistryEvidence, localThrowableTypeRegistryEvidence, localDwarfRabbitVariantRegistryEvidence,
   localEnchantmentRegistryEvidence, localEntityTypeRegistryEvidence }) {
-  // An in-memory replay candidate, not a profile capability. Ordinary
-  // sessions neither load PW2 readers nor forward raw NBT to this path.
+  // Exact raw-field decoder for replay and the opt-in stock loopback
+  // diagnostic. Ordinary profiles neither load it nor advertise it.
   if (localDatapackBatch !== undefined &&
     (localDatapackBatch !== require('./addons/pw2-datapack-batch').PW2_DATAPACK_BATCH ||
      policy.datapackRegistries?.size)) {
@@ -1078,6 +1078,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
         try { localDatapackBatch.assertNames(expectedDatapackRegistries) } catch (err) {
           fail('forge_login', 'UNSUPPORTED_DATAPACK_REGISTRY', err.message)
         }
+        report('forge_datapack_declarations_validated', { count: expectedDatapackRegistries.length })
       } else {
         const unsupportedRegistries = expectedDatapackRegistries.filter(name => !policy.datapackRegistries?.has(name))
         if (unsupportedRegistries.length) fail('forge_login', 'UNSUPPORTED_DATAPACK_REGISTRY',
@@ -1356,7 +1357,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       if (localDatapackBatch) {
         if (failed || batchInstalled) fail('forge_play', 'INVALID_DATAPACK_REGISTRY', 'Closed or repeated PW2 batch')
         try {
-          // The lab supplies the exact native NBT field, NOT a re-encoding
+          // The caller supplies the exact native NBT field, NOT a re-encoding
           // of the JavaScript packet. Never accept a parsed-only shortcut.
           installedDatapackRegistries = localDatapackBatch.decode(packet?.dimensionCodec, expectedDatapackRegistries)
         } catch (err) {

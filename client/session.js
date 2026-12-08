@@ -38,6 +38,11 @@ function normalize (input = {}) {
   if (options.diagnosticJoin && (options.localTest !== true || !LOCAL.has(options.host))) {
     fail('config', 'LOCAL_ONLY_DIAGNOSTIC', 'A diagnostic login is limited to isolated loopback tests.')
   }
+  if (options.pw2LiveDatapacks !== undefined && (options.pw2LiveDatapacks !== true ||
+      options.localTest !== true || options.diagnosticJoin !== true || options.host !== '127.0.0.1' ||
+      options.guestAuth || options.vanilla || options.profile?.identity !== 'pw2-9.3.0-login-candidate')) {
+    fail('config', 'INVALID_PW2_DATAPACK_MODE', 'PW2 datapack sync requires the isolated stock loopback candidate.')
+  }
   if (!options.localTest && options.vanilla) {
     fail('config', 'LOCAL_ONLY_VANILLA', 'Vanilla mode is only for loopback controls.')
   }
@@ -80,6 +85,24 @@ function kickText (packet) {
   }
 }
 
+function readPw2PhysicalPlayLogin (packet, { meta, raw, full } = {}) {
+  try {
+    // FullPacketParser can emit a prefix when there are trailing bytes.
+    // The 1.20.1 PLAY packet ID 0x28 occupies one byte and is not part of
+    // the Java ClientboundLoginPacket body consumed by the bounded reader.
+    if (meta?.name !== 'login' || meta?.state !== 'play' || !Buffer.isBuffer(raw) || !Buffer.isBuffer(full) ||
+        raw.length !== meta.size || raw.length !== full.length || raw[0] !== 0x28 ||
+        raw.buffer !== full.buffer || raw.byteOffset !== full.byteOffset) throw new Error('Expected one complete 1.20.1 PLAY login frame')
+    const { inspectPw2LoginFrame } = require('./addons/pw2-login-frame')
+    const { metadata, dimensionCodec } = inspectPw2LoginFrame(raw.subarray(1))
+    if (metadata.entityId !== packet?.entityId || metadata.gameMode !== packet?.gameMode ||
+        metadata.worldName !== packet?.worldName || metadata.dimensionType !== packet?.worldType) {
+      throw new Error('Parsed login does not match its original packet')
+    }
+    return { dimensionCodec }
+  } catch (error) { fail('forge_play', 'INVALID_DATAPACK_REGISTRY', error.message) }
+}
+
 async function runSession (input, dependencies = {}) {
   const options = normalize(input)
   const policy = buildPolicy(options.profile, dependencies.handlers)
@@ -113,6 +136,13 @@ async function runSession (input, dependencies = {}) {
   }
   if (options.signal?.aborted) fail('preflight', 'ABORTED', 'Interrupted.')
   const inventory = checkStatus(status, policy, options, decode)
+  if (options.pw2LiveDatapacks) {
+    try {
+      const { verifyPw2CandidateInventory } = require('./pw2-candidate-profile')
+      const { parseStatus } = require('../tools/prehistoric-status')
+      verifyPw2CandidateInventory({ ...parseStatus(status), protocol: status.version.protocol, fml: status.forgeData.fmlNetworkVersion })
+    } catch (error) { fail('preflight', 'PW2_STOCK_INVENTORY_MISMATCH', error.message) }
+  }
   report('preflight_ok', { protocol: 763, forge: Boolean(inventory), channels: inventory?.channels.size ?? 0 })
   if (inventory?.unsupportedChannels.length) {
     report('local_preflight_incompatible', { missing: inventory.unsupportedChannels })
@@ -210,7 +240,8 @@ async function runSession (input, dependencies = {}) {
         const localLoginExtensions = isLocal ? dependencies.localLoginExtensions : undefined
         const localTierOrderDecoder = isLocal ? dependencies.localTierOrderDecoder : undefined
         fml = attachFml3(client, { inventory, policy, onFailure: settle, report, localPlayObservers, localLoginExtensions,
-          localTierOrderDecoder })
+          localTierOrderDecoder, localDatapackBatch: options.pw2LiveDatapacks
+            ? require('./addons/pw2-datapack-batch').PW2_DATAPACK_BATCH : undefined })
       }
     } catch (err) {
       settle(err instanceof ClientFailure ? err : new ClientFailure(stage, 'CLIENT_INIT_FAILED', err.message))
@@ -229,10 +260,13 @@ async function runSession (input, dependencies = {}) {
       client.on(name, packet => settle(new ClientFailure(stage, 'SERVER_DISCONNECTED', kickText(packet))))
     }
 
-    client.on('login', packet => {
+    function onPlayLogin (packet, physical) {
       if (settled) return
       try {
-        fml?.validatePlayStart(packet)
+        // The protocol's named 'login' event exposes an already-parsed NBT
+        // graph. Only the original field can detect normalized duplicate keys.
+        const playPacket = options.pw2LiveDatapacks ? readPw2PhysicalPlayLogin(packet, physical) : packet
+        fml?.validatePlayStart(playPacket)
         const expected = options.expectPlayer || ((options.localTest || options.guestAuth) ? options.username : null)
         if (expected && client.username !== expected) {
           fail('login', 'WRONG_PLAYER_IDENTITY', 'Authenticated Minecraft profile does not match expected name.')
@@ -247,7 +281,14 @@ async function runSession (input, dependencies = {}) {
       } catch (err) {
         settle(err instanceof ClientFailure ? err : new ClientFailure(stage, 'JOIN_RECEIPT_FAILED', err.message))
       }
-    })
+    }
+    if (options.pw2LiveDatapacks) {
+      // Pinned minecraft-protocol emits these four values together, before
+      // its named packet event. Do not cache a frame or mix it with another.
+      client.on('packet', (packet, meta, raw, full) => {
+        if (meta?.state === 'play' && meta.name === 'login') onPlayLogin(packet, { meta, raw, full })
+      })
+    } else client.on('login', onPlayLogin)
 
     client.on('position', packet => {
       if (settled) return
@@ -290,4 +331,4 @@ async function runSession (input, dependencies = {}) {
   })
 }
 
-module.exports = { runSession, normalize, kickText }
+module.exports = { runSession, normalize, kickText, readPw2PhysicalPlayLogin }

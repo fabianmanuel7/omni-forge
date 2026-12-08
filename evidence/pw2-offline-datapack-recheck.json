@@ -1,0 +1,108 @@
+{
+  "pack": "Prehistoric World 2 9.3.0",
+  "forge": "47.4.20",
+  "stockServerJarCount": 303,
+  "sameBoot": true,
+  "bind": "loopback",
+  "enforcedSyntheticAllowlist": true,
+  "serverJoinedPlayerCount": 0,
+  "serverMismatchMessageCount": 0,
+  "cleanShutdown": true,
+  "result": {
+    "mode": "offline-loopback",
+    "joinVerified": false,
+    "diagnosticSpawnVerified": false,
+    "diagnosticReconnectVerified": false,
+    "normal": {
+      "diagnosticJoin": false,
+      "pw2LiveDatapacks": false,
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 90,
+      "clientConstructed": false,
+      "socketOpens": 1,
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "earlyLogin": [],
+      "appliedRegistries": [],
+      "datapackNamesOffered": 0,
+      "datapackNamesValidated": 0,
+      "datapackRegistriesDecoded": 0,
+      "forgeModListProcessed": false,
+      "lastMilestone": "before-status",
+      "sessionVerified": false,
+      "failure": {
+        "stage": "preflight",
+        "code": "REQUIRED_CHANNEL_UNSUPPORTED"
+      }
+    },
+    "legacyDiagnostic": {
+      "diagnosticJoin": true,
+      "pw2LiveDatapacks": false,
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 90,
+      "clientConstructed": true,
+      "socketOpens": 2,
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "earlyLogin": [
+        {
+          "channel": "tacz:handshake",
+          "replied": true
+        },
+        {
+          "channel": "tacztweaks:handshake",
+          "replied": false
+        }
+      ],
+      "appliedRegistries": [],
+      "datapackNamesOffered": 56,
+      "datapackNamesValidated": 0,
+      "datapackRegistriesDecoded": 0,
+      "forgeModListProcessed": false,
+      "lastMilestone": "forge_datapack_requirements",
+      "sessionVerified": false,
+      "failure": {
+        "stage": "forge_login",
+        "code": "UNSUPPORTED_DATAPACK_REGISTRY"
+      }
+    },
+    "diagnostic": {
+      "diagnosticJoin": true,
+      "pw2LiveDatapacks": true,
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 90,
+      "clientConstructed": true,
+      "socketOpens": 2,
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "earlyLogin": [
+        {
+          "channel": "tacz:handshake",
+          "replied": true
+        },
+        {
+          "channel": "tacztweaks:handshake",
+          "replied": false
+        }
+      ],
+      "appliedRegistries": [],
+      "datapackNamesOffered": 56,
+      "datapackNamesValidated": 56,
+      "datapackRegistriesDecoded": 0,
+      "forgeModListProcessed": true,
+      "lastMilestone": "forge_mod_list",
+      "sessionVerified": false,
+      "failure": {
+        "stage": "forge_login",
+        "code": "FML_MESSAGE_REJECTED",
+        "message": "Unsupported Forge command argument type: backpacked:backpack"
+      }
+    }
+  }
+}

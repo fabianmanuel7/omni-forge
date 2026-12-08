@@ -294,7 +294,7 @@ if [[ "$client_gate" == 1 ]]; then
   mv -- "$run/client-gate.partial.json" "$run/client-gate.json"
 fi
 if [[ "$offline_diagnostic" == 1 ]]; then
-  timeout 150s node "$here/pw2-offline-entry.js" "$port" >"$run/offline-entry.partial.json" ||
+  timeout 210s node "$here/pw2-offline-entry.js" "$port" >"$run/offline-entry.partial.json" ||
     die "Offline session failed to produce evidence. See $console"
   mv -- "$run/offline-entry.partial.json" "$run/offline-entry.json"
 fi

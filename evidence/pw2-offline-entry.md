@@ -13,15 +13,33 @@ OMNI_PW2_JOIN_READINESS=1 OMNI_PW2_OFFLINE_DIAGNOSTIC=1 \
 ```
 
 The tool tests the candidate's strict session first. If its preflight
-reports unimplemented mandatory channels, it uses the already existing
-loopback-only diagnostic option to let the client reach the original
-Forge negotiation. Both modes use the same known candidate profile.
-The diagnostic never advertises an unimplemented channel or modifies a
-Forge handler, and does not change the normal default behavior.
+reports unimplemented mandatory channels, it compares the original
+loopback-only diagnostic with a second session that also has the exact
+PW2 datapack decoder enabled. All three use the same candidate profile
+and the same boot. Neither diagnostic advertises an unimplemented
+channel or modifies server-side Forge negotiation. Normal runs keep
+their original capability checks.
 
 The local evidence records client construction, normal and diagnostic
-stages, early handler names, whether join and spawn packets arrived, and
-keepalives. A successful strict attempt is repeated with an independent
-session. Mere TCP connectivity, a received Forge packet, or an offline
+stages, early handler names, datapack declarations versus decoded bodies,
+whether join and spawn packets arrived, and keepalives. Any verified
+session is repeated with an independent connection. Mere TCP
+connectivity, a received Forge packet, or an offline
 username is not evidence of appearing in the world. The harness closes
 the server cleanly and deletes the disposable world.
+
+## Same-boot retest with the live datapack option
+
+The strict test still failed preflight (90 of 93 required channels
+missing). The older diagnostic stopped before replying to the ModList
+because it did not recognize the 56 advertised datapack names. The
+opt-in diagnostic validated all 56 names and advanced to Forge's
+`minecraft:command_argument_type` snapshot. It stopped at the unsupported
+`backpacked:backpack` argument type. No datapack bodies were received;
+Forge sends those with the PLAY login packet, which this run did not
+reach. The world log showed no player join. See the
+[comparison](pw2-offline-datapack-recheck.json).
+
+The direct protocol parser test verifies how the physical NBT field is
+extracted, not that the stock server reached that path. Existing
+socket-free tests remain separate from the real offline diagnostic.

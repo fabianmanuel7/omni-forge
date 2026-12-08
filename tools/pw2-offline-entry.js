@@ -33,7 +33,7 @@ function readPort (value) {
   return Number(value)
 }
 
-async function attempt (port, diagnosticJoin) {
+async function attempt (port, diagnosticJoin, pw2LiveDatapacks = false) {
   const { profile, handlers } = createPw2CandidateProfile()
   const protocol = requireClient('minecraft-protocol')
   const policy = buildPolicy(profile, handlers)
@@ -45,16 +45,24 @@ async function attempt (port, diagnosticJoin) {
   let missing
   let required
   let keepalives = 0
+  let datapackNamesOffered = 0
+  let datapackNamesValidated = 0
+  let datapackRegistriesDecoded = 0
+  let forgeModListProcessed = false
   const earlyLogin = []
   const appliedRegistries = []
   let lastMilestone = 'before-status'
   const report = (event, fields) => {
     if (event === 'forge_early_login') earlyLogin.push({ channel: fields.channel, replied: fields.replied })
     if (event === 'forge_registry' && appliedRegistries.length < 64) appliedRegistries.push(fields.name)
+    if (event === 'forge_datapack_requirements') datapackNamesOffered = fields.registryNames.length
+    if (event === 'forge_datapack_declarations_validated') datapackNamesValidated = fields.count
+    if (event === 'forge_datapack_registry') datapackRegistriesDecoded++
+    if (event === 'forge_mod_list') forgeModListProcessed = true
     if (event === 'join_game') joined = true
     if (event === 'spawned') spawned = true
     if (event === 'keepalive_received') keepalives = fields.count
-    if (['preflight_ok', 'forge_early_login', 'forge_datapack_requirements', 'forge_mod_list',
+    if (['preflight_ok', 'forge_early_login', 'forge_datapack_requirements', 'forge_datapack_declarations_validated', 'forge_mod_list',
       'forge_registry', 'forge_configuration', 'join_game', 'spawned', 'session_verified'].includes(event)) lastMilestone = event
   }
   let failure
@@ -62,6 +70,7 @@ async function attempt (port, diagnosticJoin) {
   try {
     await runSession({
       host, port, username, expectPlayer: username, localTest: true, diagnosticJoin,
+      ...(pw2LiveDatapacks ? { pw2LiveDatapacks: true } : {}),
       profile, timeout: 25, duration: 35, requireKeepalive: true, report
     }, {
       handlers,
@@ -94,8 +103,9 @@ async function attempt (port, diagnosticJoin) {
     failure = { stage: error.stage, code: error.code, message: error.message }
   }
   return {
-    diagnosticJoin, statusSha256, required, missing, clientConstructed, socketOpens,
+    diagnosticJoin, pw2LiveDatapacks, statusSha256, required, missing, clientConstructed, socketOpens,
     joined, spawned, keepalives, earlyLogin, appliedRegistries,
+    datapackNamesOffered, datapackNamesValidated, datapackRegistriesDecoded, forgeModListProcessed,
     lastMilestone, sessionVerified, failure
   }
 }
@@ -115,8 +125,14 @@ async function main (args) {
   // Existing local-only client guard permits identifying the server's own
   // next stage. Registered Forge handlers, including the server's channel
   // verification, are not changed. No unsupported channels are declared.
-  const diagnostic = await attempt(port, true)
-  console.log(JSON.stringify({ mode: 'offline-loopback', joinVerified: false, diagnosticSpawnVerified: diagnostic.spawned, normal, diagnostic }))
+  const legacyDiagnostic = await attempt(port, true)
+  const diagnostic = await attempt(port, true, true)
+  const diagnosticRepeat = diagnostic.sessionVerified ? await attempt(port, true, true) : undefined
+  console.log(JSON.stringify({
+    mode: 'offline-loopback', joinVerified: false, diagnosticSpawnVerified: diagnostic.spawned,
+    diagnosticReconnectVerified: diagnosticRepeat?.sessionVerified === true,
+    normal, legacyDiagnostic, diagnostic, diagnosticRepeat
+  }))
 }
 
 if (require.main === module) {
