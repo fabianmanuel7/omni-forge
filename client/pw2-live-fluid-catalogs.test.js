@@ -452,3 +452,58 @@ test('exact native config frames after 28 originals install typed per-session st
     assert.equal(badSorter.session.getLiveServerConfiguration(sorter), undefined)
     assert.equal(policy.channels.has('inventorysorter:net'), false)
   })
+
+test('no-input sorter requires the stock config and an exact, exclusive candidate; interactive callbacks cannot reach a socket', async () => {
+  const { runSession } = require('./session')
+  const { createPw2CandidateProfile: create } = require('./pw2-candidate-profile')
+  const name = 'inventorysorter:net'
+  const conf = 'inventorysorter-server.toml'
+  assert.equal(create().profile.channels?.[name], undefined)
+  assert.equal(create({ liveSmallServerConfigs: true }).profile.channels?.[name], undefined)
+  assert.throws(() => create({ liveInventorySorterPassive: true }), /typed stock/)
+  assert.throws(() => create({ liveInventorySorterPassive: 1 }), /boolean/)
+  const saved = create({ liveSmallServerConfigs: true, liveInventorySorterPassive: true })
+  const { profile, handlers } = saved
+  assert.equal(profile.channels[name], '1')
+  for (const wrong of [{ ...profile, identity: 'forge-core' }, { ...profile, configurationFiles: {} }]) {
+    assert.throws(() => buildPolicy(wrong, handlers), { code: 'PROFILE_INVALID' })
+  }
+  for (const [p, h] of [
+    [{ ...profile, channels: { [name]: '2' } }, handlers],
+    [profile, { ...handlers, channels: { [name]: { version: '1', play () {} } } }],
+    [profile, { ...handlers, configurationFiles: { ...handlers.configurationFiles, [conf]: { version: '23.0.11', load () {} } } }]
+  ]) assert.throws(() => buildPolicy(p, h), { code: 'HANDLER_MISSING' })
+  const options = { profile, username: 'PW2Test', localTest: true, diagnosticJoin: true,
+    pw2LiveDatapacks: true, pw2LiveCommands: true, pw2LiveMoa: true, pw2LiveVillagerProfessions: true, pw2LiveItems: true,
+    pw2LivePotions: true, pw2LiveLrtMelee: true, pw2LiveBlockEntities: true, pw2LiveSmallRegistries: true, pw2LiveMenus: true,
+    pw2LiveFluidCatalogs: true, pw2LiveTailCatalogs: true, pw2LiveSmallServerConfigs: true }
+  const deps = { handlers, protocol: { ping () { assert.fail('Unexpected ping') } } }
+  for (const input of ['onPw2CraftingActions', 'onPw2FarmersActions']) {
+    await assert.rejects(runSession({ ...options, [input]: () => {} }, deps), { code: 'INVALID_PW2_SORTER_MODE' })
+  }
+  await assert.rejects(runSession({ ...options, host: '192.0.2.1' }, deps), { code: 'LOCAL_ONLY_AUTH' })
+})
+
+test('no-input sorter rejects a changed ModList, early serverbound frame, missing configs and shadow listeners', () => {
+  const { createPw2CandidateProfile: create } = require('./pw2-candidate-profile')
+  const name = 'inventorysorter:net'
+  const { profile, handlers } = create({ liveSmallServerConfigs: true, liveInventorySorterPassive: true })
+  const { loginOnly, ...testProfile } = profile
+  const build = () => buildPolicy(testProfile, { channels: handlers.channels, configurationFiles: handlers.configurationFiles })
+  const base = () => ({ policy: build(), liveSmallServerConfigs: true, inventory: { channels: new Map([[name, { version: '1' }]]) } })
+  assert.throws(() => tailFixture({ ...base(), liveSmallServerConfigs: undefined }), /requires typed stock/)
+  for (const lane of ['localPlayObservers', 'localLoginExtensions']) {
+    assert.throws(() => tailFixture({ ...base(), [lane]: new Map([[name, () => {}]]) }), /exclusive stock loopback/)
+  }
+  const missing = tailFixture(base())
+  missing.declare(allOrdered)
+  assert.equal(missing.failures[0].code, 'NEGOTIATION_INVENTORY_CHANGED')
+  assert.equal(missing.replies.length, 0)
+  const f = tailFixture(base())
+  f.emit(0, Buffer.concat([integer(1), integer(0), integer(1), str(name), str('1'), list(allOrdered, str), list(datapackRegistries, str)]))
+  assert.deepEqual(f.failures, [])
+  assert.equal(f.replies.length, 1)
+  f.client.emit('custom_payload', { channel: name, data: Buffer.from('010000000000', 'hex') })
+  assert.equal(f.failures[0].code, 'INVALID_PW2_RECEIVER_PHASE')
+  assert.equal(f.replies.length, 1)
+})

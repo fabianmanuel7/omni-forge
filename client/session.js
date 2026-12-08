@@ -208,6 +208,11 @@ async function runSession (input, dependencies = {}) {
   const simpleBedrock = pw2Candidate ? policy.channels.get('simplebedrockmodel:network') : undefined
   const createAddition = pw2Candidate ? policy.channels.get('createaddition:main') : undefined
   const bountifulBoardSelect = pw2Candidate ? policy.channels.get('bountiful:select_bounty') : undefined
+  const inventorySorter = pw2Candidate ? policy.channels.get('inventorysorter:net') : undefined
+  if (inventorySorter && (options.pw2LiveSmallServerConfigs !== true ||
+      options.onPw2CraftingActions !== undefined || options.onPw2FarmersActions !== undefined)) {
+    fail('config', 'INVALID_PW2_SORTER_MODE', 'Inventory Sorter requires a no-input stock loopback diagnostic with typed server config.')
+  }
   const bountifulAlert = pw2Candidate ? policy.channels.get('bountiful:play_sound_on_client') : undefined
   if ((mezz || yungs || soulFire || particular || patchouli || kambrikTest || endermanFlash || bountifulClipboard || aquamiraeScroll || bountifulAlert || simpleBedrock || createAddition || bountifulBoardSelect) && options.pw2LiveDatapacks !== true) {
     fail('config', 'INVALID_PW2_RECEIVER_MODE', 'PW2 startup receivers require the isolated stock diagnostic.')
@@ -323,6 +328,7 @@ async function runSession (input, dependencies = {}) {
       endermanFlash?.disconnect()
       bountifulClipboard?.disconnect()
       bountifulBoardSelect?.disconnect()
+      inventorySorter?.disconnect()
       aquamiraeScroll?.disconnect()
       bountifulAlert?.disconnect()
       jeArchaeology?.disconnect()

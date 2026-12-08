@@ -135,6 +135,10 @@ function buildPolicy (profile = {}, handlers = {}) {
     }))
   }
   for (const channel of Object.keys(channels)) {
+    if (channel === 'inventorysorter:net' && (identity !== 'pw2-9.3.0-login-candidate' ||
+        !Object.hasOwn(configurationFiles, 'inventorysorter-server.toml') || configurationFiles['inventorysorter-server.toml'] !== '23.0.11')) {
+      fail('config', 'PROFILE_INVALID', 'Inventory Sorter requires the stock PW2 candidate and typed server configuration.')
+    }
     if (Object.hasOwn(CORE, channel)) fail('config', 'PROFILE_INVALID', 'Core channels cannot be redefined.')
     if (isLoginOnlyChannel(channel)) fail('config', 'PROFILE_INVALID', 'Login-only channels cannot have PLAY handlers: ' + channel)
   }
@@ -211,7 +215,8 @@ function buildPolicy (profile = {}, handlers = {}) {
       ['easymagic:1', () => require('./addons/pw2-easy-magic'), 'createPw2LiveEasyMagicHandler'],
       ['simplebedrockmodel:network', () => require('./addons/pw2-simplebedrock'), 'createPw2LiveSimpleBedrockHandler'],
       ['createaddition:main', () => require('./addons/pw2-createaddition'), 'createPw2LiveCreateAdditionHandler'],
-      ['bountiful:select_bounty', () => require('./addons/pw2-bountiful-board'), 'createPw2BountifulBoardSelectHandler']
+      ['bountiful:select_bounty', () => require('./addons/pw2-bountiful-board'), 'createPw2BountifulBoardSelectHandler'],
+      ['inventorysorter:net', () => require('./addons/pw2-inventory-sorter-passive'), 'createPw2InventorySorterPassiveHandler']
     ]
     for (const [name, load, factoryKey] of receivers) {
       if (!Object.hasOwn(channels, name)) continue

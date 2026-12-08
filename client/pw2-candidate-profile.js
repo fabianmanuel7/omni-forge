@@ -26,7 +26,7 @@ function verifyPw2CandidateInventory (inventory) {
   return sha
 }
 
-function createPw2CandidateProfile ({ liveSereneSeasons = false, liveGlitchCore = false, liveWitherSpawnAnimation = false, liveConfigLib = false, liveCraftingOnAStick = false, liveFarmersDelight = false, liveMezzConfig = false, liveYungsCave = false, liveSoulFire = false, liveSmallServerConfigs = false, liveParticular = false, livePatchouli = false, liveKambrikTest = false, liveEndermanFlash = false, liveBountifulClipboard = false, liveAquamiraeScroll = false, liveBountifulAlert = false, liveJeArchaeology = false, liveEasyMagic = false, liveSimpleBedrock = false, liveCreateAddition = false, liveBountifulBoardSelect = false } = {}) {
+function createPw2CandidateProfile ({ liveSereneSeasons = false, liveGlitchCore = false, liveWitherSpawnAnimation = false, liveConfigLib = false, liveCraftingOnAStick = false, liveFarmersDelight = false, liveMezzConfig = false, liveYungsCave = false, liveSoulFire = false, liveSmallServerConfigs = false, liveParticular = false, livePatchouli = false, liveKambrikTest = false, liveEndermanFlash = false, liveBountifulClipboard = false, liveAquamiraeScroll = false, liveBountifulAlert = false, liveJeArchaeology = false, liveEasyMagic = false, liveSimpleBedrock = false, liveCreateAddition = false, liveBountifulBoardSelect = false, liveInventorySorterPassive = false } = {}) {
   if (typeof liveSereneSeasons !== 'boolean') throw new TypeError('Expected a boolean Serene Seasons opt-in')
   if (typeof liveGlitchCore !== 'boolean') throw new TypeError('Expected a boolean GlitchCore opt-in')
   if (typeof liveWitherSpawnAnimation !== 'boolean') throw new TypeError('Expected a boolean Wither opt-in')
@@ -153,6 +153,13 @@ function createPw2CandidateProfile ({ liveSereneSeasons = false, liveGlitchCore 
     factories[CHANNEL] = createPw2BountifulBoardSelectHandler
   }
   if (typeof liveSmallServerConfigs !== 'boolean') throw new TypeError('Expected a boolean PW2 server config opt-in')
+  if (typeof liveInventorySorterPassive !== 'boolean') throw new TypeError('Expected a boolean Inventory Sorter no-input opt-in')
+  if (liveInventorySorterPassive) {
+    if (!liveSmallServerConfigs) throw new Error('Inventory Sorter requires the typed stock server configuration')
+    const { CHANNEL, VERSION, createPw2InventorySorterPassiveHandler } = require('./addons/pw2-inventory-sorter-passive')
+    channels[CHANNEL] = VERSION
+    factories[CHANNEL] = createPw2InventorySorterPassiveHandler
+  }
   const config = liveSmallServerConfigs ? require('./addons/pw2-small-server-configs').createPw2SmallServerConfigs() : null
   const hasPlay = Object.keys(channels).length !== 0
   return Object.freeze({
