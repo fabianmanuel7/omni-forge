@@ -1,0 +1,490 @@
+{
+  "pack": "Prehistoric World 2 9.3.0",
+  "forge": "47.4.20",
+  "stockServerJarCount": 303,
+  "sameBoot": true,
+  "bind": "loopback",
+  "enforcedSyntheticAllowlist": true,
+  "serverJoinedPlayerCount": 0,
+  "serverMismatchMessageCount": 4,
+  "cleanShutdown": true,
+  "result": {
+    "mode": "offline-loopback",
+    "joinVerified": false,
+    "diagnosticSpawnVerified": false,
+    "diagnosticReconnectVerified": false,
+    "normal": {
+      "diagnosticJoin": false,
+      "pw2LiveDatapacks": false,
+      "pw2LiveCommands": false,
+      "pw2LiveMoa": false,
+      "liveSereneSeasons": false,
+      "pw2LiveVillagerProfessions": false,
+      "liveGlitchCore": false,
+      "pw2LiveItems": false,
+      "pw2LivePotions": false,
+      "pw2LiveLrtMelee": false,
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 90,
+      "clientConstructed": false,
+      "socketOpens": 1,
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "earlyLogin": [],
+      "appliedRegistries": [],
+      "datapackNamesOffered": 0,
+      "datapackNamesValidated": 0,
+      "datapackRegistriesDecoded": 0,
+      "forgeModListProcessed": false,
+      "commandRegistryEntriesApplied": 0,
+      "commandTreesDecoded": 0,
+      "commandTreeNodes": 0,
+      "villagerProfessionsApplied": 0,
+      "glitchCoreDocumentsApplied": 0,
+      "itemEntriesApplied": 0,
+      "potionEntriesApplied": 0,
+      "lrtMeleeEntriesApplied": 0,
+      "lastMilestone": "before-status",
+      "sessionVerified": false,
+      "failure": {
+        "stage": "preflight",
+        "code": "REQUIRED_CHANNEL_UNSUPPORTED"
+      }
+    },
+    "legacyDiagnostic": {
+      "diagnosticJoin": true,
+      "pw2LiveDatapacks": false,
+      "pw2LiveCommands": false,
+      "pw2LiveMoa": false,
+      "liveSereneSeasons": false,
+      "pw2LiveVillagerProfessions": false,
+      "liveGlitchCore": false,
+      "pw2LiveItems": false,
+      "pw2LivePotions": false,
+      "pw2LiveLrtMelee": false,
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 90,
+      "clientConstructed": true,
+      "socketOpens": 2,
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "earlyLogin": [
+        {
+          "channel": "tacz:handshake",
+          "replied": true
+        },
+        {
+          "channel": "tacztweaks:handshake",
+          "replied": false
+        }
+      ],
+      "appliedRegistries": [],
+      "datapackNamesOffered": 56,
+      "datapackNamesValidated": 0,
+      "datapackRegistriesDecoded": 0,
+      "forgeModListProcessed": false,
+      "commandRegistryEntriesApplied": 0,
+      "commandTreesDecoded": 0,
+      "commandTreeNodes": 0,
+      "villagerProfessionsApplied": 0,
+      "glitchCoreDocumentsApplied": 0,
+      "itemEntriesApplied": 0,
+      "potionEntriesApplied": 0,
+      "lrtMeleeEntriesApplied": 0,
+      "lastMilestone": "forge_datapack_requirements",
+      "sessionVerified": false,
+      "failure": {
+        "stage": "forge_login",
+        "code": "UNSUPPORTED_DATAPACK_REGISTRY"
+      }
+    },
+    "datapackDiagnostic": {
+      "diagnosticJoin": true,
+      "pw2LiveDatapacks": true,
+      "pw2LiveCommands": false,
+      "pw2LiveMoa": false,
+      "liveSereneSeasons": false,
+      "pw2LiveVillagerProfessions": false,
+      "liveGlitchCore": false,
+      "pw2LiveItems": false,
+      "pw2LivePotions": false,
+      "pw2LiveLrtMelee": false,
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 90,
+      "clientConstructed": true,
+      "socketOpens": 2,
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "earlyLogin": [
+        {
+          "channel": "tacz:handshake",
+          "replied": true
+        },
+        {
+          "channel": "tacztweaks:handshake",
+          "replied": false
+        }
+      ],
+      "appliedRegistries": [],
+      "datapackNamesOffered": 56,
+      "datapackNamesValidated": 56,
+      "datapackRegistriesDecoded": 0,
+      "forgeModListProcessed": true,
+      "commandRegistryEntriesApplied": 0,
+      "commandTreesDecoded": 0,
+      "commandTreeNodes": 0,
+      "villagerProfessionsApplied": 0,
+      "glitchCoreDocumentsApplied": 0,
+      "itemEntriesApplied": 0,
+      "potionEntriesApplied": 0,
+      "lrtMeleeEntriesApplied": 0,
+      "lastMilestone": "forge_mod_list",
+      "sessionVerified": false,
+      "failure": {
+        "stage": "forge_login",
+        "code": "FML_MESSAGE_REJECTED",
+        "message": "Unsupported Forge command argument type: backpacked:backpack"
+      }
+    },
+    "commandsDiagnostic": {
+      "diagnosticJoin": true,
+      "pw2LiveDatapacks": true,
+      "pw2LiveCommands": true,
+      "pw2LiveMoa": false,
+      "liveSereneSeasons": false,
+      "pw2LiveVillagerProfessions": false,
+      "liveGlitchCore": false,
+      "pw2LiveItems": false,
+      "pw2LivePotions": false,
+      "pw2LiveLrtMelee": false,
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 90,
+      "clientConstructed": true,
+      "socketOpens": 2,
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "earlyLogin": [
+        {
+          "channel": "tacz:handshake",
+          "replied": true
+        },
+        {
+          "channel": "tacztweaks:handshake",
+          "replied": false
+        }
+      ],
+      "appliedRegistries": [
+        "minecraft:command_argument_type"
+      ],
+      "datapackNamesOffered": 56,
+      "datapackNamesValidated": 56,
+      "datapackRegistriesDecoded": 0,
+      "forgeModListProcessed": true,
+      "commandRegistryEntriesApplied": 85,
+      "commandTreesDecoded": 0,
+      "commandTreeNodes": 0,
+      "villagerProfessionsApplied": 0,
+      "glitchCoreDocumentsApplied": 0,
+      "itemEntriesApplied": 0,
+      "potionEntriesApplied": 0,
+      "lrtMeleeEntriesApplied": 0,
+      "lastMilestone": "forge_registry",
+      "sessionVerified": false,
+      "failure": {
+        "stage": "forge_login",
+        "code": "UNSUPPORTED_REGISTRY",
+        "message": "No local registry decoder for aether:moa_type"
+      }
+    },
+    "moaDiagnostic": {
+      "diagnosticJoin": true,
+      "pw2LiveDatapacks": true,
+      "pw2LiveCommands": true,
+      "pw2LiveMoa": true,
+      "liveSereneSeasons": true,
+      "pw2LiveVillagerProfessions": false,
+      "liveGlitchCore": false,
+      "pw2LiveItems": false,
+      "pw2LivePotions": false,
+      "pw2LiveLrtMelee": false,
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 89,
+      "clientConstructed": true,
+      "socketOpens": 2,
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "earlyLogin": [
+        {
+          "channel": "tacz:handshake",
+          "replied": true
+        },
+        {
+          "channel": "tacztweaks:handshake",
+          "replied": false
+        }
+      ],
+      "appliedRegistries": [
+        "minecraft:command_argument_type",
+        "aether:moa_type"
+      ],
+      "datapackNamesOffered": 56,
+      "datapackNamesValidated": 56,
+      "datapackRegistriesDecoded": 0,
+      "forgeModListProcessed": true,
+      "commandRegistryEntriesApplied": 85,
+      "commandTreesDecoded": 0,
+      "commandTreeNodes": 0,
+      "villagerProfessionsApplied": 0,
+      "glitchCoreDocumentsApplied": 0,
+      "itemEntriesApplied": 0,
+      "potionEntriesApplied": 0,
+      "lrtMeleeEntriesApplied": 0,
+      "lastMilestone": "forge_registry",
+      "sessionVerified": false,
+      "failure": {
+        "stage": "forge_login",
+        "code": "FML_MESSAGE_REJECTED",
+        "message": "Unsupported entry in minecraft:villager_profession: ae2:fluix_researcher"
+      }
+    },
+    "villagerDiagnostic": {
+      "diagnosticJoin": true,
+      "pw2LiveDatapacks": true,
+      "pw2LiveCommands": true,
+      "pw2LiveMoa": true,
+      "liveSereneSeasons": true,
+      "pw2LiveVillagerProfessions": true,
+      "liveGlitchCore": true,
+      "pw2LiveItems": false,
+      "pw2LivePotions": false,
+      "pw2LiveLrtMelee": false,
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 88,
+      "clientConstructed": true,
+      "socketOpens": 2,
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "earlyLogin": [
+        {
+          "channel": "tacz:handshake",
+          "replied": true
+        },
+        {
+          "channel": "tacztweaks:handshake",
+          "replied": false
+        }
+      ],
+      "appliedRegistries": [
+        "minecraft:command_argument_type",
+        "aether:moa_type",
+        "minecraft:villager_profession"
+      ],
+      "datapackNamesOffered": 56,
+      "datapackNamesValidated": 56,
+      "datapackRegistriesDecoded": 0,
+      "forgeModListProcessed": true,
+      "commandRegistryEntriesApplied": 85,
+      "commandTreesDecoded": 0,
+      "commandTreeNodes": 0,
+      "villagerProfessionsApplied": 18,
+      "glitchCoreDocumentsApplied": 0,
+      "itemEntriesApplied": 0,
+      "potionEntriesApplied": 0,
+      "lrtMeleeEntriesApplied": 0,
+      "lastMilestone": "forge_registry",
+      "sessionVerified": false,
+      "failure": {
+        "stage": "forge_login",
+        "code": "FML_MESSAGE_REJECTED",
+        "message": "Unsupported stock registry remapping: minecraft:item"
+      }
+    },
+    "itemDiagnostic": {
+      "diagnosticJoin": true,
+      "pw2LiveDatapacks": true,
+      "pw2LiveCommands": true,
+      "pw2LiveMoa": true,
+      "liveSereneSeasons": true,
+      "pw2LiveVillagerProfessions": true,
+      "liveGlitchCore": true,
+      "pw2LiveItems": true,
+      "pw2LivePotions": false,
+      "pw2LiveLrtMelee": false,
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 88,
+      "clientConstructed": true,
+      "socketOpens": 2,
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "earlyLogin": [
+        {
+          "channel": "tacz:handshake",
+          "replied": true
+        },
+        {
+          "channel": "tacztweaks:handshake",
+          "replied": false
+        }
+      ],
+      "appliedRegistries": [
+        "minecraft:command_argument_type",
+        "aether:moa_type",
+        "minecraft:villager_profession",
+        "minecraft:item"
+      ],
+      "datapackNamesOffered": 56,
+      "datapackNamesValidated": 56,
+      "datapackRegistriesDecoded": 0,
+      "forgeModListProcessed": true,
+      "commandRegistryEntriesApplied": 85,
+      "commandTreesDecoded": 0,
+      "commandTreeNodes": 0,
+      "villagerProfessionsApplied": 18,
+      "glitchCoreDocumentsApplied": 0,
+      "itemEntriesApplied": 17064,
+      "potionEntriesApplied": 0,
+      "lrtMeleeEntriesApplied": 0,
+      "lastMilestone": "forge_registry",
+      "sessionVerified": false,
+      "failure": {
+        "stage": "forge_login",
+        "code": "FML_MESSAGE_REJECTED",
+        "message": "Unsupported entry in minecraft:potion: alexscaves:deepsight"
+      }
+    },
+    "potionDiagnostic": {
+      "diagnosticJoin": true,
+      "pw2LiveDatapacks": true,
+      "pw2LiveCommands": true,
+      "pw2LiveMoa": true,
+      "liveSereneSeasons": true,
+      "pw2LiveVillagerProfessions": true,
+      "liveGlitchCore": true,
+      "pw2LiveItems": true,
+      "pw2LivePotions": true,
+      "pw2LiveLrtMelee": false,
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 88,
+      "clientConstructed": true,
+      "socketOpens": 2,
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "earlyLogin": [
+        {
+          "channel": "tacz:handshake",
+          "replied": true
+        },
+        {
+          "channel": "tacztweaks:handshake",
+          "replied": false
+        }
+      ],
+      "appliedRegistries": [
+        "minecraft:command_argument_type",
+        "aether:moa_type",
+        "minecraft:villager_profession",
+        "minecraft:item",
+        "minecraft:potion"
+      ],
+      "datapackNamesOffered": 56,
+      "datapackNamesValidated": 56,
+      "datapackRegistriesDecoded": 0,
+      "forgeModListProcessed": true,
+      "commandRegistryEntriesApplied": 85,
+      "commandTreesDecoded": 0,
+      "commandTreeNodes": 0,
+      "villagerProfessionsApplied": 18,
+      "glitchCoreDocumentsApplied": 0,
+      "itemEntriesApplied": 17064,
+      "potionEntriesApplied": 104,
+      "lrtMeleeEntriesApplied": 0,
+      "lastMilestone": "forge_registry",
+      "sessionVerified": false,
+      "failure": {
+        "stage": "forge_login",
+        "code": "UNSUPPORTED_REGISTRY",
+        "message": "No local registry decoder for lrtactical:melee_type"
+      }
+    },
+    "diagnostic": {
+      "diagnosticJoin": true,
+      "pw2LiveDatapacks": true,
+      "pw2LiveCommands": true,
+      "pw2LiveMoa": true,
+      "liveSereneSeasons": true,
+      "pw2LiveVillagerProfessions": true,
+      "liveGlitchCore": true,
+      "pw2LiveItems": true,
+      "pw2LivePotions": true,
+      "pw2LiveLrtMelee": true,
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 88,
+      "clientConstructed": true,
+      "socketOpens": 2,
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "earlyLogin": [
+        {
+          "channel": "tacz:handshake",
+          "replied": true
+        },
+        {
+          "channel": "tacztweaks:handshake",
+          "replied": false
+        }
+      ],
+      "appliedRegistries": [
+        "minecraft:command_argument_type",
+        "aether:moa_type",
+        "minecraft:villager_profession",
+        "minecraft:item",
+        "minecraft:potion",
+        "lrtactical:melee_type"
+      ],
+      "datapackNamesOffered": 56,
+      "datapackNamesValidated": 56,
+      "datapackRegistriesDecoded": 0,
+      "forgeModListProcessed": true,
+      "commandRegistryEntriesApplied": 85,
+      "commandTreesDecoded": 0,
+      "commandTreeNodes": 0,
+      "villagerProfessionsApplied": 18,
+      "glitchCoreDocumentsApplied": 0,
+      "itemEntriesApplied": 17064,
+      "potionEntriesApplied": 104,
+      "lrtMeleeEntriesApplied": 1,
+      "observedBlockEntityCatalog": {
+        "entries": 667,
+        "frameSha256": "474fb0e77ff1f79d190e582e03e52ed49a7bbfcd4c94f9ef5d264726ded9e71e",
+        "rowsSha256": "a94d14996a71c911d97bc135ab9a2a33df973149f80a6ba7bf67d8fe9c98a3c7",
+        "namesSha256": "b6377488e08dd909a2aeaf3660cbf272560068fbd6ffb1d074e45e6b9b2b29e1",
+        "nativeRowsMatch": true
+      },
+      "lastMilestone": "forge_registry",
+      "sessionVerified": false,
+      "failure": {
+        "stage": "forge_login",
+        "code": "FML_MESSAGE_REJECTED",
+        "message": "Unsupported entry in minecraft:block_entity_type: ae2:cable_bus"
+      }
+    }
+  }
+}

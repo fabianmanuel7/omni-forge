@@ -77,3 +77,23 @@ See the [run comparison](pw2-offline-villager-recheck.json). The ordinary
 profile is unchanged. The expected item alias and override are described
 in the [remap audit](pw2-remap-and-datapack-recheck.json); the item name set
 still needs independent verification without reusing captured wire IDs.
+
+## Same-boot LR Tactical registry retest
+
+The prior candidate stopped at the LR Tactical type registry. The opt-in
+candidate installed the one audited type, `lrtactical:normal`, using the
+current connection ID, then stopped at the Applied Energistics cable bus
+in `minecraft:block_entity_type`. No `lrtactical:network` version was
+advertised: the original channel has other packets the registry reader
+does not implement. The strict profile stayed unchanged and the
+diagnostic still lacked 88 mandatory channel versions. No player joined.
+
+The next unaccepted frame contained 667 block entity types and no
+remaps. Its raw hash differed from the historical frame, but the
+canonical, sorted registry/ID/name rows hash matched the independent
+native audit. That match anchors the recorded names-only checksum for
+the next round without making old numeric IDs authoritative. The
+telemetry did not install or acknowledge the block entity registry and
+does not imply support for its NBT or chunks. See the [local connection
+comparison](pw2-offline-lrt-recheck.json) and the [verified names
+digest](fixtures/pw2-block-entity-name-set.json).

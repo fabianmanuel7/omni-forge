@@ -5,7 +5,8 @@ const assert = require('node:assert/strict')
 const { join } = require('node:path')
 const { readFileSync } = require('node:fs')
 const { Reader, integer, str } = require('../codecs')
-const { installPw2MeleeType, decodePw2MeleeSync } = require('./pw2-lrt-melee')
+const { installPw2MeleeType, installPw2LiveMeleeType, decodePw2MeleeSync } = require('./pw2-lrt-melee')
+const { normalize } = require('../session')
 const NAME = 'lrtactical:normal'
 const tsv = id => Buffer.from('name\tid\n' + NAME + '\t' + id + '\n')
 const snapshot = id => ({ entries: new Map([[NAME, id]]), aliases: new Map(), overrides: new Map(), blocked: [] })
@@ -30,6 +31,34 @@ test('local LR Tactical type retains same-boot native ID; altered authorities an
 function group (id, rows) {
   return Buffer.concat([integer(id), integer(rows.length), ...rows.flatMap(([name, json]) => [str(name), str(json)])])
 }
+test('live LR Tactical uses each connection ID without a detached PLAY witness', () => {
+  const input = snapshot(407)
+  const current = installPw2LiveMeleeType(input)
+  const previous = installPw2LiveMeleeType(snapshot(0))
+  input.entries.clear()
+  assert.ok(Object.isFrozen(current) && Object.isFrozen(current.getById(407)))
+  assert.equal(current.registry, 'lrtactical:melee_type')
+  assert.deepEqual(current.getByName(NAME), { name: NAME, id: 407 })
+  assert.equal(current.getById(407), current.getByName(NAME))
+  assert.equal(current.getById(0), undefined)
+  assert.equal(previous.getById(407), undefined)
+  assert.equal(previous.getByName(NAME).id, 0)
+  assert.throws(() => decodePw2MeleeSync(Buffer.alloc(0), current), /Missing local LR Tactical type registry/)
+})
+
+test('live LR Tactical registry refuses unknown, malformed and remapped types', () => {
+  assert.throws(() => normalize({ pw2LiveLrtMelee: true }), { code: 'INVALID_PW2_LRT_MELEE_MODE' })
+  for (const wrong of [
+    null,
+    { ...snapshot(0), entries: new Map() },
+    { ...snapshot(0), entries: new Map([['lrtactical:other', 0]]) },
+    { ...snapshot(0), entries: new Map([[NAME, 0], ['lrtactical:other', 1]]) },
+    { ...snapshot(0), aliases: new Map([[NAME, NAME]]) },
+    { ...snapshot(0), overrides: new Map([[NAME, NAME]]) },
+    { ...snapshot(0), blocked: [7] },
+    ...[-1, 2 ** 31, 0.5, '0', Number.NaN].map(snapshot)
+  ]) assert.throws(() => installPw2LiveMeleeType(wrong), /stock LR Tactical type/)
+})
 const view = installPw2MeleeType(snapshot(0), tsv(0))
 test('detached pack-sync refuses partial catalogs, malformed groups and unobserved assets', () => {
   const framed = (...groups) => Buffer.concat([integer(1), integer(3), ...groups])
@@ -53,6 +82,9 @@ test('original SPackSyncMessage, all stock getType identities and map-order inde
   const id = Number(authority.toString().trim().split('\n')[1].split('\t')[1])
   const v = installPw2MeleeType(snapshot(id), authority)
   const frame = read('lrt-pack-sync.bin')
+  const live = installPw2LiveMeleeType(snapshot(id))
+  assert.deepEqual(live.getById(id), v.getById(id))
+  assert.throws(() => decodePw2MeleeSync(frame, live), /Missing local LR Tactical type registry/)
   const result = decodePw2MeleeSync(frame, v)
   const rows = read('lrt-melee-summary.tsv').toString().trimEnd().split('\n').slice(1).map(line => {
     const [asset, type, lookup] = line.split('\t')

@@ -768,7 +768,7 @@ function readSnapshot (r) {
 function attachFml3 (client, { inventory, policy, onFailure, report, localPlayObservers, localLoginExtensions,
   localStockForgeQueueReplay, localTierOrderDecoder, localDatapackBatch, localSessionCommands, liveSessionCommands,
   localMobRegistryEvidence, liveMoaInstaller, liveVillagerProfessionInstaller, localInventoryRegistryEvidence,
-  liveItemInstaller, livePotionInstaller,
+  liveItemInstaller, livePotionInstaller, liveMeleeTypeInstaller,
   localBlockEntityRegistryEvidence, localMeleeTypeRegistryEvidence, localAugmentRegistryEvidence,
   localEnforcementRegistryEvidence, localMenuRegistryEvidence, localAeKeyRegistryEvidence, localFluidRegistryEvidence,
   localAetherAdvancementSoundRegistryEvidence, localRecipeSerializerRegistryEvidence, localSoundEventRegistryEvidence,
@@ -822,7 +822,14 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
      !liveItemInstaller || localInventoryRegistryEvidence !== undefined || policy.registries.has(POTIONS))) {
     throw new Error('Expected the exclusive stock loopback PW2 potion installer')
   }
+  if (liveMeleeTypeInstaller !== undefined &&
+    (liveMeleeTypeInstaller !== require('./addons/pw2-lrt-melee').installPw2LiveMeleeType ||
+     !livePotionInstaller || localMeleeTypeRegistryEvidence !== undefined || policy.registries.has(MELEE_TYPES) ||
+     policy.channels.has(MELEE_SYNC_CHANNEL) || localPlayObservers?.has(MELEE_SYNC_CHANNEL))) {
+    throw new Error('Expected the exclusive stock loopback PW2 LR Tactical type installer')
+  }
   const liveInventory = liveItemInstaller ? new Map() : null
+  let liveMeleeTypeView
   const mobReplay = localMobRegistryEvidence === undefined ? null : prepareLocalMobReplay(localMobRegistryEvidence, policy, client)
   const installedMobViews = mobReplay || liveMoaInstaller ? new Map() : null
   const inventoryReplay = localInventoryRegistryEvidence === undefined ? null
@@ -1144,7 +1151,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       if (blockEntityReplay && !expectedRegistries.has(BLOCK_ENTITIES)) {
         fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + BLOCK_ENTITIES)
       }
-      if (meleeTypeReplay && !expectedRegistries.has(MELEE_TYPES)) {
+      if ((meleeTypeReplay || liveMeleeTypeInstaller) && !expectedRegistries.has(MELEE_TYPES)) {
         fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + MELEE_TYPES)
       }
       if (augmentReplay && !expectedRegistries.has(AUGMENT_TYPES)) {
@@ -1188,6 +1195,21 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       const snapshot = r.bool() ? readSnapshot(r) : (r.finish(), null)
       if (!expectedRegistries.has(name) || receivedRegistries.has(name)) {
         fail('forge_login', 'INVALID_FML_SEQUENCE', 'Unexpected registry: ' + name)
+      }
+      if (name === BLOCK_ENTITIES && liveMeleeTypeView && snapshot?.entries.size === 667 &&
+          !snapshot.aliases.size && !snapshot.overrides.size && !snapshot.blocked.length) {
+        // Evidence only: compare to a previously audited native rows digest.
+        // This does not install the registry or acknowledge the frame.
+        const { createHash } = require('node:crypto')
+        const rows = [...snapshot.entries].map(([key, value]) => name + '\t' + value + '\t' + key)
+        const names = [...snapshot.entries.keys()]
+        if (names.every(key => !/\s/.test(key))) {
+          const digest = values => createHash('sha256').update(values.sort().join('\n') + '\n', 'ascii').digest('hex')
+          report('forge_block_entity_catalog_observed', {
+            entries: names.length, frameSha256: createHash('sha256').update(payload).digest('hex'),
+            rowsSha256: digest(rows), namesSha256: digest(names)
+          })
+        }
       }
       if (name === COMMANDS && snapshot && client.omniLoopbackDiagnostic) {
         report('forge_command_registry_inventory', {
@@ -1249,6 +1271,14 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
         try {
           installedBlockEntityView = blockEntityReplay(snapshot)
         } catch (err) {
+          fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
+        }
+      } else if (liveMeleeTypeInstaller && name === MELEE_TYPES) {
+        const prefix = PW2_NATIVE_CATALOG_PREFIX.slice(0, 5)
+        if ([...receivedRegistries].join('\n') !== prefix.join('\n') || !liveInventory.has(POTIONS)) {
+          fail('forge_login', 'INVALID_FML_SEQUENCE', 'Unexpected order before the stock PW2 ' + name + ' registry')
+        }
+        try { liveMeleeTypeView = liveMeleeTypeInstaller(snapshot) } catch (err) {
           fail('forge_login', 'UNSUPPORTED_REGISTRY', name + ': ' + err.message)
         }
       } else if (meleeTypeReplay && name === MELEE_TYPES) {
@@ -1535,6 +1565,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     },
     getLocalMeleeTypeRegistry () {
       return installedMeleeTypeView
+    },
+    getLiveMeleeTypeRegistry () {
+      return liveMeleeTypeView
     },
     getLocalMobRegistry (name) {
       return installedMobViews?.get(name)

@@ -12,6 +12,28 @@ const STOCK_CACHE = '19c82757ac91936c80c9e5ac353d00f17d153041d78ea48561d59833ba1
 const installed = new WeakSet()
 function sha (bytes) { return createHash('sha256').update(bytes).digest('hex') }
 
+// The native writer independently identified this sole stock name. Numeric
+// registry IDs, however, come only from the current Forge connection.
+function installPw2LiveMeleeType (snapshot) {
+  if (!(snapshot?.entries instanceof Map) || snapshot.entries.size !== 1 ||
+      !(snapshot.aliases instanceof Map) || snapshot.aliases.size ||
+      !(snapshot.overrides instanceof Map) || snapshot.overrides.size ||
+      !Array.isArray(snapshot.blocked) || snapshot.blocked.length) {
+    throw new Error('Unexpected stock LR Tactical type snapshot or remappings')
+  }
+  const id = snapshot.entries.get(NORMAL)
+  if (!Number.isSafeInteger(id) || id < 0 || id > 0x7fffffff) {
+    throw new Error('Missing or invalid stock LR Tactical type')
+  }
+  return meleeTypeView(id)
+}
+
+function meleeTypeView (id) {
+  const row = Object.freeze({ name: NORMAL, id })
+  return Object.freeze({ registry: REGISTRY, count: 1,
+    getByName: name => name === NORMAL ? row : undefined, getById: key => key === id ? row : undefined })
+}
+
 function installPw2MeleeType (snapshot, authority) {
   if (!Buffer.isBuffer(authority) || authority.length > 128) throw new Error('Invalid LR Tactical registry authority')
   const text = authority.toString('latin1')
@@ -23,9 +45,7 @@ function installPw2MeleeType (snapshot, authority) {
       snapshot.overrides.size || !Array.isArray(snapshot.blocked) || snapshot.blocked.length) {
     throw new Error('LR Tactical type differs from original registry')
   }
-  const row = Object.freeze({ name: NORMAL, id })
-  const view = Object.freeze({ registry: REGISTRY, count: 1,
-    getByName: name => name === NORMAL ? row : undefined, getById: key => key === id ? row : undefined })
+  const view = meleeTypeView(id)
   installed.add(view)
   return view
 }
@@ -68,4 +88,4 @@ function decodePw2MeleeSync (frame, view) {
   return Object.freeze({ groups: groups.size, entries: rows.length - groups.size, digest, melee: Object.freeze(melee) })
 }
 
-module.exports = { installPw2MeleeType, decodePw2MeleeSync }
+module.exports = { installPw2MeleeType, installPw2LiveMeleeType, decodePw2MeleeSync }
