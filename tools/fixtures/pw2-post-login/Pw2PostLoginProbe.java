@@ -172,6 +172,9 @@ public final class Pw2PostLoginProbe {
                     if ("1".equals(System.getenv("OMNI_PW2_PARTICLE_TYPE"))) {
                         sample("particle-type", "omniforge.fixture.Pw2ParticleTypeProbe", staged);
                     }
+                    if ("1".equals(System.getenv("OMNI_PW2_UNDERGARDEN_CRIT"))) {
+                        sample("undergarden-crit", "omniforge.fixture.Pw2UndergardenCritProbe", staged);
+                    }
                     if ("1".equals(System.getenv("OMNI_PW2_TF_TINY_BIRD_VARIANT"))) {
                         sample("tf-tiny-bird-variant", "omniforge.fixture.Pw2TinyBirdVariantProbe", staged);
                     }

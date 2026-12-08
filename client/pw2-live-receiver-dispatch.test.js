@@ -160,3 +160,32 @@ test('Enderman flash and Bountiful clipboard are passive, opt-in, scoped to inde
     handlers: pair.handlers, protocol: { ping () { assert.fail('Receiver escaped exact lab gate') } }
   }), { code: 'INVALID_PW2_RECEIVER_MODE' })
 })
+
+test('Aquamirae sound is available only in negotiated exact-stock PLAY without a reply or action', async () => {
+  const candidate = createPw2CandidateProfile({ liveAquamiraeScroll: true })
+  const name = 'aquamirae:main'
+  const { loginOnly, ...profile } = candidate.profile
+  assert.deepEqual(profile.channels, { [name]: '1' })
+  assert.equal(createPw2CandidateProfile().profile.channels?.[name], undefined)
+  assert.throws(() => buildPolicy(profile, { channels: { [name]: { version: '1', play () {} } } }),
+    { code: 'HANDLER_MISSING' })
+  const build = () => buildPolicy(profile, { channels: candidate.handlers.channels })
+  assert.notEqual(build().channels.get(name), build().channels.get(name))
+  const frame = Buffer.from('0000000007', 'hex')
+  const early = lab({ policy: build() }); early.negotiate([[name, '1']])
+  early.client.emit('custom_payload', { channel: name, data: frame })
+  assert.equal(early.failures[0].code, 'INVALID_PW2_RECEIVER_PHASE')
+  const f = lab({ policy: build() }); f.negotiate([[name, '1']]); f.makePlay()
+  f.client.emit('custom_payload', { channel: name, data: frame })
+  assert.deepEqual(f.failures, [])
+  assert.deepEqual(f.events.find(e => e.event === 'pw2_aquamirae_scroll_sound'), {
+    event: 'pw2_aquamirae_scroll_sound', fields: { soundId: 'aquamirae:effect.mystery' }
+  })
+  assert.equal(f.sent.length, 1)
+  f.client.emit('custom_payload', { channel: name, data: Buffer.from('0000000008', 'hex') })
+  assert.equal(f.failures[0].code, 'FML_MESSAGE_REJECTED')
+  assert.equal(f.sent.length, 1)
+  await assert.rejects(runSession({ username: 'PW2Test', localTest: true, profile: candidate.profile }, {
+    handlers: candidate.handlers, protocol: { ping () { assert.fail('Receiver escaped exact lab gate') } }
+  }), { code: 'INVALID_PW2_RECEIVER_MODE' })
+})

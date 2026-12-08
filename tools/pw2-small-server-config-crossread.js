@@ -12,6 +12,9 @@ const dig = bytes => createHash('sha256').update(bytes).digest('hex')
 const [charge, lost, xp] = ['charginggadgets-server.toml', 'lost_aether_content-server.toml', 'xptome-server.toml']
 const elevator = 'elevatorid-server.toml'
 const toms = 'toms_storage-server.toml'
+const lrt = 'lrtactical-server.toml'
+const lrtDoc = (d, c, f, m) => '[melee]\nmelee_max_target=' + m + '\n["flash shield"]\nflash_shield_cooldown=' + c +
+  '\nflash_shield_max_durability=' + d + '\n[throwable]\nflash_shield_cooldown=' + f
 const tomsKeys = ['inventoryConnectorRange', 'onlyTrimsConnect', 'invCableConnectorMaxScanSize',
   'wirelessReach', 'advWirelessRange', 'wirelessTermBeaconLvl', 'wirelessTermBeaconLvlDim', 'invLinkBeaconLvl',
   'invLinkBeaconLvlDim', 'invDupScanSize']
@@ -37,6 +40,9 @@ function changed () {
     [toms, tomsDoc([4, false, 16, 4, 16, -1, -1, -1, -1, 0])],
     [toms, tomsDoc([256, true, 2147483647, 64, 512, 4, 4, 4, 4, 2147483647])],
     [toms, tomsDoc([17, false, 130, 9, 190, 0, 1, 2, 3, 42])],
+    [lrt, lrtDoc('1', '20', '0.01', '1')],
+    [lrt, lrtDoc('32767', '32767', '2e0', '512')],
+    [lrt, lrtDoc('420', '50', '0.874_125', '24')],
     [lost, '["Animal Tweaks"]\nmutation_animal_sounds=false\nmutation_wing_colors=true'],
     ...[['1', '0.0'], ['2147483647', '1E0'], ['215', '0.12_5'], ['7', '-0.0']].map(([max, percentage]) =>
       [xp, 'retrieve_xp_orbs=true\nstore_until_previous_level=true\nretrieve_until_next_level=false\n' +
@@ -50,7 +56,7 @@ function projectionDigest (values) {
       const key = path + k
       if (v && typeof v === 'object') visit(key + '.', v)
       else if (typeof v === 'boolean') entries.push(key + '=B:' + (v ? '1' : '0'))
-      else if (key === 'retrieval_percentage') {
+      else if (key === 'retrieval_percentage' || key === 'throwable.flash_shield_cooldown') {
         const b = Buffer.alloc(8)
         b.writeDoubleBE(v)
         entries.push(key + '=D:' + b.toString('hex'))
@@ -87,8 +93,13 @@ function verify (queueDir, stockLibraries, java) {
   if (!holderDigest.equals(Buffer.from(projectionDigest(tomsProjection.loaded) + '\n', 'ascii'))) {
     throw Error('Original loaded Tom’s Simple Storage view does not match the decoded SERVER document')
   }
+  const lrtDigest = read(path.join(queueDir, 'lrt-config-loaded.sha256'), 65)
+  const lrtValues = handlers[lrt].load(docs.find(([name]) => name === lrt)[1])
+  if (!lrtDigest.equals(Buffer.from(projectionDigest(lrtValues) + '\n', 'ascii'))) {
+    throw Error('Original loaded LRT SERVER holders do not match the decoded document')
+  }
   return { stockDocuments: docs.length, changedDocuments: changedDocs.length, allFieldsMatchNightConfig: true,
-    stockTomsLoadedFieldsMatch: true }
+    stockTomsLoadedFieldsMatch: true, stockLrtLoadedFieldsMatch: true }
 }
 function compareDocs (docs, stockLibraries, java) {
   const handlers = createPw2SmallServerConfigs().handlers.configurationFiles

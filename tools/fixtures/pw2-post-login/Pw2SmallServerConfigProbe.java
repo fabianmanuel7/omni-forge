@@ -28,6 +28,27 @@ class Pw2SmallServerConfigProbe {
         java.nio.file.Files.writeString(output.resolve("toms-config-loaded.sha256"),
             digest(values) + "\n", StandardCharsets.US_ASCII, java.nio.file.StandardOpenOption.CREATE_NEW);
     }
+    // Compare exactly the four original, already-loaded Forge SERVER holders.
+    // No reload or set(): this is read-only in the disposable stock exporter.
+    static void captureLrtView(java.nio.file.Path output) throws Exception {
+        Class<?> type = Class.forName("me.xjqsh.lrtactical.config.ServerConfig");
+        var fields = new TreeMap<String,String>();
+        for (String[] row : new String[][]{
+                {"flash shield.flash_shield_max_durability", "FLASH_SHIELD_MAX_DURABILITY"},
+                {"flash shield.flash_shield_cooldown", "FLASH_SHIELD_COOLDOWN"},
+                {"throwable.flash_shield_cooldown", "CROUCHING_INIT_SPEED_PERCENT"},
+                {"melee.melee_max_target", "MELEE_MAX_TARGET_PER_PACKET"}}) {
+            Object holder = type.getField(row[1]).get(null);
+            Object value = holder.getClass().getMethod("get").invoke(holder);
+            if (row[1].equals("CROUCHING_INIT_SPEED_PERCENT") && value instanceof Double n && Double.isFinite(n))
+                fields.put(row[0], "D:" + HexFormat.of().toHexDigits(Double.doubleToRawLongBits(n)));
+            else if (!row[1].equals("CROUCHING_INIT_SPEED_PERCENT") && value instanceof Integer n)
+                fields.put(row[0], "I:" + n);
+            else throw new IllegalStateException("Unexpected LRT holder type");
+        }
+        java.nio.file.Files.writeString(output.resolve("lrt-config-loaded.sha256"),
+            digest(fields) + "\n", StandardCharsets.US_ASCII, java.nio.file.StandardOpenOption.CREATE_NEW);
+    }
     private static String digest(Map<String,String> fields) throws Exception {
         var canonical = new StringBuilder();
         fields.forEach((k, v) -> canonical.append(k).append('=').append(v).append('\n'));

@@ -1,0 +1,110 @@
+{
+  "pack": "Prehistoric World 2 9.3.0",
+  "forge": "47.4.20",
+  "stockServerJarCount": 303,
+  "bind": "loopback",
+  "enforcedSyntheticAllowlist": true,
+  "cleanShutdown": true,
+  "sameBootComparison": true,
+  "serverJoinedPlayerCount": 0,
+  "serverRejectedChannelComparison": {
+    "reference": 76,
+    "candidate": 75,
+    "removed": [
+      "aquamirae:main"
+    ],
+    "added": []
+  },
+  "diagnostics": {
+    "referenceDiagnostic": {
+      "lastMilestone": "forge_registry",
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 76,
+      "clientConstructed": true,
+      "socketOpens": 2,
+      "forgeModListProcessed": true,
+      "appliedRegistries": [
+        "minecraft:command_argument_type",
+        "aether:moa_type",
+        "minecraft:villager_profession",
+        "minecraft:item",
+        "minecraft:potion",
+        "lrtactical:melee_type",
+        "minecraft:block_entity_type",
+        "forge:display_contexts",
+        "backpacked:augment_types",
+        "minecraft:stat_type",
+        "twilightforest:enforcement",
+        "minecraft:menu",
+        "ae2:keytypes",
+        "minecraft:fluid",
+        "aether:advancement_sound_override",
+        "minecraft:recipe_serializer",
+        "minecraft:sound_event"
+      ],
+      "appliedServerConfigurations": [],
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "sessionVerified": false,
+      "failure": {
+        "stage": "login",
+        "code": "CLIENT_ERROR",
+        "message": "write ECONNRESET"
+      }
+    },
+    "diagnostic": {
+      "lastMilestone": "forge_registry",
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 75,
+      "clientConstructed": true,
+      "socketOpens": 2,
+      "forgeModListProcessed": true,
+      "appliedRegistries": [
+        "minecraft:command_argument_type",
+        "aether:moa_type",
+        "minecraft:villager_profession",
+        "minecraft:item",
+        "minecraft:potion",
+        "lrtactical:melee_type",
+        "minecraft:block_entity_type",
+        "forge:display_contexts",
+        "backpacked:augment_types",
+        "minecraft:stat_type",
+        "twilightforest:enforcement",
+        "minecraft:menu",
+        "ae2:keytypes",
+        "minecraft:fluid",
+        "aether:advancement_sound_override"
+      ],
+      "appliedServerConfigurations": [],
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "sessionVerified": false,
+      "failure": {
+        "stage": "login",
+        "code": "CLIENT_ERROR",
+        "message": "write ECONNRESET"
+      }
+    }
+  },
+  "diagnosticSpawnVerified": false,
+  "diagnosticReconnectVerified": false,
+  "nativeControls": {
+    "configFrames": 36,
+    "lrTacticalConfigNativeReceipt": {
+      "queueIndex": "46",
+      "name": "lrtactical-server.toml",
+      "bodyBytes": "464",
+      "configBytes": "438",
+      "bodySha256": "eb89dfc0120897eeec6f26e523383d87d9c35061703aaaecf352fe7681d1a57a",
+      "configSha256": "10021a87087775ba57e8507624c5db3249d76278eb1236687367e3ce2a81741d"
+    },
+    "lrTacticalOriginalAlreadyLoadedValuesSha256": "442f4537e74bccf598aee2039d89491e9e30c7a171eb6fa67d7b13dbf400e6a0",
+    "undergardenDetachedOriginalVectorsSha256": "d0cc54fc92a659333dd7b4003574d52ed63e7397e800a480f035aee361515964",
+    "aquamiraeDetachedOriginalVectorsSha256": "8dba48992aec967679c2c772a92bb766971c89986868a76f0e78f8f70e99f79e"
+  }
+}

@@ -39,6 +39,12 @@ enchantment=${OMNI_PW2_ENCHANTMENT:-0}
 entity_type=${OMNI_PW2_ENTITY_TYPE:-0}
 forge_config_queue=${OMNI_PW2_FORGE_CONFIG_QUEUE:-0}
 toms_config_view=${OMNI_PW2_TOMS_CONFIG_VIEW:-0}
+lrt_config_view=${OMNI_PW2_LRT_CONFIG_VIEW:-0}
+undergarden_crit=${OMNI_PW2_UNDERGARDEN_CRIT:-0}
+[[ "$lrt_config_view" == 0 || ( "$lrt_config_view" == 1 && "$forge_config_queue" == 1 ) ]] ||
+  fail 'LR Tactical server config view needs the same-boot config queue capture'
+[[ "$undergarden_crit" == 0 || ( "$undergarden_crit" == 1 && "$particle_type" == 1 ) ]] ||
+  fail 'Undergarden pulse needs native particle capture'
 [[ "$toms_config_view" == 0 || ( "$toms_config_view" == 1 && "$forge_config_queue" == 1 ) ]] ||
   fail 'Tom’s server config view needs the same-boot config queue capture'
 for capture in "$forge_config_queue" "$enchantment" "$entity_type" "$mob_effect" "$throwable_type" "$dwarf_rabbit_variant" "$entity_data_serializer" "$block_catalog" "$particle_type" "$tf_tiny_bird_variant" "$painting_variant" "$aether_advancement_sound" "$recipe_serializer" "$lrt_melee" "$block_entities" "$augments" "$tf_enforcement" "$menu_types" "$ae_keys"; do
@@ -61,6 +67,8 @@ command_catalog=${OMNI_PW2_COMMAND_CATALOG:-0}
 [[ "$command_catalog" == 0 || ( "$command_catalog" == 1 && "$registry_frames" == 1 ) ]] || fail 'Command argument catalog requires same-boot registry frames'
 fluid_relations=${OMNI_PW2_FLUID_RELATIONS:-0}
 channel_inventory=${OMNI_PW2_CHANNEL_INVENTORY:-0}
+[[ "$undergarden_crit" == 0 || "$channel_inventory" == 1 ]] ||
+  fail 'Undergarden pulse needs native channel registration capture'
 glitchcore_native=${OMNI_PW2_GLITCHCORE_NATIVE:-0}
 wither_native=${OMNI_PW2_WITHER_NATIVE:-0}
 serene_seasons_native=${OMNI_PW2_SERENE_SEASONS_NATIVE:-0}
@@ -222,6 +230,9 @@ if [[ "$dwarf_rabbit_variant" == 1 ]]; then
 fi
 if [[ "$block_catalog" == 1 ]]; then sources+=("$fixture/Pw2BlockCatalogProbe.java"); fi
 if [[ "$particle_type" == 1 ]]; then sources+=("$fixture/Pw2ParticleTypeProbe.java"); fi
+if [[ "$undergarden_crit" == 1 ]]; then
+  sources+=("$here/../client/addons/pw2-undergarden-crit-java/Pw2UndergardenCritProbe.java")
+fi
 if [[ "$tf_tiny_bird_variant" == 1 ]]; then
   sources+=("$fixture/Pw2TinyBirdVariantProbe.java")
   if [[ "$tf_enforcement" == 0 ]]; then classpath="$classpath:mods/twilightforest-1.20.1-4.3.2508-universal.jar"; fi
@@ -446,6 +457,16 @@ fi
 if [[ "$toms_config_view" == 1 ]]; then
   grep -Eq '^[a-f0-9]{64}$' pw2-stock-post-frames/toms-config-loaded.sha256 ||
     fail "Missing or invalid original Tom’s config projection: $run"
+fi
+if [[ "$lrt_config_view" == 1 ]]; then
+  grep -Eq '^[a-f0-9]{64}$' pw2-stock-post-frames/lrt-config-loaded.sha256 ||
+    fail "Missing or invalid original LR Tactical config projection: $run"
+fi
+if [[ "$undergarden_crit" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/undergarden-crit.failed ]] ||
+    fail "Undergarden original writer failed: $(cat pw2-stock-post-frames/undergarden-crit.failed) ($run)"
+  [[ -s pw2-stock-post-frames/undergarden-crit-native.tsv ]] ||
+    fail "Missing Undergarden native pulse sample: $run"
 fi
 if [[ "$enchantment" == 1 ]]; then
   [[ ! -f pw2-stock-post-frames/enchantment.failed ]] || fail "Native enchantment failed: $(cat pw2-stock-post-frames/enchantment.failed) ($run)"

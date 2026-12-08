@@ -15,11 +15,13 @@ function scalar (type, token) {
     if (token === 'false') return false
     invalid()
   }
-  if (token.length > 64 || !(type === 'fraction' ? DEC_FLOAT : DEC_INT).test(token)) invalid()
+  const isDouble = type === 'fraction' || type === 'lrtSpeedFraction'
+  if (token.length > 64 || !(isDouble ? DEC_FLOAT : DEC_INT).test(token)) invalid()
   const n = Number(token.replaceAll('_', ''))
   if (!Number.isFinite(n)) invalid()
-  if (type === 'fraction') {
-    if (n < 0 || n > 1) invalid()
+  if (isDouble) {
+    const [min, max] = type === 'fraction' ? [0, 1] : [0.01, 2]
+    if (n < min || n > max) invalid()
     return n
   }
   const [min, max] = Array.isArray(type) ? type : type === 'elevatorRange' ? [3, 4064]
@@ -28,7 +30,10 @@ function scalar (type, token) {
   return n === 0 ? 0 : n // Java Integer has no signed zero.
 }
 
-function makeLoader (header, section, keys, project) {
+// An exact list of literal table headers (or a single root) is compiled per
+// file. Never transfer a field definition between TOML tables.
+function makeLoader (tables, project) {
+  const byHeader = new Map(tables.map(([header, section, keys]) => [header, { section, keys }]))
   return Object.freeze(data => {
     if (!Buffer.isBuffer(data) || data.length === 0 || data.length > LIMIT) invalid()
     let text
@@ -36,31 +41,38 @@ function makeLoader (header, section, keys, project) {
     if (text.startsWith('\uFEFF') || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]|\r(?!\n)/.test(text)) invalid()
     const lines = text.split(/\r?\n/)
     if (lines.length > 128) invalid()
-    let haveSection = false
-    const values = {}
+    const sections = new Map()
+    let active = byHeader.get(null)
+    if (active) sections.set(active.section, {})
     for (const raw of lines) {
       if (raw.length > 2048) invalid()
       const hash = raw.indexOf('#')
       const line = (hash < 0 ? raw : raw.slice(0, hash)).replace(/^[ \t]+|[ \t]+$/g, '')
       if (!line) continue
       if (/[^\x20-\x7e\t]/.test(line)) invalid()
-      if (line === header) {
-        if (haveSection) invalid()
-        haveSection = true
+      if (byHeader.has(line)) {
+        active = byHeader.get(line)
+        if (sections.has(active.section)) invalid()
+        sections.set(active.section, {})
         continue
       }
       const m = /^([A-Za-z_][A-Za-z_0-9]*)[ \t]*=[ \t]*([^ \t]+)$/.exec(line)
-      if (haveSection !== (section !== null) || !m || !Object.hasOwn(keys, m[1]) || Object.hasOwn(values, m[1])) invalid()
-      values[m[1]] = scalar(keys[m[1]], m[2])
+      if (!active || !m || !Object.hasOwn(active.keys, m[1])) invalid()
+      const values = sections.get(active.section)
+      if (Object.hasOwn(values, m[1])) invalid()
+      values[m[1]] = scalar(active.keys[m[1]], m[2])
     }
-    if (Object.keys(values).length !== Object.keys(keys).length) invalid()
-    Object.freeze(values)
-    if (project) return project(values)
-    return section === null ? values : Object.freeze({ [section]: values })
+    for (const { section, keys } of byHeader.values()) {
+      const values = sections.get(section)
+      if (!values || Object.keys(values).length !== Object.keys(keys).length) invalid()
+      Object.freeze(values)
+    }
+    const value = byHeader.has(null) ? sections.get(null) : Object.freeze(Object.fromEntries(sections))
+    return project ? project(value) : value
   })
 }
 
-const configHandlers = Object.freeze(Object.fromEntries([
+const singleTableConfigs = Object.fromEntries([
   ['charginggadgets-server.toml', '1.11.0', '[general]', 'general', { chargerMaxEnergy: 'natural' }],
   ['lost_aether_content-server.toml', '1.2.3', '["Animal Tweaks"]', 'Animal Tweaks', {
     mutation_wing_colors: 'bool', mutation_animal_sounds: 'bool'
@@ -85,8 +97,16 @@ const configHandlers = Object.freeze(Object.fromEntries([
     invLinkBeaconLvlDim: document.invLinkBeaconLvlDim, invDupScanSize: document.invDupScanSize
   }) })]
 ].map(([name, version, header, section, keys, project]) => [name, Object.freeze({
-  version, load: makeLoader(header, section, Object.freeze(keys), project)
-})])))
+  version, load: makeLoader([[header, section, keys]], project)
+})]))
+const configHandlers = Object.freeze({
+  ...singleTableConfigs,
+  'lrtactical-server.toml': Object.freeze({ version: '0.4.4', load: makeLoader([
+    ['["flash shield"]', 'flash shield', { flash_shield_max_durability: [1, 32767], flash_shield_cooldown: [20, 32767] }],
+    ['[throwable]', 'throwable', { flash_shield_cooldown: 'lrtSpeedFraction' }],
+    ['[melee]', 'melee', { melee_max_target: [1, 512] }]
+  ]) })
+})
 const configurationFiles = Object.freeze(Object.fromEntries(Object.entries(configHandlers).map(([k, h]) => [k, h.version])))
 // No session state lives here. The FML receiver owns the return value only
 // after the whole document succeeds. The frozen parser identities can be

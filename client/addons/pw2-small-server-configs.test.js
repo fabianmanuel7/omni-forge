@@ -3,6 +3,7 @@ const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const { createPw2SmallServerConfigs: create } = require('./pw2-small-server-configs')
 const [charge, lost, xp] = ['charginggadgets-server.toml', 'lost_aether_content-server.toml', 'xptome-server.toml']
+const lrt = 'lrtactical-server.toml'
 const toms = 'toms_storage-server.toml'
 const elevator = 'elevatorid-server.toml'
 const adapters = create().handlers.configurationFiles
@@ -13,8 +14,8 @@ const book = (max, rate) => 'store_until_previous_level=true\nretrieve_xp_orbs=f
   'retrieval_percentage=' + rate + '\nretrieve_until_next_level=true\nmax_xp=' + max
 const invalid = /Invalid or unsupported PW2 server config/
 
-test('five exact stable versioned config readers only, no session-shared values or gameplay claims', () => {
-  assert.deepEqual(create().profile, { configurationFiles: { [charge]: '1.11.0', [lost]: '1.2.3', [xp]: '2.2.1', [elevator]: '1.20.1-1.9.2-forge', [toms]: '1.7.1' } })
+test('six exact stable versioned config readers only, no session-shared values or gameplay claims', () => {
+  assert.deepEqual(create().profile, { configurationFiles: { [charge]: '1.11.0', [lost]: '1.2.3', [xp]: '2.2.1', [elevator]: '1.20.1-1.9.2-forge', [toms]: '1.7.1', [lrt]: '0.4.4' } })
   assert.deepEqual(Object.keys(create().handlers), ['configurationFiles'])
   assert.equal(adapters[charge].load, create().handlers.configurationFiles[charge].load)
   assert.equal(adapters['forge-server.toml'], undefined)
@@ -109,4 +110,34 @@ test('Tom’s enforces all native inclusive bounds, complete atomic shape and in
     assert.throws(() => load(toms, bad), invalid)
   }
   assert.equal(load(toms, tomsDoc({ ...tomsGood, onlyTrimsConnect: false })).loaded.onlyTrims, false)
+})
+
+const lrtDoc = (dur, ticks, fraction, max) => '["flash shield"]\nflash_shield_max_durability=' + dur +
+  '\nflash_shield_cooldown=' + ticks + '\n[throwable]\nflash_shield_cooldown=' + fraction +
+  '\n[melee]\nmelee_max_target=' + max
+test('LRT preserves both identically named fields with different exact types and section scope', () => {
+  for (const [dur, ticks, fraction, max] of [['1', '20', '0.01', '1'], ['32767', '32767', '2.0', '512'],
+    ['450', '200', '0.5', '32'], ['4_000', '+25', '1e0', '2']]) {
+    const value = load(lrt, lrtDoc(dur, ticks, fraction, max))
+    assert.deepEqual(value, { 'flash shield': { flash_shield_max_durability: Number(dur.replace('_', '')),
+      flash_shield_cooldown: Number(ticks) }, throwable: { flash_shield_cooldown: Number(fraction) },
+    melee: { melee_max_target: Number(max) } })
+    for (const section of Object.values(value)) assert.ok(Object.isFrozen(section))
+    assert.ok(Object.isFrozen(value))
+  }
+  assert.deepEqual(load(lrt, '[melee]\nmelee_max_target=1\n[throwable]\nflash_shield_cooldown=1E0\n' +
+    '["flash shield"]\nflash_shield_cooldown=20\nflash_shield_max_durability=1'), load(lrt, lrtDoc(1, 20, '1.0', 1)))
+})
+test('LRT rejects table, spelling, range and type confusion before returning state', () => {
+  const valid = lrtDoc('1', '20', '0.5', '1')
+  for (const [pos, bads] of [
+    [0, ['0', '32768', '1.0']], [1, ['19', '32768', '20.0']],
+    [2, ['0.009', '2.01', '1', 'true', 'inf', '"0.5"']], [3, ['0', '513', '1.0']]
+  ]) for (const bad of bads) {
+    const args = ['1', '20', '0.5', '1']; args[pos] = bad; assert.throws(() => load(lrt, lrtDoc(...args)), invalid)
+  }
+  for (const bad of [valid.replace('["flash shield"]', '[flash_shield]'), valid.replace('[throwable]', '[melee]'),
+    valid.replace('[throwable]\n', ''), valid.replace('cooldown=0.5', 'max_durability=20'),
+    valid.replace('melee_max_target=1', ''), valid + '\n[throwable]\nflash_shield_cooldown=1e0',
+    valid + '\n__proto__=1', 'flash_shield_cooldown=200\n' + valid]) assert.throws(() => load(lrt, bad), invalid)
 })

@@ -196,7 +196,8 @@ async function runSession (input, dependencies = {}) {
   const kambrikTest = pw2Candidate ? policy.channels.get('kambrik:test_msg') : undefined
   const endermanFlash = pw2Candidate ? policy.channels.get('endermanoverhaul:main') : undefined
   const bountifulClipboard = pw2Candidate ? policy.channels.get('bountiful:clipboard_copy') : undefined
-  if ((mezz || yungs || soulFire || particular || patchouli || kambrikTest || endermanFlash || bountifulClipboard) && options.pw2LiveDatapacks !== true) {
+  const aquamiraeScroll = pw2Candidate ? policy.channels.get('aquamirae:main') : undefined
+  if ((mezz || yungs || soulFire || particular || patchouli || kambrikTest || endermanFlash || bountifulClipboard || aquamiraeScroll) && options.pw2LiveDatapacks !== true) {
     fail('config', 'INVALID_PW2_RECEIVER_MODE', 'PW2 startup receivers require the isolated stock diagnostic.')
   }
   const farmerChannel = 'farmersdelight:main'
@@ -309,6 +310,7 @@ async function runSession (input, dependencies = {}) {
       kambrikTest?.disconnect()
       endermanFlash?.disconnect()
       bountifulClipboard?.disconnect()
+      aquamiraeScroll?.disconnect()
       fml?.closeLiveTierOrder()
       fml?.clearLiveServerConfigurations()
       clearTimeout(timer)
