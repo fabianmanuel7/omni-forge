@@ -29,6 +29,7 @@ test('stock candidate adds just the two exact receiver capabilities with isolate
   const missing = policy => inventory.channels.filter(([n, v, optional]) => !optional && capabilityVersion(policy, n) !== v).length
   assert.equal(missing(build()), missing(buildPolicy(createPw2CandidateProfile().profile, createPw2CandidateProfile().handlers)) - 2)
   assert.throws(() => normalize({ pw2LiveFluidCatalogs: true }), { code: 'INVALID_PW2_FLUID_CATALOG_MODE' })
+  assert.throws(() => normalize({ pw2LiveTailCatalogs: true }), { code: 'INVALID_PW2_TAIL_CATALOG_MODE' })
   await assert.rejects(runSession({ username: 'PW2Test', localTest: true, profile: candidate.profile }, {
     handlers: candidate.handlers, protocol: { ping () { assert.fail('Receiver escaped exact lab gate') } }
   }), { code: 'INVALID_PW2_RECEIVER_MODE' })

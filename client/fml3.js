@@ -768,7 +768,7 @@ function readSnapshot (r) {
 function attachFml3 (client, { inventory, policy, onFailure, report, localPlayObservers, localLoginExtensions,
   localStockForgeQueueReplay, localTierOrderDecoder, livePw2TierOrderDecoder, localDatapackBatch, localSessionCommands, liveSessionCommands,
   localMobRegistryEvidence, liveMoaInstaller, liveVillagerProfessionInstaller, localInventoryRegistryEvidence,
-  liveItemInstaller, livePotionInstaller, liveMeleeTypeInstaller, liveBlockEntityInstaller, liveSmallRegistries, liveMenus, liveFluidCatalogs,
+  liveItemInstaller, livePotionInstaller, liveMeleeTypeInstaller, liveBlockEntityInstaller, liveSmallRegistries, liveMenus, liveFluidCatalogs, liveTailCatalogs,
   localBlockEntityRegistryEvidence, localMeleeTypeRegistryEvidence, localAugmentRegistryEvidence,
   localEnforcementRegistryEvidence, localMenuRegistryEvidence, localAeKeyRegistryEvidence, localFluidRegistryEvidence,
   localAetherAdvancementSoundRegistryEvidence, localRecipeSerializerRegistryEvidence, localSoundEventRegistryEvidence,
@@ -783,6 +783,13 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
      policy.datapackRegistries?.size)) {
     throw new Error('Expected an exclusive original PW2 batch decoder')
   }
+  const farmerChannel = 'farmersdelight:main'
+  const farmer = policy.identity === 'pw2-9.3.0-login-candidate' ? policy.channels.get(farmerChannel) : undefined
+  if (farmer && (!localDatapackBatch || localStockForgeQueueReplay !== undefined ||
+      client.version !== '1.20.1' || client.omniLoopbackDiagnostic !== true || typeof client.setSocket !== 'function' ||
+      localPlayObservers?.has(farmerChannel) || localLoginExtensions?.has(farmerChannel))) {
+    throw new Error('Expected exclusive stock loopback PW2 Farmer’s Delight sender')
+  }
   const craftChannel = 'crafting_on_a_stick:main'
   const craft = policy.identity === 'pw2-9.3.0-login-candidate' ? policy.channels.get(craftChannel) : undefined
   if (craft && (!localDatapackBatch || localStockForgeQueueReplay !== undefined ||
@@ -791,7 +798,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     throw new Error('Expected exclusive stock loopback PW2 Crafting on a Stick sender')
   }
   const startupReceivers = policy.identity === 'pw2-9.3.0-login-candidate'
-    ? ['mezz_config:server_config', 'yungscavebiomes:messages'].filter(name => policy.channels.has(name)) : []
+    ? ['mezz_config:server_config', 'yungscavebiomes:messages', 'soul_fire_d:ddfires'].filter(name => policy.channels.has(name)) : []
   if (startupReceivers.length && (!localDatapackBatch || localStockForgeQueueReplay !== undefined ||
       client.version !== '1.20.1' || client.omniLoopbackDiagnostic !== true || typeof client.setSocket !== 'function' ||
       startupReceivers.some(name => localPlayObservers?.has(name) || localLoginExtensions?.has(name)))) {
@@ -885,6 +892,17 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     }
     const { installPw2LiveFluidCatalog } = require('./pw2-live-fluid-catalogs')
     for (const name of fluidCatalogNames) liveSmallInstallers.set(name, snapshot => installPw2LiveFluidCatalog(name, snapshot))
+  }
+  const tailCatalogNames = PW2_NATIVE_CATALOG_PREFIX.slice(21)
+  if (liveTailCatalogs !== undefined) {
+    const overlaps = [localBlockCatalogRegistryEvidence, localEntityDataSerializerRegistryEvidence, localMobEffectRegistryEvidence,
+      localThrowableTypeRegistryEvidence, localDwarfRabbitVariantRegistryEvidence, localEnchantmentRegistryEvidence, localEntityTypeRegistryEvidence]
+    if (liveTailCatalogs !== true || !liveFluidCatalogs || overlaps.some(value => value !== undefined) ||
+        tailCatalogNames.some(name => policy.registries.has(name))) {
+      throw new Error('Expected exclusive stock loopback PW2 tail catalog identity installers')
+    }
+    const { installPw2LiveTailCatalog } = require('./pw2-live-fluid-catalogs')
+    for (const name of tailCatalogNames) liveSmallInstallers.set(name, snapshot => installPw2LiveTailCatalog(name, snapshot))
   }
   let liveBlockEntityView
   const liveInventory = liveItemInstaller ? new Map() : null
@@ -1180,6 +1198,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
           fail('forge_login', 'NEGOTIATION_INVENTORY_CHANGED', 'Post-list login channel missing from ModList: ' + name)
         }
       }
+      if (farmer && remote.channels.get(farmerChannel) !== farmer.version) {
+        fail('forge_login', 'NEGOTIATION_INVENTORY_CHANGED', 'PW2 ModList missing the audited Farmer’s Delight version')
+      }
       if (craft && remote.channels.get(craftChannel) !== craft.version) {
         fail('forge_login', 'NEGOTIATION_INVENTORY_CHANGED', 'PW2 ModList missing the audited Crafting on a Stick version')
       }
@@ -1229,6 +1250,10 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       for (const name of liveSmallInstallers?.keys() ?? []) {
         if (!expectedRegistries.has(name)) fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + name)
       }
+      if (liveTailCatalogs && (remote.registries.length !== PW2_NATIVE_CATALOG_PREFIX.length ||
+          PW2_NATIVE_CATALOG_PREFIX.some(key => !expectedRegistries.has(key)))) {
+        fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not have the exact original 28 registries')
+      }
       if ((blockEntityReplay || liveBlockEntityInstaller) && !expectedRegistries.has(BLOCK_ENTITIES)) {
         fail('forge_login', 'UNSUPPORTED_REGISTRY', 'PW2 ModList does not advertise ' + BLOCK_ENTITIES)
       }
@@ -1277,10 +1302,13 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       if (!expectedRegistries.has(name) || receivedRegistries.has(name)) {
         fail('forge_login', 'INVALID_FML_SEQUENCE', 'Unexpected registry: ' + name)
       }
-      // Beyond these eight installed identity catalogs, an absent/vanilla-only
-      // snapshot must not fall through to the generic stock registry validator.
-      if (liveFluidCatalogs && PW2_NATIVE_CATALOG_PREFIX.indexOf(name) >= 21) {
+      // In the shorter lane do not accept absent/vanilla-only tail snapshots
+      // through the generic registry validator.
+      if (liveFluidCatalogs && !liveTailCatalogs && PW2_NATIVE_CATALOG_PREFIX.indexOf(name) >= 21) {
         fail('forge_login', 'UNSUPPORTED_REGISTRY', 'No live PW2 registry installer for ' + name)
+      }
+      if (liveTailCatalogs && PW2_NATIVE_CATALOG_PREFIX[receivedRegistries.size] !== name) {
+        fail('forge_login', 'INVALID_FML_SEQUENCE', 'Unexpected registry order in the stock PW2 catalog sequence')
       }
       if (name === BLOCK_ENTITIES && !liveBlockEntityInstaller && liveMeleeTypeView && snapshot?.entries.size === 667 &&
           !snapshot.aliases.size && !snapshot.overrides.size && !snapshot.blocked.length) {
@@ -1458,6 +1486,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       return
     }
     if (id === 4) {
+      if (liveTailCatalogs && !liveSmallViews.has(ENTITY_TYPES)) {
+        fail('forge_login', 'INVALID_FML_SEQUENCE', 'PW2 config arrived before the original 28 registry frames')
+      }
       const name = r.string(1024)
       const document = r.bytes()
       r.finish()
@@ -1498,6 +1529,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     if (stockQueue || enforcementReplay || menuTypeReplay || aeKeyReplay || fluidReplay || hasNativeCatalogs) {
       requireSocketFreeTypeReplay()
       fail('forge_play', 'UNSUPPORTED_PLAY_CHANNEL', 'PW2 catalog proofs do not permit PLAY handlers')
+    }
+    if (farmer && packet.channel === farmerChannel) {
+      fail('forge_play', 'INVALID_PW2_FARMERS_DIRECTION', 'Farmer’s Delight has no clientbound PLAY messages')
     }
     if (craft && packet.channel === craftChannel) {
       fail('forge_play', 'INVALID_PW2_CRAFT_DIRECTION', 'Crafting on a Stick has no clientbound PLAY messages')
@@ -1544,6 +1578,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   }))
 
   return {
+    canSendPw2FarmersDelight () {
+      return Boolean(farmer && !failed && batchInstalled && client.state === 'play' && negotiated.get(farmerChannel) === farmer.version)
+    },
     canSendPw2CraftingOnAStick () {
       return Boolean(craft && !failed && batchInstalled && client.state === 'play' && negotiated.get(craftChannel) === craft.version)
     },
@@ -1623,10 +1660,10 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       return liveInventory?.get(name)
     },
     getLiveSmallRegistry (name) {
-      return name === MENU_TYPES || fluidCatalogNames.includes(name) ? undefined : liveSmallViews?.get(name)
+      return name === MENU_TYPES || fluidCatalogNames.includes(name) || tailCatalogNames.includes(name) ? undefined : liveSmallViews?.get(name)
     },
     getLiveCatalogRegistry (name) {
-      return fluidCatalogNames.includes(name) ? liveSmallViews?.get(name) : undefined
+      return fluidCatalogNames.includes(name) || tailCatalogNames.includes(name) ? liveSmallViews?.get(name) : undefined
     },
     getLiveMenuRegistry () {
       return liveSmallViews?.get(MENU_TYPES)

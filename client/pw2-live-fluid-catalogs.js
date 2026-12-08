@@ -9,9 +9,13 @@ const pins = require('../evidence/fixtures/pw2-fluid-catalog-pins.json')
 // row for the two indexes, regardless of how sparse the live IDs happen to be.
 function installPw2LiveFluidCatalog (registry, snapshot) {
   if (!Object.hasOwn(pins, registry)) throw new Error('Unknown PW2 fluid catalog registry')
-  const { count, namesSha256 } = pins[registry]
+  return installIdentityIndex(registry, snapshot, pins[registry])
+}
+
+// The two public installers have disjoint, fixed pin sets; callers cannot supply pins.
+function installIdentityIndex (registry, snapshot, { count, namesSha256 }, alias) {
   if (!(snapshot?.entries instanceof Map) || snapshot.entries.size !== count ||
-      !(snapshot.aliases instanceof Map) || snapshot.aliases.size ||
+      !(snapshot.aliases instanceof Map) || snapshot.aliases.size !== (alias ? 1 : 0) ||
       !(snapshot.overrides instanceof Map) || snapshot.overrides.size ||
       !Array.isArray(snapshot.blocked) || snapshot.blocked.length) {
     throw new Error('Unexpected PW2 ' + registry + ' snapshot or remappings')
@@ -49,7 +53,25 @@ function installPw2LiveFluidCatalog (registry, snapshot) {
     }
   }
   // Closures retain the compact indexes, never the caller's mutable snapshot.
-  return Object.freeze({ registry, count, getByName: key => lookup(key, false), getById: id => lookup(id, true) })
+  const getByName = key => lookup(key, false)
+  const view = { registry, count, getByName, getById: id => lookup(id, true) }
+  // Canonical lookup does not resolve aliases. Forge distinguishes the two.
+  if (alias) {
+    view.alias = alias
+    view.resolveName = key => getByName(key === alias.oldName ? alias.canonicalName : key)
+  }
+  return Object.freeze(view)
 }
 
-module.exports = { installPw2LiveFluidCatalog }
+// #22–28: names, IDs, and the one verified block alias only. Block registry IDs
+// are NOT block state IDs; entity and metadata keys are NOT payload decoders.
+function installPw2LiveTailCatalog (registry, snapshot) {
+  const tailPins = require('../evidence/fixtures/pw2-tail-catalog-pins.json')
+  if (!Object.hasOwn(tailPins, registry)) throw new Error('Unknown PW2 tail catalog registry')
+  const alias = registry === 'minecraft:block'
+    ? require('./addons/pw2-block-item-remaps').projectPw2BlockItemRemaps(registry, snapshot).alias
+    : undefined
+  return installIdentityIndex(registry, snapshot, tailPins[registry], alias)
+}
+
+module.exports = { installPw2LiveFluidCatalog, installPw2LiveTailCatalog }

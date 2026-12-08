@@ -1,0 +1,5 @@
+FarmersDelight-1.20.1-1.3.4.jar!vectorwing/farmersdelight/client/event/KeybindEvents.class
+FarmersDelight-1.20.1-1.3.4.jar!vectorwing/farmersdelight/common/CommonSetup.class
+FarmersDelight-1.20.1-1.3.4.jar!vectorwing/farmersdelight/common/network/ModNetworking$FlipSkilletMessage.class
+FarmersDelight-1.20.1-1.3.4.jar!vectorwing/farmersdelight/common/network/ModNetworking.class
+JARs=582 classes=111631

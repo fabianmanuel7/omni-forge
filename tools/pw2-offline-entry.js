@@ -34,9 +34,9 @@ function readPort (value) {
   return Number(value)
 }
 
-async function attempt (port, diagnosticJoin, { datapacks = false, commands = false, moa = false, serene = false, villagers = false, glitchCore = false, items = false, potions = false, lrtMelee = false, blockEntities = false, wither = false, configLib = false, tierOrder = false, smallRegistries = false, menus = false, craftingOnAStick = false, mezz = false, yungs = false, fluidCatalogs = false } = {}) {
+async function attempt (port, diagnosticJoin, { datapacks = false, commands = false, moa = false, serene = false, villagers = false, glitchCore = false, items = false, potions = false, lrtMelee = false, blockEntities = false, wither = false, configLib = false, tierOrder = false, smallRegistries = false, menus = false, craftingOnAStick = false, mezz = false, yungs = false, fluidCatalogs = false, tailCatalogs = false, soulFire = false, farmers = false } = {}) {
   const { profile, handlers } = createPw2CandidateProfile({ liveSereneSeasons: serene, liveGlitchCore: glitchCore, liveWitherSpawnAnimation: wither, liveConfigLib: configLib, liveCraftingOnAStick: craftingOnAStick,
-    liveMezzConfig: mezz, liveYungsCave: yungs })
+    liveMezzConfig: mezz, liveYungsCave: yungs, liveSoulFire: soulFire, liveFarmersDelight: farmers })
   const protocol = requireClient('minecraft-protocol')
   const policy = buildPolicy(profile, handlers)
   let statusSha256
@@ -65,8 +65,10 @@ async function attempt (port, diagnosticJoin, { datapacks = false, commands = fa
   let menuEntriesApplied = 0
   let aeKeyEntriesApplied = 0
   let fluidEntriesApplied = 0
+  let blockEntriesApplied = 0
   let mezzEntriesApplied = 0
   let yungsPacketsApplied = 0
+  let soulFireUpdatesApplied = 0
   let observedBlockEntityCatalog
   const earlyLogin = []
   const appliedRegistries = []
@@ -85,8 +87,10 @@ async function attempt (port, diagnosticJoin, { datapacks = false, commands = fa
       }
     }
     if (event === 'pw2_configlib_sync_applied') configLibEntriesApplied = fields.entries
+    if (event === 'pw2_soul_fire_update') soulFireUpdatesApplied++
     if (event === 'pw2_mezz_config_applied') mezzEntriesApplied = fields.entries
     if (event === 'yungs_cave_sandstorm_sync' || event === 'yungs_cave_icicle_shatter') yungsPacketsApplied++
+    if (event === 'forge_registry' && fields.name === 'minecraft:block') blockEntriesApplied = fields.entries
     if (event === 'forge_registry' && fields.name === 'minecraft:fluid') fluidEntriesApplied = fields.entries
     if (event === 'forge_registry' && fields.name === 'minecraft:menu') menuEntriesApplied = fields.entries
     if (event === 'forge_registry' && fields.name === 'ae2:keytypes') aeKeyEntriesApplied = fields.entries
@@ -124,6 +128,7 @@ async function attempt (port, diagnosticJoin, { datapacks = false, commands = fa
       ...(smallRegistries ? { pw2LiveSmallRegistries: true } : {}),
       ...(menus ? { pw2LiveMenus: true } : {}),
       ...(fluidCatalogs ? { pw2LiveFluidCatalogs: true } : {}),
+      ...(tailCatalogs ? { pw2LiveTailCatalogs: true } : {}),
       profile, timeout: 25, duration: 35, requireKeepalive: true, report
     }, {
       handlers,
@@ -160,13 +165,13 @@ async function attempt (port, diagnosticJoin, { datapacks = false, commands = fa
     pw2LiveVillagerProfessions: villagers, liveGlitchCore: glitchCore, pw2LiveItems: items, pw2LivePotions: potions,
     pw2LiveLrtMelee: lrtMelee, pw2LiveBlockEntities: blockEntities, liveWitherSpawnAnimation: wither,
     liveConfigLib: configLib, pw2LiveTierOrder: tierOrder, pw2LiveSmallRegistries: smallRegistries, pw2LiveMenus: menus, liveCraftingOnAStick: craftingOnAStick,
-    liveMezzConfig: mezz, liveYungsCave: yungs, pw2LiveFluidCatalogs: fluidCatalogs,
+    liveMezzConfig: mezz, liveYungsCave: yungs, pw2LiveFluidCatalogs: fluidCatalogs, pw2LiveTailCatalogs: tailCatalogs, liveSoulFire: soulFire, liveFarmersDelight: farmers,
     statusSha256, required, missing, clientConstructed, socketOpens,
     joined, spawned, keepalives, earlyLogin, appliedRegistries,
     datapackNamesOffered, datapackNamesValidated, datapackRegistriesDecoded, forgeModListProcessed, commandRegistryEntriesApplied,
     commandTreesDecoded, commandTreeNodes,
     villagerProfessionsApplied, glitchCoreDocumentsApplied, itemEntriesApplied, potionEntriesApplied, lrtMeleeEntriesApplied,
-    blockEntityEntriesApplied, observedBlockEntityCatalog, configLibEntriesApplied, tierOrderEntriesApplied, menuEntriesApplied, aeKeyEntriesApplied, fluidEntriesApplied, mezzEntriesApplied, yungsPacketsApplied,
+    blockEntityEntriesApplied, observedBlockEntityCatalog, configLibEntriesApplied, tierOrderEntriesApplied, menuEntriesApplied, aeKeyEntriesApplied, fluidEntriesApplied, blockEntriesApplied, mezzEntriesApplied, yungsPacketsApplied, soulFireUpdatesApplied,
     lastMilestone, sessionVerified, failure
   }
 }
@@ -196,15 +201,16 @@ async function main (args) {
   const blockEntityConfig = { ...lrtMeleeConfig, blockEntities: true }
   const witherConfig = { ...blockEntityConfig, wither: true }
   const configLibProfile = { ...witherConfig, configLib: true, tierOrder: true, smallRegistries: true }
-  const referenceConfig = { ...configLibProfile, menus: true, craftingOnAStick: true }
-  const newest = { ...referenceConfig, mezz: true, yungs: true, fluidCatalogs: true }
+  const craftingConfig = { ...configLibProfile, menus: true, craftingOnAStick: true }
+  const referenceConfig = { ...craftingConfig, mezz: true, yungs: true, fluidCatalogs: true }
+  const newest = { ...referenceConfig, tailCatalogs: true, farmers: true, soulFire: true }
   const ladder = {}
   if (process.env.OMNI_PW2_OFFLINE_LATEST_ONLY !== '1') {
     for (const [key, config] of Object.entries({
       legacyDiagnostic: {}, datapackDiagnostic: datapackConfig, commandsDiagnostic: commandsConfig,
       moaDiagnostic: moaConfig, villagerDiagnostic: villagerConfig, itemDiagnostic: itemConfig,
       potionDiagnostic: potionConfig, lrtMeleeDiagnostic: lrtMeleeConfig, blockEntityDiagnostic: blockEntityConfig,
-      witherDiagnostic: witherConfig, configLibDiagnostic: configLibProfile
+      witherDiagnostic: witherConfig, configLibDiagnostic: configLibProfile, craftingDiagnostic: craftingConfig
     })) ladder[key] = await attempt(port, true, config)
   }
   const referenceDiagnostic = await attempt(port, true, referenceConfig)

@@ -164,3 +164,156 @@ test('same-boot registry frames #1–21 publish only current IDs; #22 remains un
   assert.equal(f.replies.length, 22)
   assert.equal(f.session.getLiveCatalogRegistry('minecraft:block'), undefined)
 })
+
+const { installPw2LiveTailCatalog: installTail } = require('./pw2-live-fluid-catalogs')
+const tailPins = require('../evidence/fixtures/pw2-tail-catalog-pins.json')
+const allOrdered = [...ordered, ...Object.keys(tailPins)]
+const block = 'minecraft:block'
+const oldBasket = 'farmersdelight:basket'
+const bambooBasket = 'farmersdelight:bamboo_basket'
+const tailFixture = (overrides = {}) => fixture({ liveTailCatalogs: true, ...overrides })
+
+test('seven disjoint tail identity pins match stock replay and independent evidence', () => {
+  assert.equal(allOrdered.length, 28)
+  for (const [idx, key] of Object.keys(tailPins).entries()) {
+    const row = rows[idx + 8]
+    assert.equal(row.registry, key)
+    assert.equal(row.ordinal, 22 + idx)
+    assert.deepEqual(tailPins[key], { ordinal: row.ordinal, count: row.count, namesSha256: row.namesSha256 })
+    assert.equal(independently.registries[key], row.count)
+    assert.deepEqual([row.overrides, row.blocked], [[], []])
+    if (key === block) {
+      assert.equal(row.matchesIndependentStockBlockAtlasNames, true)
+      assert.deepEqual(row.aliases, [[oldBasket, bambooBasket]])
+    } else {
+      assert.equal(independently.registrySha256[key], row.canonicalRowsSha256)
+      assert.deepEqual(row.aliases, [])
+    }
+  }
+  for (const key of [catalog, '__proto__', 'constructor', 'other:registry']) {
+    assert.throws(() => installTail(key, snapshot([])), /Unknown/)
+  }
+})
+
+test('pinned independent atlas identifies every block, but only this session supplies IDs and its one alias', () => {
+  const atlas = require('./addons/pw2-block-name-atlas').loadPw2BlockNameAtlas()
+  const blockNames = [...atlas.values()].map(row => row.name)
+  assert.equal(blockNames.length, 14696)
+  assert.equal(digest(blockNames.slice().sort().join('\n') + '\n'), tailPins[block].namesSha256)
+  function blockSnapshot (offset) {
+    const s = snapshot(blockNames.map((key, i) => [key, key === 'minecraft:air' ? 0 : offset - 2 * i]))
+    s.aliases.set(oldBasket, bambooBasket)
+    return s
+  }
+  const live = blockSnapshot(100000)
+  const another = blockSnapshot(2100000000)
+  const one = installTail(block, live)
+  const two = installTail(block, another)
+  for (const [key, id] of live.entries) {
+    assert.deepEqual(one.getById(id), { id, name: key })
+    assert.equal(two.getByName(key).id, another.entries.get(key))
+  }
+  const basketId = live.entries.get(bambooBasket)
+  assert.deepEqual(one.getByName(oldBasket), undefined)
+  assert.deepEqual(one.resolveName(oldBasket), { name: bambooBasket, id: basketId })
+  assert.deepEqual(one.getById(basketId), one.getByName(bambooBasket))
+  assert.deepEqual(Object.keys(one).sort(), ['alias', 'count', 'getById', 'getByName', 'registry', 'resolveName'])
+  for (const bad of [new Map(), new Map([[oldBasket, 'minecraft:air']]), new Map([[bambooBasket, oldBasket]]),
+    new Map([...live.aliases, ['other:key', bambooBasket]])]) {
+    assert.throws(() => installTail(block, { ...live, aliases: bad }), /alias/)
+  }
+  for (const bad of [{ ...live, blocked: [7] }, { ...live, overrides: new Map([[bambooBasket, 'x']]) },
+    { ...live, entries: new Map([...live.entries].slice(1)) }]) {
+    assert.throws(() => installTail(block, bad))
+  }
+  const spoof = new Map(live.entries)
+  spoof.set('other:key', spoof.get('minecraft:stone')); spoof.delete('minecraft:stone')
+  assert.throws(() => installTail(block, { ...live, entries: spoof }), /name set/)
+  live.entries.clear(); live.aliases.clear()
+  assert.deepEqual(one.resolveName(oldBasket), { name: bambooBasket, id: basketId })
+})
+
+test('all 28 declarations, predecessor opt-ins, original order and no competing tail installer required', () => {
+  for (const overrides of [{ liveFluidCatalogs: undefined }, { liveTailCatalogs: false }, { localBlockCatalogRegistryEvidence: {} },
+    { localEntityTypeRegistryEvidence: {} }, { localThrowableTypeRegistryEvidence: {} },
+    { policy: buildPolicy({ registries: { [block]: 'custom' } }, { registries: { [block]: { version: 'custom', install () {} } } }) }]) {
+    assert.throws(() => tailFixture(overrides), /exclusive stock loopback PW2 tail/)
+  }
+  for (const key of Object.keys(tailPins)) {
+    const missing = tailFixture()
+    missing.declare(allOrdered.filter(k => k !== key))
+    assert.equal(missing.failures[0].code, 'UNSUPPORTED_REGISTRY')
+    assert.equal(missing.replies.length, 0)
+    const early = tailFixture()
+    early.declare(allOrdered)
+    early.emit(1, Buffer.concat([integer(3), str(key), integer(0)]))
+    assert.equal(early.failures[0].code, 'INVALID_FML_SEQUENCE')
+    assert.equal(early.replies.length, 1)
+    assert.equal(early.session.getLiveCatalogRegistry(key), undefined)
+  }
+  const prematureConfig = tailFixture()
+  prematureConfig.declare(allOrdered)
+  prematureConfig.emit(4, Buffer.concat([integer(4), str('forge-server.toml'), integer(0)]))
+  assert.equal(prematureConfig.failures[0].code, 'INVALID_FML_SEQUENCE')
+  assert.equal(prematureConfig.replies.length, 1)
+  const extra = tailFixture()
+  extra.declare([...allOrdered, 'other:ghost'])
+  assert.equal(extra.failures[0].code, 'UNSUPPORTED_REGISTRY')
+  assert.equal(extra.replies.length, 0)
+})
+
+test('six persisted registry tables independently resolve every same-world ID, including the basket alias', { skip: !level }, async () => {
+  const { parse, simplify } = require('prismarine-nbt')
+  const fs = require('node:fs')
+  const st = fs.statSync(level)
+  assert.ok(st.isFile() && st.size > 0 && st.size <= 2 * 1024 * 1024)
+  const { Registries } = simplify((await parse(fs.readFileSync(level))).parsed).fml
+  // forge:entity_data_serializers is network-only and must not be fabricated here.
+  assert.equal(Registries['forge:entity_data_serializers'], undefined)
+  const table = pairs => new Map(pairs.map(({ K, V }) => [K, V]))
+  for (const key of Object.keys(tailPins).filter(k => k !== 'forge:entity_data_serializers')) {
+    const { ids, aliases, overrides, blocked } = Registries[key]
+    const view = installTail(key, { entries: table(ids), aliases: table(aliases), overrides: table(overrides), blocked })
+    assert.equal(view.count, tailPins[key].count)
+    for (const { K, V } of ids) {
+      assert.equal(view.getByName(K)?.id, V)
+      assert.equal(view.getById(V)?.name, K)
+    }
+    if (key === block) assert.equal(view.resolveName(oldBasket)?.id, table(ids).get(bambooBasket))
+  }
+})
+
+const tailDir = process.env.OMNI_PW2_LIVE_TAIL_DIR
+test('28 original same-boot queue frames: exact lookups and ACK only after installation; missing or damaged frame gets no ACK', { skip: !tailDir }, () => {
+  const frames = allOrdered.map((_, i) => readFileSync(join(tailDir, 'forge-registry-' + (i + 1) + '.bin')))
+  const f = tailFixture()
+  f.declare(allOrdered)
+  for (const [index, name] of allOrdered.entries()) {
+    f.emit(index + 4, frames[index])
+    assert.deepEqual(f.failures, [], name)
+    assert.equal(f.replies.length, index + 2)
+    if (index < 21) continue
+    const r = new Reader(frames[index])
+    assert.deepEqual([r.count(), r.resource(), r.bool()], [3, name, true])
+    const original = readSnapshot(r)
+    const view = f.session.getLiveCatalogRegistry(name)
+    assert.equal(view.count, original.entries.size)
+    assert.equal(f.session.getLiveSmallRegistry(name), undefined)
+    for (const [key, id] of original.entries) {
+      assert.equal(view.getById(id)?.name, key)
+      assert.equal(view.getByName(key)?.id, id)
+    }
+    if (name === block) assert.equal(view.resolveName(oldBasket).id, original.entries.get(bambooBasket))
+  }
+  for (const [idx, bad] of [[21, frames[21].subarray(0, -1)],
+    [22, Buffer.concat([integer(3), str(allOrdered[22]), integer(0)])], [27, frames[26]]]) {
+    const before = tailFixture()
+    before.declare(allOrdered)
+    frames.slice(0, idx).forEach((frame, i) => before.emit(i + 4, frame))
+    assert.deepEqual(before.failures, [])
+    before.emit(idx + 4, bad)
+    assert.equal(before.failures.length, 1)
+    assert.equal(before.replies.length, idx + 1)
+    assert.equal(before.session.getLiveCatalogRegistry(allOrdered[idx]), undefined)
+  }
+})

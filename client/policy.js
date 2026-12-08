@@ -175,6 +175,16 @@ function buildPolicy (profile = {}, handlers = {}) {
     }
     playHandlers = { ...playHandlers, [configLibChannel]: createPw2LiveConfigLibHandler() }
   }
+  const farmerChannel = 'farmersdelight:main'
+  if (identity === 'pw2-9.3.0-login-candidate' && Object.hasOwn(channels, farmerChannel)) {
+    const { VERSION, createPw2FarmersDelightHandler } = require('./addons/pw2-farmers-delight')
+    if (channels[farmerChannel] !== VERSION || !Object.hasOwn(playHandlers, farmerChannel) ||
+        playHandlers[farmerChannel] !== createPw2FarmersDelightHandler ||
+        Object.hasOwn(earlyLogin, farmerChannel) || Object.hasOwn(postLogin, farmerChannel)) {
+      fail('config', 'HANDLER_MISSING', 'Expected the audited PW2 send-only Farmer’s Delight factory.')
+    }
+    playHandlers = { ...playHandlers, [farmerChannel]: createPw2FarmersDelightHandler() }
+  }
   const craftChannel = 'crafting_on_a_stick:main'
   if (identity === 'pw2-9.3.0-login-candidate' && Object.hasOwn(channels, craftChannel)) {
     const { VERSION, createPw2CraftingOnAStickHandler } = require('./addons/pw2-crafting-on-a-stick')
@@ -188,7 +198,8 @@ function buildPolicy (profile = {}, handlers = {}) {
   if (identity === 'pw2-9.3.0-login-candidate') {
     const receivers = [
       ['mezz_config:server_config', () => require('./addons/pw2-live-mezz-config'), 'createPw2LiveMezzConfigHandler'],
-      ['yungscavebiomes:messages', () => require('./addons/pw2-live-yungs-cave'), 'createPw2LiveYungsCaveHandler']
+      ['yungscavebiomes:messages', () => require('./addons/pw2-live-yungs-cave'), 'createPw2LiveYungsCaveHandler'],
+      ['soul_fire_d:ddfires', () => require('./addons/pw2-live-soul-fire'), 'createPw2LiveSoulFireHandler']
     ]
     for (const [name, load, factoryKey] of receivers) {
       if (!Object.hasOwn(channels, name)) continue

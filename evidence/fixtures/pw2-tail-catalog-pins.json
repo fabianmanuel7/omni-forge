@@ -1,0 +1,37 @@
+{
+  "minecraft:block": {
+    "ordinal": 22,
+    "count": 14696,
+    "namesSha256": "ebfd2b146282115fb302fb7dec602d81bafba60d4cf458fc1c103167c37e8190"
+  },
+  "forge:entity_data_serializers": {
+    "ordinal": 23,
+    "count": 22,
+    "namesSha256": "62c85ea01615822db03b68d2a7f57fbd555439ccbe58f9abb53eb84f068668fa"
+  },
+  "minecraft:mob_effect": {
+    "ordinal": 24,
+    "count": 149,
+    "namesSha256": "ddf6b5fe2c75fc1525c90b744cf4b1342b0d412b066ad8184ab954c6d03b9d11"
+  },
+  "lrtactical:throwable_type": {
+    "ordinal": 25,
+    "count": 5,
+    "namesSha256": "d954a8ceab0b0da32997c522a02fa8dd0c317763d7a0bf8998ffc20555f95bdd"
+  },
+  "twilightforest:dwarf_rabbit_variant": {
+    "ordinal": 26,
+    "count": 3,
+    "namesSha256": "e2eef98166c11db284afa27c0bdd0b4b7aaa0f9383a2ddbce51f30ee85094630"
+  },
+  "minecraft:enchantment": {
+    "ordinal": 27,
+    "count": 140,
+    "namesSha256": "44bec9993e4c1a96a537ef25c65eac7a561d58d3fc5bc45a45daba8cbf618842"
+  },
+  "minecraft:entity_type": {
+    "ordinal": 28,
+    "count": 1216,
+    "namesSha256": "73c2ef69724105e8e080651b922905fb2faedb5f1a57bb43bdbda48465e3ebd8"
+  }
+}

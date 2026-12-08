@@ -78,6 +78,10 @@ function normalize (input = {}) {
       (options.pw2LiveFluidCatalogs !== true || options.pw2LiveMenus !== true)) {
     fail('config', 'INVALID_PW2_FLUID_CATALOG_MODE', 'PW2 catalog identities require the isolated live menu diagnostic.')
   }
+  if (options.pw2LiveTailCatalogs !== undefined &&
+      (options.pw2LiveTailCatalogs !== true || options.pw2LiveFluidCatalogs !== true)) {
+    fail('config', 'INVALID_PW2_TAIL_CATALOG_MODE', 'PW2 tail identities require the isolated live fluid catalog diagnostic.')
+  }
   if (options.pw2LiveTierOrder !== undefined &&
       (options.pw2LiveTierOrder !== true || options.pw2LiveDatapacks !== true)) {
     fail('config', 'INVALID_PW2_TIER_MODE', 'PW2 tier sync requires the isolated live datapack diagnostic.')
@@ -179,9 +183,18 @@ async function runSession (input, dependencies = {}) {
   const configLib = pw2Candidate ? policy.channels.get('supermartijn642configlib:sync_configs') : undefined
   const mezz = pw2Candidate ? policy.channels.get('mezz_config:server_config') : undefined
   const yungs = pw2Candidate ? policy.channels.get('yungscavebiomes:messages') : undefined
-  if ((mezz || yungs) && options.pw2LiveDatapacks !== true) {
-    fail('config', 'INVALID_PW2_RECEIVER_MODE', 'PW2 MezzConfig and YUNG receivers require the isolated stock diagnostic.')
+  const soulFire = pw2Candidate ? policy.channels.get('soul_fire_d:ddfires') : undefined
+  if ((mezz || yungs || soulFire) && options.pw2LiveDatapacks !== true) {
+    fail('config', 'INVALID_PW2_RECEIVER_MODE', 'PW2 startup receivers require the isolated stock diagnostic.')
   }
+  const farmerChannel = 'farmersdelight:main'
+  const farmer = pw2Candidate ? policy.channels.get(farmerChannel) : undefined
+  if ((farmer && options.pw2LiveDatapacks !== true) ||
+      (options.onPw2FarmersActions !== undefined && (!farmer || options.pw2LiveItems !== true ||
+       typeof options.onPw2FarmersActions !== 'function'))) {
+    fail('config', 'INVALID_PW2_FARMERS_MODE', 'Farmer’s Delight controls require the exact stock loopback candidate and live item identities.')
+  }
+  const skillet = farmer && options.onPw2FarmersActions ? require('./addons/pw2-farmers-delight').createSkilletWitness() : null
   const craftChannel = 'crafting_on_a_stick:main'
   const craft = pw2Candidate ? policy.channels.get(craftChannel) : undefined
   if ((craft && options.pw2LiveDatapacks !== true) ||
@@ -273,9 +286,12 @@ async function runSession (input, dependencies = {}) {
       wither?.disconnect()
       configLib?.disconnect()
       craft?.disconnect()
+      farmer?.disconnect()
+      skillet?.start(undefined)
       clearInterval(yungsTimer)
       mezz?.disconnect()
       yungs?.disconnect()
+      soulFire?.disconnect()
       fml?.closeLiveTierOrder()
       clearTimeout(timer)
       options.signal?.removeEventListener('abort', onSignal)
@@ -362,7 +378,22 @@ async function runSession (input, dependencies = {}) {
           liveBlockEntityInstaller: options.pw2LiveBlockEntities
             ? require('./pw2-live-block-entities').installPw2LiveBlockEntities : undefined,
           liveSmallRegistries: options.pw2LiveSmallRegistries, liveMenus: options.pw2LiveMenus,
-          liveFluidCatalogs: options.pw2LiveFluidCatalogs })
+          liveFluidCatalogs: options.pw2LiveFluidCatalogs, liveTailCatalogs: options.pw2LiveTailCatalogs })
+        if (skillet) {
+          const id = () => fml.getLiveInventoryRegistry('minecraft:item')?.getByName('farmersdelight:skillet')?.id
+          client.on('held_item_slot', p => skillet.select(p?.slot))
+          client.on('set_slot', p => skillet.slot(p, id()))
+          client.on('window_items', p => skillet.content(p, id()))
+          client.on('entity_metadata', p => skillet.metadata(p))
+          const actions = farmer.bind(data => {
+            if (settled || !joined || !spawned || !craftPositionConfirmed || craftWindow !== null ||
+                !fml.canSendPw2FarmersDelight() || !skillet.consume()) {
+              fail('forge_play', 'PW2_SKILLET_NOT_READY', 'No spawned PW2 player with a verified skillet actively in use.')
+            }
+            client.write('custom_payload', { channel: farmerChannel, data })
+          })
+          options.onPw2FarmersActions(actions)
+        }
         if (craft && options.onPw2CraftingActions) {
           const actions = craft.bind(data => {
             if (settled || !joined || !spawned || !craftPositionConfirmed || craftWindow !== null ||
@@ -409,6 +440,7 @@ async function runSession (input, dependencies = {}) {
           fail('login', 'WRONG_PLAYER_IDENTITY', 'Authenticated Minecraft profile does not match expected name.')
         }
         serene?.setCurrentDimension(packet.worldName)
+        skillet?.start(packet.entityId)
         joined = true
         stage = 'play'
         if (yungs) {
@@ -439,10 +471,11 @@ async function runSession (input, dependencies = {}) {
       })
     } else client.on('login', onPlayLogin)
 
-    if (craft && options.onPw2CraftingActions) {
-      client.on('respawn', () => { craftPositionConfirmed = false; craftWindow = null })
+    if ((craft && options.onPw2CraftingActions) || skillet) {
+      client.on('respawn', () => { craftPositionConfirmed = false; craftWindow = null; skillet?.clear() })
       for (const name of ['open_window', 'open_horse_window']) {
         client.on(name, packet => {
+          skillet?.clear()
           craftWindow = Number.isInteger(packet?.windowId) && packet.windowId > 0 ? packet.windowId : -1
         })
       }
@@ -451,7 +484,7 @@ async function runSession (input, dependencies = {}) {
       })
       // No observable close packet for these local UIs. Stay conservative
       // until a new world/session or a subsequent tracked container replaces it.
-      for (const name of ['open_book', 'open_sign_entity']) client.on(name, () => { craftWindow = -1 })
+      for (const name of ['open_book', 'open_sign_entity']) client.on(name, () => { craftWindow = -1; skillet?.clear() })
     }
     if (yungs) client.on('respawn', packet => {
       if (settled || !joined || packet?.worldName === yungsDimension) return
@@ -482,7 +515,7 @@ async function runSession (input, dependencies = {}) {
       }
       client.write('teleport_confirm', { teleportId: packet.teleportId })
       teleports++
-      if (craft) craftPositionConfirmed = true
+      if (craft || skillet) craftPositionConfirmed = true
       if (!spawned) {
         spawned = true
         started = Date.now()

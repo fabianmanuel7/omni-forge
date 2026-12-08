@@ -210,3 +210,39 @@ snapshot. The rest of the batch was not reached. Neither receiver got a
 live PLAY packet in this run, and no join, confirmed position, keepalive
 or reconnect was observed. Both stock boots shut down cleanly.
 See the [actual socket comparison and native Mezz frame hashes](pw2-offline-mezz-yungs-catalog-recheck.json).
+
+## Farmer's Delight, Soul Fire'd and the remaining registry identities
+
+For the exact pack, the only Farmer's Delight indexed packet is an empty
+client-to-server skillet flip. The receiver rejects inbound frames.
+The sender can be used only through an explicit action in negotiated,
+position-confirmed PLAY with the session witnessing the player's own skillet
+in active use. The stock socket diagnostic never installs that action
+callback and never sends the packet. See the [original writer audit](pw2-farmers-send-only.md).
+
+Soul Fire'd has just two clientbound packet types in the pack. Their
+original Java writers and packet constructors were verified, including
+optional fields, and the local state includes the original
+Supplementaries startup registration. The receiver keeps only bounded
+descriptive definitions, first registration wins, and never applies
+damage, sends a packet or logs resource names. Disconnect clears the state.
+See the [native Soul Fire audit](../client/addons/pw2-live-soul-fire-audit.md).
+
+A separate stock native writer exported all 28 registry snapshots. The
+ordered in-memory replay accepted them with the current IDs; corrupt,
+missing, truncated and reordered frames were not acknowledged. The
+last seven include 14,696 block identities with the one verified
+Farmer's Delight alias; block IDs are not block-state IDs. No chunk,
+entity, recipe, sound or other game behavior is inferred. The original
+remaining Forge configuration queue is tracked in the
+[next config audit](pw2-config-queue-next.md).
+
+On the same disposable stock server, the candidate narrowed the actual
+Forge version-rejection list from 83 to 81, removing only Farmer's
+Delight and Soul Fire'd. Its real socket accepted the recipe-serializer
+identity catalog (#16) and then closed with EPIPE before the
+sound-event snapshot. The later catalogs were verified by the
+separate native frame replay, not that socket. The candidate did not
+enter PLAY, receive a position or keepalive, or reconnect successfully.
+No skillet action or live Soul Fire payload was observed.
+See the [actual same-boot socket comparison](pw2-offline-soul-farm-tail-recheck.json).

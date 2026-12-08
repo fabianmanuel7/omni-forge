@@ -1,6 +1,6 @@
 'use strict'
 
-const { Reader } = require('../codecs')
+const { Reader, RESOURCE } = require('../codecs')
 
 const MOD_ID = 'soul_fire_d'
 const MOD_VERSION = '4.0.11'
@@ -18,11 +18,19 @@ const SOUL_FIRE = Object.freeze({
   campfireBlock: 'minecraft:soul_campfire'
 })
 
+// ResourceLocation's wire spelling is ASCII. latin1 preserves every octet;
+// unlike a UTF-8 TextDecoder it cannot strip a leading BOM and alias a key.
+function readResource (r) {
+  const name = r.bytes(512).toString('latin1')
+  if (!RESOURCE.test(name)) throw new Error('Invalid resource location')
+  return name
+}
+
 function decodeSoulFirePacket (data) {
   const r = new Reader(data)
   const id = r.byte()
   if (id !== 0 && id !== 1) throw new Error('Unsupported Soul Fire message')
-  const fireType = r.resource()
+  const fireType = readResource(r)
   if (id === 1) {
     r.finish()
     return { kind: 'unregister', fireType }
@@ -33,8 +41,8 @@ function decodeSoulFirePacket (data) {
   const damage = r.take(4).readFloatBE()
   if (!Number.isFinite(damage)) throw new Error('Invalid Soul Fire damage')
   const invertHealAndHarm = r.bool()
-  const sourceBlock = r.bool() ? r.resource() : null
-  const campfireBlock = r.bool() ? r.resource() : null
+  const sourceBlock = r.bool() ? readResource(r) : null
+  const campfireBlock = r.bool() ? readResource(r) : null
   r.finish()
   return { kind: 'register', fireType, damage, invertHealAndHarm, sourceBlock, campfireBlock }
 }
