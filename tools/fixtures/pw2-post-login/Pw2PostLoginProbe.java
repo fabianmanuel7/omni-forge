@@ -163,6 +163,12 @@ public final class Pw2PostLoginProbe {
                     if ("1".equals(System.getenv("OMNI_PW2_ENTITY_TYPE"))) {
                         sample("entity-type", "omniforge.fixture.Pw2EntityTypeProbe", staged);
                     }
+                    if ("1".equals(System.getenv("OMNI_PW2_LOOTR_CART_NATIVE"))) {
+                        sample("lootr-cart-native", "omniforge.fixture.Pw2LootrCartProbe", staged, event.getServer());
+                    }
+                    if ("1".equals(System.getenv("OMNI_PW2_LOST_AETHER_HOLDERS"))) {
+                        sample("lost-aether-holders", "omniforge.fixture.Pw2LostAetherHolders", staged, event.getServer());
+                    }
                     if ("1".equals(System.getenv("OMNI_PW2_MOB_EFFECT"))) {
                         sample("mob-effect", "omniforge.fixture.Pw2MobEffectProbe", staged);
                     }

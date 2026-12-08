@@ -96,6 +96,16 @@ class Pw2SmallServerConfigProbe {
                 }
                 fields.put(key, "L:" + values);
             }
+            else if ((key.equals("blacklists.containerBlacklist") || key.equals("blacklists.slotBlacklist")) &&
+                value instanceof java.util.List<?> list && list.size() <= 4096) {
+                var values = new java.util.StringJoiner(",");
+                for (Object item : list) {
+                    if (!(item instanceof String row) || row.length() > 1024 || row.indexOf(0) >= 0)
+                        throw new IllegalArgumentException();
+                    values.add(HexFormat.of().formatHex(row.getBytes(StandardCharsets.UTF_8)));
+                }
+                fields.put(key, "S:" + list.size() + ":" + values);
+            }
             else if (value instanceof Integer number) fields.put(key, "I:" + number);
             else if (value instanceof Boolean flag) fields.put(key, flag ? "B:1" : "B:0");
             else if (value instanceof Double number && Double.isFinite(number))

@@ -5,6 +5,7 @@ const { createPw2SmallServerConfigs: create } = require('./pw2-small-server-conf
 const [charge, lost, xp] = ['charginggadgets-server.toml', 'lost_aether_content-server.toml', 'xptome-server.toml']
 const corpse = 'corpse-server.toml'
 const quarry = 'quarryplus-server.toml'
+const inventorySorter = 'inventorysorter-server.toml'
 const lrt = 'lrtactical-server.toml'
 const toms = 'toms_storage-server.toml'
 const elevator = 'elevatorid-server.toml'
@@ -16,8 +17,8 @@ const book = (max, rate) => 'store_until_previous_level=true\nretrieve_xp_orbs=f
   'retrieval_percentage=' + rate + '\nretrieve_until_next_level=true\nmax_xp=' + max
 const invalid = /Invalid or unsupported PW2 server config/
 
-test('eight exact stable versioned config readers only, no session-shared values or gameplay claims', () => {
-  assert.deepEqual(create().profile, { configurationFiles: { [charge]: '1.11.0', [lost]: '1.2.3', [xp]: '2.2.1', [elevator]: '1.20.1-1.9.2-forge', [toms]: '1.7.1', [lrt]: '0.4.4', [corpse]: '1.20.1-1.0.23', [quarry]: '1201.1.136' } })
+test('nine exact stable versioned config readers only, no session-shared values or gameplay claims', () => {
+  assert.deepEqual(create().profile, { configurationFiles: { [charge]: '1.11.0', [lost]: '1.2.3', [xp]: '2.2.1', [elevator]: '1.20.1-1.9.2-forge', [toms]: '1.7.1', [lrt]: '0.4.4', [corpse]: '1.20.1-1.0.23', [quarry]: '1201.1.136', [inventorySorter]: '23.0.11' } })
   assert.deepEqual(Object.keys(create().handlers), ['configurationFiles'])
   assert.equal(adapters[charge].load, create().handlers.configurationFiles[charge].load)
   assert.equal(adapters['forge-server.toml'], undefined)
@@ -186,4 +187,14 @@ test('Corpse does not merge or ignore unknown, duplicate, missing or mis-scoped 
     corpseDoc.replace('only_owner=true', 'time=31'), corpseDoc.replace('[corpse.access]', '[[corpse.access]]'),
     corpseDoc.replace(corpseRoot, '[corpse]\n' + corpseRoot)
   ]) assert.throws(() => load(corpse, doc), invalid)
+})
+
+test('Inventory Sorter config is an immutable typed snapshot, not a live gameplay blacklist', () => {
+  const bytes = '[blacklists]\ncontainerBlacklist=["ExampleMenu","ExampleMenu"]\nslotBlacklist=["example:slot","ë"]'
+  const a = load(inventorySorter, bytes)
+  const b = load(inventorySorter, bytes)
+  assert.deepEqual(a, { containerBlacklist: ['ExampleMenu', 'ExampleMenu'], slotBlacklist: ['example:slot', 'ë'] })
+  assert.ok(Object.isFrozen(a) && Object.isFrozen(a.containerBlacklist) && Object.isFrozen(a.slotBlacklist))
+  assert.notEqual(a, b)
+  assert.throws(() => load(inventorySorter, bytes + '\nother=true'), /Invalid or unsupported PW2 Inventory Sorter/)
 })

@@ -390,4 +390,15 @@ test('exact native config frames after 28 originals install typed per-session st
     assert.equal(unknown.failures[0].code, 'UNSUPPORTED_FORGE_CONFIGURATION')
     assert.equal(unknown.replies.length, 29)
     assert.equal(unknown.session.getLiveServerConfiguration(unknownName), undefined)
+
+    const badSorter = tailFixture({ policy, liveSmallServerConfigs: true })
+    badSorter.declare(allOrdered)
+    allOrdered.forEach((_, i) => badSorter.emit(i + 4, read('forge-registry-' + (i + 1) + '.bin')))
+    const sorter = 'inventorysorter-server.toml'
+    const malformed = Buffer.from('[blacklists]\ncontainerBlacklist=[]\nslotBlacklist=[12]\n')
+    badSorter.emit(32, Buffer.concat([integer(4), str(sorter), integer(malformed.length), malformed]))
+    assert.equal(badSorter.failures.length, 1)
+    assert.equal(badSorter.replies.length, 29)
+    assert.equal(badSorter.session.getLiveServerConfiguration(sorter), undefined)
+    assert.equal(policy.channels.has('inventorysorter:net'), false)
   })

@@ -1,0 +1,8 @@
+# Synthetic variations cover comments, trailing commas, exact class names and duplicates.
+[blacklists]
+containerBlacklist = [
+    "minecraft:generic_9x3",
+    "mod:menu",
+    "minecraft:generic_9x3",
+]
+slotBlacklist = ['a.Outer$Inner', "\u00e9.Example"] # exact strings, no normalization

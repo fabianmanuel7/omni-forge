@@ -1,0 +1,4 @@
+# Synthetic, not config copied from a server.
+[blacklists]
+containerBlacklist = []
+slotBlacklist = []

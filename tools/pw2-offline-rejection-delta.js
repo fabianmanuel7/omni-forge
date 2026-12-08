@@ -17,8 +17,7 @@ function exactNames (values) {
   return names
 }
 
-function verifyPw2OfflineRejectionDelta (consoleText, result, expectedRemoved) {
-  const expected = exactNames(expectedRemoved)
+function readPw2OfflineRejectionPair (consoleText, result) {
   if (typeof consoleText !== 'string' || Buffer.byteLength(consoleText) > MAX_LOG ||
       !/^\[[^\r\n]+\]: Stopping server[ \t]*\r?$/m.test(consoleText) ||
       /^.*PW2OfflineLab.*(?:joined the game|logged in with entity id).*$/m.test(consoleText)) {
@@ -37,7 +36,19 @@ function verifyPw2OfflineRejectionDelta (consoleText, result, expectedRemoved) {
       throw new Error('Forge refusals disagree with exact-stock diagnostic evidence')
     }
   }
-  const [referenceSet, candidateSet] = sets
+  return Object.freeze({
+    reference: Object.freeze([...sets[0]].sort()),
+    candidate: Object.freeze([...sets[1]].sort())
+  })
+}
+
+function verifyPw2OfflineRejectionDelta (consoleText, result, expectedRemoved) {
+  const expected = Array.isArray(expectedRemoved) && expectedRemoved.length === 0
+    ? new Set()
+    : exactNames(expectedRemoved)
+  const pair = readPw2OfflineRejectionPair(consoleText, result)
+  const referenceSet = new Set(pair.reference)
+  const candidateSet = new Set(pair.candidate)
   const removed = [...referenceSet].filter(name => !candidateSet.has(name)).sort()
   const added = [...candidateSet].filter(name => !referenceSet.has(name)).sort()
   if (added.length || removed.length !== expected.size || removed.some(n => !expected.has(n))) {
@@ -46,4 +57,4 @@ function verifyPw2OfflineRejectionDelta (consoleText, result, expectedRemoved) {
   return { reference: referenceSet.size, candidate: candidateSet.size, removed, added }
 }
 
-module.exports = { verifyPw2OfflineRejectionDelta }
+module.exports = { readPw2OfflineRejectionPair, verifyPw2OfflineRejectionDelta }

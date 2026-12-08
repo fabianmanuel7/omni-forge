@@ -1,7 +1,7 @@
 'use strict'
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { verifyPw2OfflineRejectionDelta: verify } = require('./pw2-offline-rejection-delta')
+const { readPw2OfflineRejectionPair: read, verifyPw2OfflineRejectionDelta: verify } = require('./pw2-offline-rejection-delta')
 const forge = '[12:20:40] [Netty Server IO #1/ERROR] [ne.mi.ne.NetworkRegistry/NETREGISTRY]: '
 const refused = (a, b) => 'irrelevant text\n' + forge + 'Channels [' + a +
   '] rejected their client side version number\r\n' + forge + 'Channels [' + b +
@@ -29,4 +29,14 @@ test('a missing stock boot, success, extra attempt or player login cannot be sum
   assert.throws(() => verify(input, bad, ['test:b']), /disagree/)
   bad.diagnostic = result().diagnostic; bad.diagnostic.spawned = true
   assert.throws(() => verify(input, bad, ['test:b']), /disagree/)
+})
+
+test('a reference/candidate control can persist sorted immutable native rejection names', () => {
+  const input = refused('test:b, test:a', 'test:a,test:b')
+  assert.deepEqual(verify(input, result(2, 2), []), { reference: 2, candidate: 2, removed: [], added: [] })
+  const pair = read(input, result(2, 2))
+  assert.deepEqual(pair, { reference: ['test:a', 'test:b'], candidate: ['test:a', 'test:b'] })
+  assert.ok(Object.isFrozen(pair) && Object.isFrozen(pair.candidate))
+  assert.throws(() => verify(refused('test:a,test:b', 'test:a,test:c'), result(2, 2), []), /difference/)
+  assert.throws(() => verify(input, result(2, 2)), /Invalid/)
 })

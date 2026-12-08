@@ -14,6 +14,7 @@ const elevator = 'elevatorid-server.toml'
 const toms = 'toms_storage-server.toml'
 const corpse = 'corpse-server.toml'
 const quarry = 'quarryplus-server.toml'
+const sorter = 'inventorysorter-server.toml'
 const corpseDoc = (age, skeleton, time, force, flag) => `death_storage_duration=${age}
 [corpse]
 skeleton_time=${skeleton}
@@ -48,6 +49,7 @@ function read (f, max) {
 }
 function changed () {
   return [
+    [sorter, '[blacklists]\ncontainerBlacklist=["","example.Menu","example.Menu"]\nslotBlacklist=["é","mod:slot"]'],
     [quarry, 'unworkableDimensions=[]'],
     [quarry, 'unworkableDimensions=["minecraft:the_nether","overworld","overworld", ]'],
     [quarry, "unworkableDimensions = [\n 'mod-id:custom/zone', # preserved order\n 'mod-id:custom/zone',\n 'minecraft:overworld'\n]"],
@@ -76,7 +78,9 @@ function projectionDigest (values) {
     for (const [k, v] of Object.entries(value)) {
       const key = path + k
       if (key === 'unworkableDimensions' && Array.isArray(v)) entries.push(key + '=L:' + JSON.stringify(v))
-      else if (v && typeof v === 'object') visit(key + '.', v)
+      else if (['blacklists.containerBlacklist', 'blacklists.slotBlacklist'].includes(key) && Array.isArray(v)) {
+        entries.push(key + '=S:' + v.length + ':' + v.map(s => Buffer.from(s).toString('hex')).join(','))
+      } else if (v && typeof v === 'object') visit(key + '.', v)
       else if (typeof v === 'boolean') entries.push(key + '=B:' + (v ? '1' : '0'))
       else if (key === 'retrieval_percentage' || key === 'throwable.flash_shield_cooldown') {
         const b = Buffer.alloc(8)
@@ -139,7 +143,7 @@ function compareDocs (docs, stockLibraries, java) {
   const input = Buffer.concat([size(docs.length), ...docs.flatMap(([, b]) => [size(b.length), b])])
   const expected = docs.map(([name, bytes]) => {
     const value = handlers[name].load(bytes)
-    return projectionDigest(name === toms ? value.document : value)
+    return projectionDigest(name === toms ? value.document : name === sorter ? { blacklists: value } : value)
   })
   const cp = PINNED.map(([rel, sha]) => {
     const jar = path.resolve(stockLibraries, rel)

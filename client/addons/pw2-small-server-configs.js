@@ -99,8 +99,13 @@ const singleTableConfigs = Object.fromEntries([
 ].map(([name, version, header, section, keys, project]) => [name, Object.freeze({
   version, load: makeLoader([[header, section, keys]], project)
 })]))
+const { PW2_INVENTORY_SORTER_CONFIG_NAME, parsePw2InventorySorterConfig } = require('../pw2-inventory-sorter-config')
 const configHandlers = Object.freeze({
   ...singleTableConfigs,
+  [PW2_INVENTORY_SORTER_CONFIG_NAME]: Object.freeze({
+    version: '23.0.11',
+    load: parsePw2InventorySorterConfig
+  }),
   'quarryplus-server.toml': require('./pw2-quarryplus-config').quarryPlusConfigHandler,
   'corpse-server.toml': Object.freeze({ version: '1.20.1-1.0.23', load: makeLoader([
     [null, null, { death_storage_duration: [-1, 2147483647] }],

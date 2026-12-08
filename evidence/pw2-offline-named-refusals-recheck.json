@@ -1,0 +1,57 @@
+{
+  "purpose": "Independently repeat the previous channel delta and export typed names from the two genuine Forge refusals.",
+  "pack": "Prehistoric World 2 9.3.0",
+  "forge": "47.4.20",
+  "stockServerJarCount": 303,
+  "activeServerJarsSha256": "40233469be757481479b3167f53f4a1ab14c0148fdf772d76aea7efbf22360b5",
+  "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+  "portScope": "127.0.0.1",
+  "enforcedSyntheticAllowlist": true,
+  "cleanShutdown": true,
+  "verifiedReconnect": false,
+  "serverRejectedChannelComparison": {
+    "reference": 72,
+    "candidate": 71,
+    "removed": [
+      "simplebedrockmodel:network"
+    ],
+    "added": []
+  },
+  "reference": {
+    "clientConstructed": true,
+    "socketOpens": 2,
+    "forgeModListProcessed": true,
+    "lastMilestone": "forge_registry",
+    "registryFrames": 11,
+    "lastRegistry": "twilightforest:enforcement",
+    "configFrames": 0,
+    "playMilestones": [],
+    "joined": false,
+    "spawned": false,
+    "keepalives": 0,
+    "sessionVerified": false,
+    "failure": {
+      "stage": "login",
+      "code": "CLIENT_ERROR"
+    }
+  },
+  "candidate": {
+    "clientConstructed": true,
+    "socketOpens": 2,
+    "forgeModListProcessed": true,
+    "lastMilestone": "forge_registry",
+    "registryFrames": 6,
+    "lastRegistry": "lrtactical:melee_type",
+    "configFrames": 0,
+    "playMilestones": [],
+    "joined": false,
+    "spawned": false,
+    "keepalives": 0,
+    "sessionVerified": false,
+    "failure": {
+      "stage": "login",
+      "code": "CLIENT_ERROR"
+    }
+  },
+  "rankedNames": "pw2-remaining-refusals-native.json"
+}
