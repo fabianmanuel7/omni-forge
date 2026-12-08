@@ -40,9 +40,10 @@ function forRegistry (registry, maxId) {
     return Object.freeze({ registry, count, getByName: name => byName.get(name), getById: id => byId.get(id) })
   }
 }
+const installPw2LiveMenuTypes = forRegistry('minecraft:menu', MAX_FORGE_ID)
 const installPw2LiveAugmentTypes = forRegistry(AUGMENTS, MAX_FORGE_ID)
 const installPw2LiveEnforcementTypes = forRegistry(ENFORCEMENT, MAX_FORGE_ID)
 // The original audited AE key codec admits a nonnegative signed-byte key ID.
 const installPw2LiveAeKeyTypes = forRegistry(AE_KEYS, 0x7f)
 
-module.exports = { installPw2LiveAugmentTypes, installPw2LiveEnforcementTypes, installPw2LiveAeKeyTypes }
+module.exports = { installPw2LiveMenuTypes, installPw2LiveAugmentTypes, installPw2LiveEnforcementTypes, installPw2LiveAeKeyTypes }

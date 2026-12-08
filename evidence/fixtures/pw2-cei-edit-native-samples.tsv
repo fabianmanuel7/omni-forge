@@ -1,0 +1,5 @@
+case	item	id	count	frameHex
+guide-empty	-	-1	0	000000000000
+guide-alloy	create:andesite_alloy	14646	3	000000000101b6720300
+blaze-empty	-	-1	0	010000000000ffffff8000003040
+blaze-tool	minecraft:iron_pickaxe	794	1	0100000001019a06010a000003000644616d6167650000000400000001ffffff8fff

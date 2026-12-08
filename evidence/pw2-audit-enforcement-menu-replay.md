@@ -53,3 +53,28 @@ and 12 after the existing first ten. Its first failure is frame 13,
 to PLAY. Without either proof, the corresponding frame still refuses.
 The unchanged ordinary session does not use these proofs or advertise
 additional capabilities.
+
+## Exact-stock live login identity view
+
+The separately gated loopback candidate can install only the ID/name
+mapping for `minecraft:menu` at registry position 12, after the previous
+eleven frames. It consults the authored names-only fingerprint, not old
+numeric IDs. A fresh instrumented stock boot independently reproduced
+the original 7,183-byte snapshot and the Java cross-registry object
+identity table. The 257 keys sorted as ASCII, one LF after each, hash to
+`84aba556b3c4472007586f884fe6ad907dee131914c687839e053127ab52b20d`.
+Only the test reads the [list of names](fixtures/pw2-menu-names.txt).
+The detached screen verifier does not accept the live view.
+
+To recheck, export `OMNI_PW2_LIVE_MENU_DIR` pointing to the new
+`pw2-stock-post-frames` directory from a run with the requirements,
+registry-frames and menu-types switches enabled:
+
+```sh
+node --test client/pw2-live-menu-registry.test.js client/pw2-live-block-entities.test.js
+```
+
+The test passes stock registry payloads 1–13 through the diagnostic
+login code in memory; a substituted name in frame 12 must be refused
+without acknowledging it. This does not demonstrate entry, actual
+in-world menu traffic or the ability to open/click a menu.

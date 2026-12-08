@@ -768,7 +768,7 @@ function readSnapshot (r) {
 function attachFml3 (client, { inventory, policy, onFailure, report, localPlayObservers, localLoginExtensions,
   localStockForgeQueueReplay, localTierOrderDecoder, livePw2TierOrderDecoder, localDatapackBatch, localSessionCommands, liveSessionCommands,
   localMobRegistryEvidence, liveMoaInstaller, liveVillagerProfessionInstaller, localInventoryRegistryEvidence,
-  liveItemInstaller, livePotionInstaller, liveMeleeTypeInstaller, liveBlockEntityInstaller, liveSmallRegistries,
+  liveItemInstaller, livePotionInstaller, liveMeleeTypeInstaller, liveBlockEntityInstaller, liveSmallRegistries, liveMenus,
   localBlockEntityRegistryEvidence, localMeleeTypeRegistryEvidence, localAugmentRegistryEvidence,
   localEnforcementRegistryEvidence, localMenuRegistryEvidence, localAeKeyRegistryEvidence, localFluidRegistryEvidence,
   localAetherAdvancementSoundRegistryEvidence, localRecipeSerializerRegistryEvidence, localSoundEventRegistryEvidence,
@@ -782,6 +782,13 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     (localDatapackBatch !== require('./addons/pw2-datapack-batch').PW2_DATAPACK_BATCH ||
      policy.datapackRegistries?.size)) {
     throw new Error('Expected an exclusive original PW2 batch decoder')
+  }
+  const craftChannel = 'crafting_on_a_stick:main'
+  const craft = policy.identity === 'pw2-9.3.0-login-candidate' ? policy.channels.get(craftChannel) : undefined
+  if (craft && (!localDatapackBatch || localStockForgeQueueReplay !== undefined ||
+      client.version !== '1.20.1' || client.omniLoopbackDiagnostic !== true || typeof client.setSocket !== 'function' ||
+      localPlayObservers?.has(craftChannel) || localLoginExtensions?.has(craftChannel))) {
+    throw new Error('Expected exclusive stock loopback PW2 Crafting on a Stick sender')
   }
   if (livePw2TierOrderDecoder !== undefined &&
       (livePw2TierOrderDecoder !== require('./addons/pw2-tier-sorting').decodePw2LiveTierOrder ||
@@ -852,6 +859,13 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     liveSmallInstallers = new Map([[AUGMENT_TYPES, small.installPw2LiveAugmentTypes],
       [TF_ENFORCEMENT, small.installPw2LiveEnforcementTypes], [AE_KEY_TYPES, small.installPw2LiveAeKeyTypes]])
     liveSmallViews = new Map()
+  }
+  if (liveMenus !== undefined) {
+    if (liveMenus !== true || !liveSmallInstallers || localMenuRegistryEvidence !== undefined || policy.registries.has(MENU_TYPES)) {
+      throw new Error('Expected the exclusive stock loopback PW2 menu identity installer')
+    }
+    // Appendix to the ordered login identity lane only; not a screen/container receiver.
+    liveSmallInstallers.set(MENU_TYPES, require('./pw2-live-small-registries').installPw2LiveMenuTypes)
   }
   let liveBlockEntityView
   const liveInventory = liveItemInstaller ? new Map() : null
@@ -1146,6 +1160,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
         if (remote.channels.get(name) !== post.version) {
           fail('forge_login', 'NEGOTIATION_INVENTORY_CHANGED', 'Post-list login channel missing from ModList: ' + name)
         }
+      }
+      if (craft && remote.channels.get(craftChannel) !== craft.version) {
+        fail('forge_login', 'NEGOTIATION_INVENTORY_CHANGED', 'PW2 ModList missing the audited Crafting on a Stick version')
       }
       if (livePw2TierOrderDecoder && remote.channels.get(TIER_CHANNEL) !== TIER_VERSION) {
         fail('forge_login', 'NEGOTIATION_INVENTORY_CHANGED', 'PW2 ModList missing the audited Forge tier version')
@@ -1453,6 +1470,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       requireSocketFreeTypeReplay()
       fail('forge_play', 'UNSUPPORTED_PLAY_CHANNEL', 'PW2 catalog proofs do not permit PLAY handlers')
     }
+    if (craft && packet.channel === craftChannel) {
+      fail('forge_play', 'INVALID_PW2_CRAFT_DIRECTION', 'Crafting on a Stick has no clientbound PLAY messages')
+    }
     if (packet.channel === 'minecraft:register' || packet.channel === 'minecraft:unregister') return
     if (isLoginOnlyChannel(packet.channel)) {
       fail('forge_play', 'UNSUPPORTED_PLAY_CHANNEL', 'Login-only channel in PLAY: ' + packet.channel)
@@ -1490,6 +1510,9 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   }))
 
   return {
+    canSendPw2CraftingOnAStick () {
+      return Boolean(craft && !failed && batchInstalled && client.state === 'play' && negotiated.get(craftChannel) === craft.version)
+    },
     getLiveTierOrder () { return livePw2TierOrderDecoder ? tierOrder : undefined },
     closeLiveTierOrder,
     consumeLiveCommandTree (bytes) {
@@ -1566,7 +1589,10 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       return liveInventory?.get(name)
     },
     getLiveSmallRegistry (name) {
-      return liveSmallViews?.get(name)
+      return name === MENU_TYPES ? undefined : liveSmallViews?.get(name)
+    },
+    getLiveMenuRegistry () {
+      return liveSmallViews?.get(MENU_TYPES)
     },
     getLiveBlockEntityRegistry () {
       return liveBlockEntityView

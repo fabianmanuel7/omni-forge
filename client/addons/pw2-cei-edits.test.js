@@ -64,21 +64,48 @@ test('CEI rejects excess bytes, malformed slots, invalid registry lookup, or any
   assert.throws(() => createPw2CeiSampleCodec(view).decode(frame), /identity/)
 })
 
-const dir = process.env.OMNI_PW2_CEI_SAMPLE_DIR
-test('four same-boot registered Java writers and packet constructors agree with both JS directions', { skip: !dir }, () => {
-  const lines = readFileSync(join(dir, 'cei-edit-samples.tsv'), 'ascii').trimEnd().split('\n')
+function checkNativeCases (bytes, itemView) {
+  assert.ok(bytes.length <= 4096 && bytes.length > 0)
+  const lines = bytes.toString('ascii').trimEnd().split('\n')
   assert.equal(lines.shift(), 'case\titem\tid\tcount\tframeHex')
   const cases = lines.map(s => s.split('\t'))
   assert.deepEqual(cases.map(c => c[0]), ['guide-empty', 'guide-alloy', 'blaze-empty', 'blaze-tool'])
-  const codec = createPw2CeiSampleCodec(makeView(cases.filter(c => c[1] !== '-').map(c => [+c[2], c[1]])))
+  const codec = createPw2CeiSampleCodec(itemView ?? makeView(cases.filter(c => c[1] !== '-').map(c => [+c[2], c[1]])))
   const specs = [[0, 0, '-', 0, null], [0, 1, 'create:andesite_alloy', 3, null],
     [1, 0, '-', 0, { x: -2, y: 64, z: 3 }], [1, 1, 'minecraft:iron_pickaxe', 1, { x: 7, y: -1, z: -8 }]]
   cases.forEach(([label, item, id, count, hex], i) => {
+    assert.equal(item, specs[i][2]); assert.equal(+count, specs[i][3])
     const raw = Buffer.from(hex, 'hex')
     assert.equal(raw.toString('hex'), hex)
     const v = codec.decode(raw)
     assert.deepEqual([v.id, v.index, v.stack?.name ?? '-', v.stack?.count ?? 0, v.position], specs[i])
-    assert.equal(v.stack?.id ?? -1, +id); assert.equal(v.stack?.shareTagBytes > 0, label === 'blaze-tool')
+    assert.equal(v.stack?.id ?? -1, +id); assert.equal(v.stack?.count ?? 0, +count)
+    assert.equal(v.stack?.shareTagBytes > 0, label === 'blaze-tool')
     assert.deepEqual(codec.encode(v), raw)
   })
+}
+
+test('replay the four published original CEI writer/reader samples without a server', () => {
+  checkNativeCases(readFileSync(join(__dirname, '../../evidence/fixtures/pw2-cei-edit-native-samples.tsv')))
+})
+
+const dir = process.env.OMNI_PW2_CEI_SAMPLE_DIR
+test('repeat against a newly booted original Forge writer/reader', { skip: !dir }, () => {
+  checkNativeCases(readFileSync(join(dir, 'cei-edit-samples.tsv')))
+})
+
+test('same-boot CEI item IDs agree with the independent original Forge item snapshot', {
+  skip: process.env.OMNI_PW2_CEI_VERIFY_ITEM_FRAME !== '1'
+}, () => {
+  assert.ok(dir, 'Set OMNI_PW2_CEI_SAMPLE_DIR to the combined CEI + registry-frame capture')
+  const { Reader } = require('../codecs')
+  const { readSnapshot } = require('../fml3')
+  const { installPw2LiveItems } = require('./pw2-item-inventory')
+  const r = new Reader(readFileSync(join(dir, 'forge-registry-4.bin')))
+  assert.equal(r.count(255), 3)
+  assert.equal(r.resource(), 'minecraft:item')
+  assert.equal(r.bool(), true)
+  const view = installPw2LiveItems(readSnapshot(r))
+  assert.equal(view.count, 17064)
+  checkNativeCases(readFileSync(join(dir, 'cei-edit-samples.tsv')), view)
 })

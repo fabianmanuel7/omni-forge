@@ -26,11 +26,12 @@ function verifyPw2CandidateInventory (inventory) {
   return sha
 }
 
-function createPw2CandidateProfile ({ liveSereneSeasons = false, liveGlitchCore = false, liveWitherSpawnAnimation = false, liveConfigLib = false } = {}) {
+function createPw2CandidateProfile ({ liveSereneSeasons = false, liveGlitchCore = false, liveWitherSpawnAnimation = false, liveConfigLib = false, liveCraftingOnAStick = false } = {}) {
   if (typeof liveSereneSeasons !== 'boolean') throw new TypeError('Expected a boolean Serene Seasons opt-in')
   if (typeof liveGlitchCore !== 'boolean') throw new TypeError('Expected a boolean GlitchCore opt-in')
   if (typeof liveWitherSpawnAnimation !== 'boolean') throw new TypeError('Expected a boolean Wither opt-in')
   if (typeof liveConfigLib !== 'boolean') throw new TypeError('Expected a boolean ConfigLib opt-in')
+  if (typeof liveCraftingOnAStick !== 'boolean') throw new TypeError('Expected a boolean Crafting on a Stick opt-in')
   const channels = {}
   const factories = {}
   if (liveSereneSeasons) {
@@ -52,6 +53,11 @@ function createPw2CandidateProfile ({ liveSereneSeasons = false, liveGlitchCore 
     const { CHANNEL, VERSION, createPw2LiveConfigLibHandler } = require('./addons/pw2-supermartijn')
     channels[CHANNEL] = VERSION
     factories[CHANNEL] = createPw2LiveConfigLibHandler
+  }
+  if (liveCraftingOnAStick) {
+    const { CHANNEL, VERSION, createPw2CraftingOnAStickHandler } = require('./addons/pw2-crafting-on-a-stick')
+    channels[CHANNEL] = VERSION
+    factories[CHANNEL] = createPw2CraftingOnAStickHandler
   }
   const hasPlay = Object.keys(channels).length !== 0
   return Object.freeze({

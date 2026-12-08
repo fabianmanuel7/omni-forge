@@ -151,3 +151,32 @@ reset after enforcement. It did not receive the menu or AE2 identity
 snapshot, nor any ConfigLib or tier PLAY packet. There was no
 join, spawn, keepalive or reconnect. Both Forge boots shut down cleanly.
 See the [same-boot comparison and separate native writer evidence](pw2-offline-configlib-tier-recheck.json).
+
+## Crafting on a Stick and menu identities
+
+The exact candidate can negotiate Crafting on a Stick v1.0.0. Its only
+packet is an explicit zero-argument, serverbound Curios action. The action
+is unavailable until the session has negotiated that version and confirmed
+its position after PLAY, and it is revoked at disconnect. Normal startup
+never sends it, including the real-server diagnostic. The headless client
+still does not implement Curios itself.
+
+A separate exact native Forge writer run confirmed 257 menu identities.
+The login opt-in validates their full names and uses only the IDs received
+on that connection; it does not authorize opening menus, slots, or click
+semantics. Original frames #1–13 were also replayed successfully through
+the login state machine off socket. The same native run verified four
+Create Enchantment Industry samples against the original Forge writer and
+reader. CEI stays detached and is not advertised. See the [menu audit](pw2-audit-enforcement-menu-replay.md),
+[Crafting on a Stick codec](pw2-crafting-on-a-stick-codec.md) and
+[CEI native samples](pw2-cei-edit-codec.md).
+
+On the separate disposable stock boot, the reference and candidate were
+tested on the same server. Forge removed only Crafting on a Stick from
+its actual version-rejection list (86 to 85). The candidate then accepted
+all 257 menu identities and both AE2 key-type identities on its real
+socket, reaching past the reference's Twilight Forest snapshot. The
+candidate disconnected with EPIPE before fluids; there was no PLAY,
+join, position confirmation, keepalive or successful reconnect. No
+Crafting on a Stick action was sent. Both lab servers shut down cleanly.
+See the [same-boot socket comparison](pw2-offline-crafting-menu-recheck.json).

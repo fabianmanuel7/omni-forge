@@ -175,6 +175,16 @@ function buildPolicy (profile = {}, handlers = {}) {
     }
     playHandlers = { ...playHandlers, [configLibChannel]: createPw2LiveConfigLibHandler() }
   }
+  const craftChannel = 'crafting_on_a_stick:main'
+  if (identity === 'pw2-9.3.0-login-candidate' && Object.hasOwn(channels, craftChannel)) {
+    const { VERSION, createPw2CraftingOnAStickHandler } = require('./addons/pw2-crafting-on-a-stick')
+    if (channels[craftChannel] !== VERSION || !Object.hasOwn(playHandlers, craftChannel) ||
+        playHandlers[craftChannel] !== createPw2CraftingOnAStickHandler ||
+        Object.hasOwn(earlyLogin, craftChannel) || Object.hasOwn(postLogin, craftChannel)) {
+      fail('config', 'HANDLER_MISSING', 'Expected the audited PW2 send-only Crafting on a Stick factory.')
+    }
+    playHandlers = { ...playHandlers, [craftChannel]: createPw2CraftingOnAStickHandler() }
+  }
   const installed = verifyMaps(channels, playHandlers, h => typeof h.play === 'function', 'channel')
   const early = verifyMaps(earlyLogin, handlers.earlyLogin ?? {}, h => typeof h.decode === 'function' &&
     boundedBytes(h.maxBytes) && (h.reply === 'none' ? h.maxReplyBytes === undefined :

@@ -71,6 +71,9 @@ function normalize (input = {}) {
       (options.pw2LiveSmallRegistries !== true || options.pw2LiveBlockEntities !== true)) {
     fail('config', 'INVALID_PW2_SMALL_REGISTRY_MODE', 'PW2 small registry sync requires the isolated live block entity diagnostic.')
   }
+  if (options.pw2LiveMenus !== undefined && (options.pw2LiveMenus !== true || options.pw2LiveSmallRegistries !== true)) {
+    fail('config', 'INVALID_PW2_MENU_MODE', 'PW2 menu identities require the isolated live small registry diagnostic.')
+  }
   if (options.pw2LiveTierOrder !== undefined &&
       (options.pw2LiveTierOrder !== true || options.pw2LiveDatapacks !== true)) {
     fail('config', 'INVALID_PW2_TIER_MODE', 'PW2 tier sync requires the isolated live datapack diagnostic.')
@@ -170,6 +173,12 @@ async function runSession (input, dependencies = {}) {
   const glitchCore = pw2Candidate ? policy.channels.get('glitchcore:config_sync') : undefined
   const wither = pw2Candidate ? policy.channels.get('wither_spawn_animation:wither_spawn_animation') : undefined
   const configLib = pw2Candidate ? policy.channels.get('supermartijn642configlib:sync_configs') : undefined
+  const craftChannel = 'crafting_on_a_stick:main'
+  const craft = pw2Candidate ? policy.channels.get(craftChannel) : undefined
+  if ((craft && options.pw2LiveDatapacks !== true) ||
+      (options.onPw2CraftingActions !== undefined && (!craft || typeof options.onPw2CraftingActions !== 'function'))) {
+    fail('config', 'INVALID_PW2_CRAFT_MODE', 'Crafting on a Stick controls require the exact stock loopback candidate.')
+  }
   if (serene && options.pw2LiveDatapacks !== true) {
     fail('config', 'INVALID_PW2_SERENE_MODE', 'PW2 Serene Seasons receiver requires the isolated stock diagnostic.')
   }
@@ -236,6 +245,8 @@ async function runSession (input, dependencies = {}) {
     let settled = false
     let joined = false
     let spawned = false
+    let craftPositionConfirmed = false
+    let craftWindow = null
     let timer
     let started
     let keepalives = 0
@@ -250,6 +261,7 @@ async function runSession (input, dependencies = {}) {
       glitchCore?.reset()
       wither?.disconnect()
       configLib?.disconnect()
+      craft?.disconnect()
       fml?.closeLiveTierOrder()
       clearTimeout(timer)
       options.signal?.removeEventListener('abort', onSignal)
@@ -335,7 +347,17 @@ async function runSession (input, dependencies = {}) {
           liveMeleeTypeInstaller: options.pw2LiveLrtMelee ? require('./addons/pw2-lrt-melee').installPw2LiveMeleeType : undefined,
           liveBlockEntityInstaller: options.pw2LiveBlockEntities
             ? require('./pw2-live-block-entities').installPw2LiveBlockEntities : undefined,
-          liveSmallRegistries: options.pw2LiveSmallRegistries })
+          liveSmallRegistries: options.pw2LiveSmallRegistries, liveMenus: options.pw2LiveMenus })
+        if (craft && options.onPw2CraftingActions) {
+          const actions = craft.bind(data => {
+            if (settled || !joined || !spawned || !craftPositionConfirmed || craftWindow !== null ||
+                !fml.canSendPw2CraftingOnAStick()) {
+              fail('forge_play', 'PW2_CRAFT_NOT_READY', 'Crafting on a Stick requires negotiated, spawned PLAY with no observed open screen.')
+            }
+            client.write('custom_payload', { channel: craftChannel, data })
+          })
+          options.onPw2CraftingActions(actions)
+        }
         if (options.pw2LiveCommands) attachPw2PlayCommandParser(client, bytes => {
           if (settled || !joined) fail('forge_play', 'INVALID_PW2_COMMAND_TREE', 'No accepted PW2 PLAY login')
           return fml.consumeLiveCommandTree(bytes)
@@ -391,6 +413,20 @@ async function runSession (input, dependencies = {}) {
       })
     } else client.on('login', onPlayLogin)
 
+    if (craft && options.onPw2CraftingActions) {
+      client.on('respawn', () => { craftPositionConfirmed = false; craftWindow = null })
+      for (const name of ['open_window', 'open_horse_window']) {
+        client.on(name, packet => {
+          craftWindow = Number.isInteger(packet?.windowId) && packet.windowId > 0 ? packet.windowId : -1
+        })
+      }
+      client.on('close_window', packet => {
+        if (craftWindow > 0 && packet?.windowId === craftWindow) craftWindow = null
+      })
+      // No observable close packet for these local UIs. Stay conservative
+      // until a new world/session or a subsequent tracked container replaces it.
+      for (const name of ['open_book', 'open_sign_entity']) client.on(name, () => { craftWindow = -1 })
+    }
     if (serene) client.on('respawn', packet => {
       if (settled || !joined) return
       try { serene.setCurrentDimension(packet.worldName) } catch (err) {
@@ -411,6 +447,7 @@ async function runSession (input, dependencies = {}) {
       }
       client.write('teleport_confirm', { teleportId: packet.teleportId })
       teleports++
+      if (craft) craftPositionConfirmed = true
       if (!spawned) {
         spawned = true
         started = Date.now()

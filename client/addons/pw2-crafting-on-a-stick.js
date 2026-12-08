@@ -22,4 +22,29 @@ function decodePw2CraftingOnAStickServerbound (packet) {
   return OPEN_CURIOS
 }
 
-module.exports = { CHANNEL, VERSION, MOD_SHA256, OPEN_CURIOS, encodePw2CraftingOnAStickAction, decodePw2CraftingOnAStickServerbound }
+// A fresh, revocable lease per runSession. Retaining a closed control must
+// not retain the network session, its registries or its socket.
+function createPw2CraftingOnAStickHandler () {
+  let send
+  let closed = false
+  const actions = Object.freeze({
+    openCurios () {
+      if (arguments.length !== 0) throw new Error('openCurios takes no arguments')
+      if (!send || closed) throw new Error('No active Crafting on a Stick connection')
+      send(encodePw2CraftingOnAStickAction(OPEN_CURIOS))
+    }
+  })
+  return Object.freeze({
+    version: VERSION,
+    play () { throw new Error('Crafting on a Stick has no clientbound PLAY messages') },
+    bind (sendIfSpawned) {
+      if (send || closed || typeof sendIfSpawned !== 'function') throw new Error('Invalid Crafting on a Stick control binding')
+      send = sendIfSpawned
+      return actions
+    },
+    disconnect () { closed = true; send = undefined }
+  })
+}
+
+module.exports = { CHANNEL, VERSION, MOD_SHA256, OPEN_CURIOS, encodePw2CraftingOnAStickAction,
+  decodePw2CraftingOnAStickServerbound, createPw2CraftingOnAStickHandler }

@@ -34,8 +34,8 @@ function readPort (value) {
   return Number(value)
 }
 
-async function attempt (port, diagnosticJoin, { datapacks = false, commands = false, moa = false, serene = false, villagers = false, glitchCore = false, items = false, potions = false, lrtMelee = false, blockEntities = false, wither = false, configLib = false, tierOrder = false, smallRegistries = false } = {}) {
-  const { profile, handlers } = createPw2CandidateProfile({ liveSereneSeasons: serene, liveGlitchCore: glitchCore, liveWitherSpawnAnimation: wither, liveConfigLib: configLib })
+async function attempt (port, diagnosticJoin, { datapacks = false, commands = false, moa = false, serene = false, villagers = false, glitchCore = false, items = false, potions = false, lrtMelee = false, blockEntities = false, wither = false, configLib = false, tierOrder = false, smallRegistries = false, menus = false, craftingOnAStick = false } = {}) {
+  const { profile, handlers } = createPw2CandidateProfile({ liveSereneSeasons: serene, liveGlitchCore: glitchCore, liveWitherSpawnAnimation: wither, liveConfigLib: configLib, liveCraftingOnAStick: craftingOnAStick })
   const protocol = requireClient('minecraft-protocol')
   const policy = buildPolicy(profile, handlers)
   let statusSha256
@@ -61,6 +61,8 @@ async function attempt (port, diagnosticJoin, { datapacks = false, commands = fa
   let blockEntityEntriesApplied = 0
   let configLibEntriesApplied = 0
   let tierOrderEntriesApplied = 0
+  let menuEntriesApplied = 0
+  let aeKeyEntriesApplied = 0
   let observedBlockEntityCatalog
   const earlyLogin = []
   const appliedRegistries = []
@@ -79,6 +81,8 @@ async function attempt (port, diagnosticJoin, { datapacks = false, commands = fa
       }
     }
     if (event === 'pw2_configlib_sync_applied') configLibEntriesApplied = fields.entries
+    if (event === 'forge_registry' && fields.name === 'minecraft:menu') menuEntriesApplied = fields.entries
+    if (event === 'forge_registry' && fields.name === 'ae2:keytypes') aeKeyEntriesApplied = fields.entries
     if (event === 'forge_tiers_synced') tierOrderEntriesApplied = fields.tiers
     if (event === 'pw2_glitchcore_config_applied') glitchCoreDocumentsApplied++
     if (event === 'forge_command_schema') commandRegistryEntriesApplied = fields.entries
@@ -111,6 +115,7 @@ async function attempt (port, diagnosticJoin, { datapacks = false, commands = fa
       ...(blockEntities ? { pw2LiveBlockEntities: true } : {}),
       ...(tierOrder ? { pw2LiveTierOrder: true } : {}),
       ...(smallRegistries ? { pw2LiveSmallRegistries: true } : {}),
+      ...(menus ? { pw2LiveMenus: true } : {}),
       profile, timeout: 25, duration: 35, requireKeepalive: true, report
     }, {
       handlers,
@@ -146,13 +151,13 @@ async function attempt (port, diagnosticJoin, { datapacks = false, commands = fa
     diagnosticJoin, pw2LiveDatapacks: datapacks, pw2LiveCommands: commands, pw2LiveMoa: moa, liveSereneSeasons: serene,
     pw2LiveVillagerProfessions: villagers, liveGlitchCore: glitchCore, pw2LiveItems: items, pw2LivePotions: potions,
     pw2LiveLrtMelee: lrtMelee, pw2LiveBlockEntities: blockEntities, liveWitherSpawnAnimation: wither,
-    liveConfigLib: configLib, pw2LiveTierOrder: tierOrder, pw2LiveSmallRegistries: smallRegistries,
+    liveConfigLib: configLib, pw2LiveTierOrder: tierOrder, pw2LiveSmallRegistries: smallRegistries, pw2LiveMenus: menus, liveCraftingOnAStick: craftingOnAStick,
     statusSha256, required, missing, clientConstructed, socketOpens,
     joined, spawned, keepalives, earlyLogin, appliedRegistries,
     datapackNamesOffered, datapackNamesValidated, datapackRegistriesDecoded, forgeModListProcessed, commandRegistryEntriesApplied,
     commandTreesDecoded, commandTreeNodes,
     villagerProfessionsApplied, glitchCoreDocumentsApplied, itemEntriesApplied, potionEntriesApplied, lrtMeleeEntriesApplied,
-    blockEntityEntriesApplied, observedBlockEntityCatalog, configLibEntriesApplied, tierOrderEntriesApplied,
+    blockEntityEntriesApplied, observedBlockEntityCatalog, configLibEntriesApplied, tierOrderEntriesApplied, menuEntriesApplied, aeKeyEntriesApplied,
     lastMilestone, sessionVerified, failure
   }
 }
@@ -181,22 +186,24 @@ async function main (args) {
   const lrtMeleeConfig = { ...potionConfig, lrtMelee: true }
   const blockEntityConfig = { ...lrtMeleeConfig, blockEntities: true }
   const witherConfig = { ...blockEntityConfig, wither: true }
-  const newest = { ...witherConfig, configLib: true, tierOrder: true, smallRegistries: true }
+  const referenceConfig = { ...witherConfig, configLib: true, tierOrder: true, smallRegistries: true }
+  const newest = { ...referenceConfig, menus: true, craftingOnAStick: true }
   const ladder = {}
   if (process.env.OMNI_PW2_OFFLINE_LATEST_ONLY !== '1') {
     for (const [key, config] of Object.entries({
       legacyDiagnostic: {}, datapackDiagnostic: datapackConfig, commandsDiagnostic: commandsConfig,
       moaDiagnostic: moaConfig, villagerDiagnostic: villagerConfig, itemDiagnostic: itemConfig,
-      potionDiagnostic: potionConfig, lrtMeleeDiagnostic: lrtMeleeConfig, blockEntityDiagnostic: blockEntityConfig
+      potionDiagnostic: potionConfig, lrtMeleeDiagnostic: lrtMeleeConfig, blockEntityDiagnostic: blockEntityConfig,
+      witherDiagnostic: witherConfig
     })) ladder[key] = await attempt(port, true, config)
   }
-  const witherDiagnostic = await attempt(port, true, witherConfig)
+  const referenceDiagnostic = await attempt(port, true, referenceConfig)
   const diagnostic = await attempt(port, true, newest)
   const diagnosticRepeat = diagnostic.sessionVerified ? await attempt(port, true, newest) : undefined
   console.log(JSON.stringify({
     mode: 'offline-loopback', joinVerified: false, diagnosticSpawnVerified: diagnostic.spawned,
     diagnosticReconnectVerified: diagnosticRepeat?.sessionVerified === true,
-    normal, ...ladder, witherDiagnostic, diagnostic, diagnosticRepeat
+    normal, ...ladder, referenceDiagnostic, diagnostic, diagnosticRepeat
   }))
 }
 

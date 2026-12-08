@@ -22,3 +22,27 @@ modded item samples. Never call gameplay handlers. Then use
 `OMNI_PW2_CEI_SAMPLE_DIR=<captured-frames> node --test client/addons/pw2-cei-edits.test.js`
 to compare JS fields and independent re-encodes. The ordinary tests do not
 claim a transformed Forge run or live channel use without those fixtures.
+
+## Original Forge run
+
+A clean, isolated boot of the 303 stock PW2 server JARs exercised both
+registered writers and both original packet constructors. Java decoded and
+re-encoded each result byte for byte. No player connected and no gameplay
+handler was invoked. The four [reference frames](fixtures/pw2-cei-edit-native-samples.tsv)
+cover an empty stack and three andesite-alloy items in the guide packet,
+and an empty stack and a damage-4 iron pickaxe at two distinct signed
+positions in the blaze packet. The TSV SHA-256 is
+`669831bd75d0ff22d4ff1955177b9f6ab31d935e2e4643e318105a18c4130a7a`.
+
+A second check resolved both nonempty item IDs through the independent
+`minecraft:item` snapshot emitted by that same boot (17,064 entries).
+The JS decoder and encoder reproduced the four Java frames against this
+item view. The committed sample IDs are historical evidence, not a registry
+to install on another connection. These results do not demonstrate any
+network send, UI, or admission.
+
+To repeat both checks in one run, add `OMNI_PW2_REGISTRY_FRAMES=1` to the
+CEI capture above. Run the test with `OMNI_PW2_CEI_SAMPLE_DIR` pointing at
+that boot's `pw2-stock-post-frames` and `OMNI_PW2_CEI_VERIFY_ITEM_FRAME=1`.
+Without these environment variables, the committed-sample replay still
+runs; the two new-boot checks are marked skipped.

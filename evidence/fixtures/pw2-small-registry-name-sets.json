@@ -19,5 +19,12 @@
     "namesSha256": "8aa2cf48dfb45838d8baa709f4a9f3acb3b5a839fe4882e2af88dcda244b0f7e",
     "nativeRowsSha256": "0b02fea2aa2be7b8a1404cb788da0809d6bdc656db0515094faeb4f33e120f52",
     "nativeFrameSha256": "f677e98ea5cf296d08d1fd14dec94093b09edc152eed31b112a106f932bc29fe"
+  },
+  "minecraft:menu": {
+    "count": 257,
+    "nativeOrdinal": 12,
+    "namesSha256": "84aba556b3c4472007586f884fe6ad907dee131914c687839e053127ab52b20d",
+    "nativeRowsSha256": "100bfe1c77efc226803d5456216aea6feca164381d0a90362de281864f473ee1",
+    "nativeFrameSha256": "a63e985c1d6586b5c24c31a8146ee52452dba3e519bd78889fe65a6e29f84195"
   }
 }
