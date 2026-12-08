@@ -210,7 +210,8 @@ function buildPolicy (profile = {}, handlers = {}) {
       ['jearchaeology:jea', () => require('./addons/pw2-jearchaeology'), 'createPw2LiveJeArchaeologyHandler'],
       ['easymagic:1', () => require('./addons/pw2-easy-magic'), 'createPw2LiveEasyMagicHandler'],
       ['simplebedrockmodel:network', () => require('./addons/pw2-simplebedrock'), 'createPw2LiveSimpleBedrockHandler'],
-      ['createaddition:main', () => require('./addons/pw2-createaddition'), 'createPw2LiveCreateAdditionHandler']
+      ['createaddition:main', () => require('./addons/pw2-createaddition'), 'createPw2LiveCreateAdditionHandler'],
+      ['bountiful:select_bounty', () => require('./addons/pw2-bountiful-board'), 'createPw2BountifulBoardSelectHandler']
     ]
     for (const [name, load, factoryKey] of receivers) {
       if (!Object.hasOwn(channels, name)) continue

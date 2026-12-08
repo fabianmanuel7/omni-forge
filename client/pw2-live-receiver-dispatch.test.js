@@ -280,3 +280,33 @@ test('CreateAddition is exact-version headless receive only and never sends a go
     handlers: saved.handlers, protocol: { ping () { assert.fail('Receiver escaped exact lab gate') } }
   }), { code: 'INVALID_PW2_RECEIVER_MODE' })
 })
+
+test('Bountiful board selection is a stock-loopback no-input capability only', async () => {
+  const name = 'bountiful:select_bounty'
+  const saved = createPw2CandidateProfile({ liveBountifulBoardSelect: true })
+  const { loginOnly, ...profile } = saved.profile
+  assert.deepEqual(profile.channels, { [name]: '1' })
+  assert.equal(createPw2CandidateProfile().profile.channels?.[name], undefined)
+  assert.throws(() => createPw2CandidateProfile({ liveBountifulBoardSelect: 'true' }), /boolean/)
+  assert.throws(() => buildPolicy(profile, { channels: { [name]: { version: '1', play () {} } } }),
+    { code: 'HANDLER_MISSING' })
+  const build = () => buildPolicy(profile, { channels: saved.handlers.channels })
+  assert.throws(() => lab({ policy: build() }, { omniLoopbackDiagnostic: false }), /exclusive stock loopback/)
+  assert.throws(() => lab({ policy: build(), localPlayObservers: new Map([[name, () => {}]]) }), /exclusive stock loopback/)
+  const missing = lab({ policy: build() }); missing.negotiate([])
+  assert.equal(missing.failures[0].code, 'NEGOTIATION_INVENTORY_CHANGED')
+  assert.equal(missing.sent.length, 0)
+  const early = lab({ policy: build() }); early.negotiate([[name, '1']])
+  early.client.emit('custom_payload', { channel: name, data: Buffer.of(0) })
+  assert.equal(early.failures[0].code, 'INVALID_PW2_RECEIVER_PHASE')
+  assert.equal(early.sent.length, 1)
+  const f = lab({ policy: build() }); f.negotiate([[name, '1']]); f.makePlay()
+  assert.deepEqual(f.failures, [])
+  assert.equal(f.sent.length, 1)
+  f.client.emit('custom_payload', { channel: name, data: Buffer.of(0) })
+  assert.equal(f.failures[0].code, 'FML_MESSAGE_REJECTED')
+  assert.equal(f.sent.length, 1)
+  await assert.rejects(runSession({ username: 'PW2Test', localTest: true, profile: saved.profile }, {
+    handlers: saved.handlers, protocol: { ping () { assert.fail('Board selection escaped exact lab gate') } }
+  }), { code: 'INVALID_PW2_RECEIVER_MODE' })
+})

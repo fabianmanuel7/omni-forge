@@ -797,8 +797,10 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       localPlayObservers?.has(craftChannel) || localLoginExtensions?.has(craftChannel))) {
     throw new Error('Expected exclusive stock loopback PW2 Crafting on a Stick sender')
   }
+  // The headless board has no input events; it rejects all inbound
+  // frames and cannot write. Reuse the same no-write stock PLAY gates.
   const startupReceivers = policy.identity === 'pw2-9.3.0-login-candidate'
-    ? ['mezz_config:server_config', 'yungscavebiomes:messages', 'soul_fire_d:ddfires', 'particular:main', 'patchouli:main', 'kambrik:test_msg', 'endermanoverhaul:main', 'bountiful:clipboard_copy', 'aquamirae:main', 'bountiful:play_sound_on_client', 'jearchaeology:jea', 'easymagic:1', 'simplebedrockmodel:network', 'createaddition:main'].filter(name => policy.channels.has(name)) : []
+    ? ['mezz_config:server_config', 'yungscavebiomes:messages', 'soul_fire_d:ddfires', 'particular:main', 'patchouli:main', 'kambrik:test_msg', 'endermanoverhaul:main', 'bountiful:clipboard_copy', 'aquamirae:main', 'bountiful:play_sound_on_client', 'jearchaeology:jea', 'easymagic:1', 'simplebedrockmodel:network', 'createaddition:main', 'bountiful:select_bounty'].filter(name => policy.channels.has(name)) : []
   if (startupReceivers.length && (!localDatapackBatch || localStockForgeQueueReplay !== undefined ||
       client.version !== '1.20.1' || client.omniLoopbackDiagnostic !== true || typeof client.setSocket !== 'function' ||
       startupReceivers.some(name => localPlayObservers?.has(name) || localLoginExtensions?.has(name)))) {

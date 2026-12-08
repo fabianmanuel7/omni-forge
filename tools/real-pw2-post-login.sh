@@ -73,12 +73,21 @@ command_catalog=${OMNI_PW2_COMMAND_CATALOG:-0}
 [[ "$command_catalog" == 0 || ( "$command_catalog" == 1 && "$registry_frames" == 1 ) ]] || fail 'Command argument catalog requires same-boot registry frames'
 fluid_relations=${OMNI_PW2_FLUID_RELATIONS:-0}
 channel_inventory=${OMNI_PW2_CHANNEL_INVENTORY:-0}
+bountiful_board=${OMNI_PW2_BOUNTIFUL_BOARD:-0}
+[[ "$bountiful_board" == 0 || ( "$bountiful_board" == 1 && "$channel_inventory" == 1 ) ]] ||
+  fail 'Bountiful Board fixture needs same-boot channels'
+deep_aether_sync=${OMNI_PW2_DEEP_AETHER_SYNC:-0}
+[[ "$deep_aether_sync" == 0 || ( "$deep_aether_sync" == 1 && "$channel_inventory" == 1 ) ]] ||
+  fail 'Deep Aether sync fixture needs same-boot channels'
 createaddition_native=${OMNI_PW2_CREATEADDITION_NATIVE:-0}
 [[ "$createaddition_native" == 0 || ( "$createaddition_native" == 1 && "$channel_inventory" == 1 ) ]] ||
   fail 'CreateAddition native writers require same-boot channel registration'
 disenchant_placed=${OMNI_PW2_DISENCHANT_PLACED:-0}
 [[ "$disenchant_placed" == 0 || ( "$disenchant_placed" == 1 && "$channel_inventory" == 1 && "$registry_frames" == 1 ) ]] ||
   fail 'disenchant-placed needs same-boot channel registration and registry evidence'
+disenchant_item_owners=${OMNI_PW2_DISENCHANT_ITEM_OWNERS:-0}
+[[ "$disenchant_item_owners" == 0 || ( "$disenchant_item_owners" == 1 && "$item_potion" == 1 ) ]] ||
+  fail 'disenchant-item-owners needs same-boot item inventory'
 platform_variants=${OMNI_PW2_PLATFORM_VARIANTS_NATIVE:-0}
 [[ "$platform_variants" == 0 || ( "$platform_variants" == 1 && "$channel_inventory" == 1 && "$entity_type" == 1 ) ]] ||
   fail 'platform-variants-native needs same-boot channel registration and registry evidence'
@@ -251,6 +260,16 @@ fi
 if [[ "$disenchant_placed" == 1 ]]; then
   sources+=("$fixture/Pw2DisenchantPlaced.java")
 fi
+if [[ "$bountiful_board" == 1 ]]; then
+  sources+=("$here/../client/addons/pw2-bountiful-board-java/Pw2BountifulBoardProbe.java")
+  classpath="$classpath:mods/Bountiful-6.0.4+1.20.1-forge.jar:mods/Kambrik-6.1.1+1.20.1-forge.jar:mods/kotlinforforge-4.13.0-all.jar"
+fi
+if [[ "$deep_aether_sync" == 1 ]]; then
+  sources+=("$fixture/Pw2DeepAetherSync.java")
+fi
+if [[ "$disenchant_item_owners" == 1 ]]; then
+  sources+=("$fixture/Pw2DisenchantItemOwners.java")
+fi
 if [[ "$platform_variants" == 1 ]]; then
   sources+=("$fixture/Pw2PlatformVariantsProbe.java")
   classpath="$classpath:mods/Platform-forge-1.20.1-1.4.2.jar:mods/VanillaBackport-forge-1.20.1-1.2.2.jar"
@@ -323,7 +342,7 @@ sed -i -E "s/^port=.*/port=$port/; s/^bind_address=.*/bind_address=127.0.0.1/" "
 grep -Fxq "port=$port" "$voice" && grep -Fxq 'bind_address=127.0.0.1' "$voice" || fail 'Voice Chat must bind to loopback'
 mkfifo commands
 exec 3<>commands
-HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" OMNI_PW2_POST_CAPTURE=1 OMNI_PW2_QUARRYPLUS_CONFIG_VIEW="$quarryplus_config_view" OMNI_PW2_JEA_NATIVE="$jea_native" OMNI_PW2_EASY_MAGIC_NATIVE="$easy_magic_native" OMNI_PW2_CAPTURE_REQUIREMENTS="$requirements" OMNI_PW2_EXPOSURE_LENS="$exposure" OMNI_PW2_NATURALIST="$naturalist" OMNI_PW2_REMAINING_DATAPACKS="$remaining" OMNI_PW2_LIBRARY_PLAY="$libraries_play" OMNI_PW2_REGISTRY_FRAMES="$registry_frames" OMNI_PW2_PHASE_PROOF="$phase_proof" OMNI_PW2_STOCK_SOUND="$stock_sound" OMNI_PW2_FULL_COMMAND_TREE="$stock_command_tree" OMNI_PW2_FULL_LOGIN="$full_login" OMNI_PW2_MOB_TYPES="$mob_types" OMNI_PW2_ITEM_POTION="$item_potion" OMNI_PW2_LRT_MELEE="$lrt_melee" OMNI_PW2_BLOCK_ENTITIES="$block_entities" OMNI_PW2_AUGMENTS="$augments" OMNI_PW2_TF_ENFORCEMENT="$tf_enforcement" OMNI_PW2_MENU_TYPES="$menu_types" OMNI_PW2_AE_KEYS="$ae_keys" OMNI_PW2_AETHER_ADVANCEMENT_SOUND="$aether_advancement_sound" OMNI_PW2_RECIPE_SERIALIZER="$recipe_serializer" OMNI_PW2_PARTICLE_TYPE="$particle_type" OMNI_PW2_TF_TINY_BIRD_VARIANT="$tf_tiny_bird_variant" OMNI_PW2_PAINTING_VARIANT="$painting_variant" OMNI_PW2_BLOCK_CATALOG="$block_catalog" OMNI_PW2_ENTITY_DATA_SERIALIZER="$entity_data_serializer" OMNI_PW2_MOB_EFFECT="$mob_effect" OMNI_PW2_THROWABLE_TYPE="$throwable_type" OMNI_PW2_DWARF_RABBIT_VARIANT="$dwarf_rabbit_variant" OMNI_PW2_ENCHANTMENT="$enchantment" OMNI_PW2_ENTITY_TYPE="$entity_type" OMNI_PW2_CREATEADDITION_NATIVE="$createaddition_native" OMNI_PW2_PLATFORM_VARIANTS_NATIVE="$platform_variants" OMNI_PW2_DISENCHANT_PLACED="$disenchant_placed" OMNI_PW2_LOOTR_CART_NATIVE="$lootr_cart_native" OMNI_PW2_LOST_AETHER_HOLDERS="$lost_aether_holders" OMNI_PW2_FORGE_CONFIG_QUEUE="$forge_config_queue" OMNI_PW2_REMAINING_COMMANDS="$remaining_commands" OMNI_PW2_COMMAND_CATALOG="$command_catalog" OMNI_PW2_FLUID_RELATIONS="$fluid_relations" OMNI_PW2_CHANNEL_INVENTORY="$channel_inventory" OMNI_PW2_GLITCHCORE_NATIVE="$glitchcore_native" OMNI_PW2_WITHER_NATIVE="$wither_native" OMNI_PW2_SERENE_SEASONS_NATIVE="$serene_seasons_native" OMNI_PW2_CONFIGLIB_NATIVE="$configlib_native" OMNI_PW2_MOONLIGHT_SUPPLEMENTARIES_NATIVE="$moon_supp_native" OMNI_PW2_TIER_SORTING_NATIVE="$tier_native" OMNI_PW2_SIGNPOST_NATIVE="$signpost_native" OMNI_PW2_MEZZ_CONFIG_NATIVE="$mezz_native" OMNI_PW2_COMFORTS_NATIVE="$comforts_native" OMNI_PW2_MEZZ_CHUNKS_NATIVE="$mezz_chunks_native" OMNI_PW2_DISENCHANT_NATIVE="$disenchant_native" OMNI_PW2_TACZ_STARTUP_NATIVE="$tacz_startup_native" OMNI_PW2_SUPPLEMENTARIES_DATAPACK_NATIVE="$supp_datapack_native" OMNI_PW2_TACZ_DATA_NATIVE="$tacz_data_native" OMNI_PW2_BAGUS_PLAY="$bagus_play" OMNI_PW2_CEI_EDITS="$cei_edits" OMNI_PW2_BAGUS_ITEM_DIALOG="$bagus_item_dialog" \
+HOME="$server/home" XDG_CACHE_HOME="$server/home/cache" TMPDIR="$server/tmp" OMNI_PW2_POST_CAPTURE=1 OMNI_PW2_QUARRYPLUS_CONFIG_VIEW="$quarryplus_config_view" OMNI_PW2_JEA_NATIVE="$jea_native" OMNI_PW2_EASY_MAGIC_NATIVE="$easy_magic_native" OMNI_PW2_CAPTURE_REQUIREMENTS="$requirements" OMNI_PW2_EXPOSURE_LENS="$exposure" OMNI_PW2_NATURALIST="$naturalist" OMNI_PW2_REMAINING_DATAPACKS="$remaining" OMNI_PW2_LIBRARY_PLAY="$libraries_play" OMNI_PW2_REGISTRY_FRAMES="$registry_frames" OMNI_PW2_PHASE_PROOF="$phase_proof" OMNI_PW2_STOCK_SOUND="$stock_sound" OMNI_PW2_FULL_COMMAND_TREE="$stock_command_tree" OMNI_PW2_FULL_LOGIN="$full_login" OMNI_PW2_MOB_TYPES="$mob_types" OMNI_PW2_ITEM_POTION="$item_potion" OMNI_PW2_LRT_MELEE="$lrt_melee" OMNI_PW2_BLOCK_ENTITIES="$block_entities" OMNI_PW2_AUGMENTS="$augments" OMNI_PW2_TF_ENFORCEMENT="$tf_enforcement" OMNI_PW2_MENU_TYPES="$menu_types" OMNI_PW2_AE_KEYS="$ae_keys" OMNI_PW2_AETHER_ADVANCEMENT_SOUND="$aether_advancement_sound" OMNI_PW2_RECIPE_SERIALIZER="$recipe_serializer" OMNI_PW2_PARTICLE_TYPE="$particle_type" OMNI_PW2_TF_TINY_BIRD_VARIANT="$tf_tiny_bird_variant" OMNI_PW2_PAINTING_VARIANT="$painting_variant" OMNI_PW2_BLOCK_CATALOG="$block_catalog" OMNI_PW2_ENTITY_DATA_SERIALIZER="$entity_data_serializer" OMNI_PW2_MOB_EFFECT="$mob_effect" OMNI_PW2_THROWABLE_TYPE="$throwable_type" OMNI_PW2_DWARF_RABBIT_VARIANT="$dwarf_rabbit_variant" OMNI_PW2_ENCHANTMENT="$enchantment" OMNI_PW2_ENTITY_TYPE="$entity_type" OMNI_PW2_CREATEADDITION_NATIVE="$createaddition_native" OMNI_PW2_PLATFORM_VARIANTS_NATIVE="$platform_variants" OMNI_PW2_DISENCHANT_PLACED="$disenchant_placed" OMNI_PW2_DISENCHANT_ITEM_OWNERS="$disenchant_item_owners" OMNI_PW2_LOOTR_CART_NATIVE="$lootr_cart_native" OMNI_PW2_LOST_AETHER_HOLDERS="$lost_aether_holders" OMNI_PW2_FORGE_CONFIG_QUEUE="$forge_config_queue" OMNI_PW2_REMAINING_COMMANDS="$remaining_commands" OMNI_PW2_COMMAND_CATALOG="$command_catalog" OMNI_PW2_FLUID_RELATIONS="$fluid_relations" OMNI_PW2_CHANNEL_INVENTORY="$channel_inventory" OMNI_PW2_GLITCHCORE_NATIVE="$glitchcore_native" OMNI_PW2_WITHER_NATIVE="$wither_native" OMNI_PW2_SERENE_SEASONS_NATIVE="$serene_seasons_native" OMNI_PW2_CONFIGLIB_NATIVE="$configlib_native" OMNI_PW2_MOONLIGHT_SUPPLEMENTARIES_NATIVE="$moon_supp_native" OMNI_PW2_TIER_SORTING_NATIVE="$tier_native" OMNI_PW2_SIGNPOST_NATIVE="$signpost_native" OMNI_PW2_MEZZ_CONFIG_NATIVE="$mezz_native" OMNI_PW2_COMFORTS_NATIVE="$comforts_native" OMNI_PW2_MEZZ_CHUNKS_NATIVE="$mezz_chunks_native" OMNI_PW2_DISENCHANT_NATIVE="$disenchant_native" OMNI_PW2_TACZ_STARTUP_NATIVE="$tacz_startup_native" OMNI_PW2_SUPPLEMENTARIES_DATAPACK_NATIVE="$supp_datapack_native" OMNI_PW2_TACZ_DATA_NATIVE="$tacz_data_native" OMNI_PW2_BAGUS_PLAY="$bagus_play" OMNI_PW2_CEI_EDITS="$cei_edits" OMNI_PW2_DEEP_AETHER_SYNC="$deep_aether_sync" OMNI_PW2_BOUNTIFUL_BOARD="$bountiful_board" OMNI_PW2_BAGUS_ITEM_DIALOG="$bagus_item_dialog" \
   "$jdk/bin/java" -Xms128M -Xmx2048M -XX:ActiveProcessorCount=2 -XX:+ExitOnOutOfMemoryError \
   -Dforge.disableUpdateCheck=true "-Duser.home=$server/home" "-Djava.io.tmpdir=$server/tmp" \
   @"$forge/unix_args.txt" nogui <&3 3<&- >"$run/console.log" 2>&1 &
@@ -391,6 +410,22 @@ if [[ "$platform_variants" == 1 ]]; then
   [[ ! -f pw2-stock-post-frames/platform-variants-native.failed ]] ||
     fail "platform-variants-native capture failed: $(cat pw2-stock-post-frames/platform-variants-native.failed) ($run)"
   [[ -s pw2-stock-post-frames/platform-variants-native.tsv ]] || fail "Missing platform-variants-native capture: $run"
+fi
+if [[ "$bountiful_board" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/bountiful-board.failed ]] ||
+    fail "Bountiful Board fixture failed: $(cat pw2-stock-post-frames/bountiful-board.failed) ($run)"
+  [[ -s pw2-stock-post-frames/bountiful-board.tsv ]] || fail "Missing Bountiful Board fixture: $run"
+fi
+if [[ "$deep_aether_sync" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/deep-aether-sync.failed ]] ||
+    fail "Deep Aether sync fixture failed: $(cat pw2-stock-post-frames/deep-aether-sync.failed) ($run)"
+  [[ -s pw2-stock-post-frames/deep-aether-sync.tsv ]] || fail "Missing Deep Aether sync fixture: $run"
+fi
+if [[ "$disenchant_item_owners" == 1 ]]; then
+  [[ ! -f pw2-stock-post-frames/disenchant-item-owners.failed ]] ||
+    fail "disenchant item owners capture failed: $(cat pw2-stock-post-frames/disenchant-item-owners.failed) ($run)"
+  [[ -s pw2-stock-post-frames/disenchant-item-owners.tsv && -s pw2-stock-post-frames/disenchant-share-samples.tsv ]] ||
+    fail "Missing disenchant item owners or share samples: $run"
 fi
 if [[ "$disenchant_placed" == 1 ]]; then
   [[ ! -f pw2-stock-post-frames/disenchant-placed.failed ]] ||

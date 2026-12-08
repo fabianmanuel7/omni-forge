@@ -26,7 +26,7 @@ function verifyPw2CandidateInventory (inventory) {
   return sha
 }
 
-function createPw2CandidateProfile ({ liveSereneSeasons = false, liveGlitchCore = false, liveWitherSpawnAnimation = false, liveConfigLib = false, liveCraftingOnAStick = false, liveFarmersDelight = false, liveMezzConfig = false, liveYungsCave = false, liveSoulFire = false, liveSmallServerConfigs = false, liveParticular = false, livePatchouli = false, liveKambrikTest = false, liveEndermanFlash = false, liveBountifulClipboard = false, liveAquamiraeScroll = false, liveBountifulAlert = false, liveJeArchaeology = false, liveEasyMagic = false, liveSimpleBedrock = false, liveCreateAddition = false } = {}) {
+function createPw2CandidateProfile ({ liveSereneSeasons = false, liveGlitchCore = false, liveWitherSpawnAnimation = false, liveConfigLib = false, liveCraftingOnAStick = false, liveFarmersDelight = false, liveMezzConfig = false, liveYungsCave = false, liveSoulFire = false, liveSmallServerConfigs = false, liveParticular = false, livePatchouli = false, liveKambrikTest = false, liveEndermanFlash = false, liveBountifulClipboard = false, liveAquamiraeScroll = false, liveBountifulAlert = false, liveJeArchaeology = false, liveEasyMagic = false, liveSimpleBedrock = false, liveCreateAddition = false, liveBountifulBoardSelect = false } = {}) {
   if (typeof liveSereneSeasons !== 'boolean') throw new TypeError('Expected a boolean Serene Seasons opt-in')
   if (typeof liveGlitchCore !== 'boolean') throw new TypeError('Expected a boolean GlitchCore opt-in')
   if (typeof liveWitherSpawnAnimation !== 'boolean') throw new TypeError('Expected a boolean Wither opt-in')
@@ -145,6 +145,12 @@ function createPw2CandidateProfile ({ liveSereneSeasons = false, liveGlitchCore 
     const { CHANNEL, VERSION, createPw2LiveCreateAdditionHandler } = require('./addons/pw2-createaddition')
     channels[CHANNEL] = VERSION
     factories[CHANNEL] = createPw2LiveCreateAdditionHandler
+  }
+  if (typeof liveBountifulBoardSelect !== 'boolean') throw new TypeError('Expected a boolean Bountiful board selection opt-in')
+  if (liveBountifulBoardSelect) {
+    const { CHANNEL, VERSION, createPw2BountifulBoardSelectHandler } = require('./addons/pw2-bountiful-board')
+    channels[CHANNEL] = VERSION
+    factories[CHANNEL] = createPw2BountifulBoardSelectHandler
   }
   if (typeof liveSmallServerConfigs !== 'boolean') throw new TypeError('Expected a boolean PW2 server config opt-in')
   const config = liveSmallServerConfigs ? require('./addons/pw2-small-server-configs').createPw2SmallServerConfigs() : null
