@@ -34,9 +34,9 @@ function readPort (value) {
   return Number(value)
 }
 
-async function attempt (port, diagnosticJoin, { datapacks = false, commands = false, moa = false, serene = false, villagers = false, glitchCore = false, items = false, potions = false, lrtMelee = false, blockEntities = false, wither = false, configLib = false, tierOrder = false, smallRegistries = false, menus = false, craftingOnAStick = false, mezz = false, yungs = false, fluidCatalogs = false, tailCatalogs = false, soulFire = false, farmers = false, smallConfig = false, particular = false } = {}) {
+async function attempt (port, diagnosticJoin, { datapacks = false, commands = false, moa = false, serene = false, villagers = false, glitchCore = false, items = false, potions = false, lrtMelee = false, blockEntities = false, wither = false, configLib = false, tierOrder = false, smallRegistries = false, menus = false, craftingOnAStick = false, mezz = false, yungs = false, fluidCatalogs = false, tailCatalogs = false, soulFire = false, farmers = false, smallConfig = false, particular = false, patchouli = false, kambrikTest = false } = {}) {
   const { profile, handlers } = createPw2CandidateProfile({ liveSereneSeasons: serene, liveGlitchCore: glitchCore, liveWitherSpawnAnimation: wither, liveConfigLib: configLib, liveCraftingOnAStick: craftingOnAStick,
-    liveMezzConfig: mezz, liveYungsCave: yungs, liveSoulFire: soulFire, liveFarmersDelight: farmers, liveSmallServerConfigs: smallConfig, liveParticular: particular })
+    liveMezzConfig: mezz, liveYungsCave: yungs, liveSoulFire: soulFire, liveFarmersDelight: farmers, liveSmallServerConfigs: smallConfig, liveParticular: particular, livePatchouli: patchouli, liveKambrikTest: kambrikTest })
   const protocol = requireClient('minecraft-protocol')
   const policy = buildPolicy(profile, handlers)
   let statusSha256
@@ -168,7 +168,7 @@ async function attempt (port, diagnosticJoin, { datapacks = false, commands = fa
     pw2LiveVillagerProfessions: villagers, liveGlitchCore: glitchCore, pw2LiveItems: items, pw2LivePotions: potions,
     pw2LiveLrtMelee: lrtMelee, pw2LiveBlockEntities: blockEntities, liveWitherSpawnAnimation: wither,
     liveConfigLib: configLib, pw2LiveTierOrder: tierOrder, pw2LiveSmallRegistries: smallRegistries, pw2LiveMenus: menus, liveCraftingOnAStick: craftingOnAStick,
-    liveMezzConfig: mezz, liveYungsCave: yungs, pw2LiveFluidCatalogs: fluidCatalogs, pw2LiveTailCatalogs: tailCatalogs, liveSoulFire: soulFire, liveFarmersDelight: farmers, pw2LiveSmallServerConfigs: smallConfig, liveParticular: particular,
+    liveMezzConfig: mezz, liveYungsCave: yungs, pw2LiveFluidCatalogs: fluidCatalogs, pw2LiveTailCatalogs: tailCatalogs, liveSoulFire: soulFire, liveFarmersDelight: farmers, pw2LiveSmallServerConfigs: smallConfig, liveParticular: particular, livePatchouli: patchouli, liveKambrikTest: kambrikTest,
     statusSha256, required, missing, clientConstructed, socketOpens,
     joined, spawned, keepalives, earlyLogin, appliedRegistries,
     datapackNamesOffered, datapackNamesValidated, datapackRegistriesDecoded, forgeModListProcessed, commandRegistryEntriesApplied,
@@ -206,8 +206,9 @@ async function main (args) {
   const configLibProfile = { ...witherConfig, configLib: true, tierOrder: true, smallRegistries: true }
   const craftingConfig = { ...configLibProfile, menus: true, craftingOnAStick: true }
   const mezzConfig = { ...craftingConfig, mezz: true, yungs: true, fluidCatalogs: true }
-  const referenceConfig = { ...mezzConfig, tailCatalogs: true, farmers: true, soulFire: true }
-  const newest = { ...referenceConfig, smallConfig: true, particular: true }
+  const tailConfig = { ...mezzConfig, tailCatalogs: true, farmers: true, soulFire: true }
+  const referenceConfig = { ...tailConfig, smallConfig: true, particular: true }
+  const newest = { ...referenceConfig, patchouli: true, kambrikTest: true }
   const ladder = {}
   if (process.env.OMNI_PW2_OFFLINE_LATEST_ONLY !== '1') {
     for (const [key, config] of Object.entries({

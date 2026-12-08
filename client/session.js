@@ -192,7 +192,9 @@ async function runSession (input, dependencies = {}) {
   const yungs = pw2Candidate ? policy.channels.get('yungscavebiomes:messages') : undefined
   const soulFire = pw2Candidate ? policy.channels.get('soul_fire_d:ddfires') : undefined
   const particular = pw2Candidate ? policy.channels.get('particular:main') : undefined
-  if ((mezz || yungs || soulFire || particular) && options.pw2LiveDatapacks !== true) {
+  const patchouli = pw2Candidate ? policy.channels.get('patchouli:main') : undefined
+  const kambrikTest = pw2Candidate ? policy.channels.get('kambrik:test_msg') : undefined
+  if ((mezz || yungs || soulFire || particular || patchouli || kambrikTest) && options.pw2LiveDatapacks !== true) {
     fail('config', 'INVALID_PW2_RECEIVER_MODE', 'PW2 startup receivers require the isolated stock diagnostic.')
   }
   const farmerChannel = 'farmersdelight:main'
@@ -301,6 +303,8 @@ async function runSession (input, dependencies = {}) {
       yungs?.disconnect()
       soulFire?.disconnect()
       particular?.disconnect()
+      patchouli?.disconnect()
+      kambrikTest?.disconnect()
       fml?.closeLiveTierOrder()
       fml?.clearLiveServerConfigurations()
       clearTimeout(timer)

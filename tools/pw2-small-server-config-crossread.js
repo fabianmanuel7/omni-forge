@@ -10,6 +10,9 @@ const { verifyPw2StockForgeConfigQueue, PW2_CONFIG_QUEUE_MAX_AUTHORITY, PW2_CONF
 
 const dig = bytes => createHash('sha256').update(bytes).digest('hex')
 const [charge, lost, xp] = ['charginggadgets-server.toml', 'lost_aether_content-server.toml', 'xptome-server.toml']
+const elevator = 'elevatorid-server.toml'
+const elevatorDoc = (range, points) => '[General]\nsameColor=true\nrange=' + range +
+  '\nprecisionTarget=false\nmobSpawn=true\nresetPitchNormal=true\nresetPitchDirectional=false\nuseXP=true\nXPPointsAmount=' + points
 const BASE = 'com/electronwill/night-config'
 const PINNED = [
   [BASE + '/core/3.6.4/core-3.6.4.jar', '1bc71c67b54ba9c8e5030b3ddaef7dee16ae43fee6850368f76b0cffef819700'],
@@ -24,6 +27,8 @@ function changed () {
   return [
     [charge, '# changed\r\n[general]\r\nchargerMaxEnergy=0\r\n'],
     [charge, '[general]\nchargerMaxEnergy=+2_147_483_647'],
+    [elevator, elevatorDoc('3', '1')],
+    [elevator, elevatorDoc('4_064', '2147483647')],
     [lost, '["Animal Tweaks"]\nmutation_animal_sounds=false\nmutation_wing_colors=true'],
     ...[['1', '0.0'], ['2147483647', '1E0'], ['215', '0.12_5'], ['7', '-0.0']].map(([max, percentage]) =>
       [xp, 'retrieve_xp_orbs=true\nstore_until_previous_level=true\nretrieve_until_next_level=false\n' +
@@ -66,10 +71,10 @@ function verify (queueDir, stockLibraries, java) {
     docs.push([name, r.bytes(8192)])
     r.finish()
   }
-  if (docs.length !== 3) throw Error('Missing native config')
+  if (docs.length !== Object.keys(handlers).length) throw Error('Missing native config')
   const changedDocs = changed()
   compareDocs([...docs, ...changedDocs], stockLibraries, java)
-  return { stockDocuments: 3, changedDocuments: changedDocs.length, allFieldsMatchNightConfig: true }
+  return { stockDocuments: docs.length, changedDocuments: changedDocs.length, allFieldsMatchNightConfig: true }
 }
 function compareDocs (docs, stockLibraries, java) {
   const handlers = createPw2SmallServerConfigs().handlers.configurationFiles

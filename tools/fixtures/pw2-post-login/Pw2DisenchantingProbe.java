@@ -17,6 +17,15 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.NonNullList;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkInstance;
@@ -25,7 +34,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.ServerStatusPing;
 import net.minecraftforge.network.simple.SimpleChannel;
 
-/** Detached original ID 1 codec only: no entity, dispatch, reply or config mutation. */
+/** Detached original codecs. Optional ID 2 uses a level-less table; never sends or changes the world. */
 final class Pw2DisenchantingProbe {
     private static final String MOD = "disenchanting_table";
     private static final String CHANNEL = MOD + ":" + MOD;
@@ -72,7 +81,7 @@ final class Pw2DisenchantingProbe {
         Class<?> type = Class.forName(PACKETS + "ForgeConfigSyncS2CPacket", false, loader);
         Class<?> item = Class.forName(PACKETS + "ForgeItemSyncS2CPacket", false, loader);
         Object configBinding = null;
-        boolean hasItem = false;
+        Object itemBinding = null;
         for (var binding : indexed.entrySet()) {
             int id = ((Number) binding.getKey()).intValue();
             Object h = binding.getValue();
@@ -85,9 +94,9 @@ final class Pw2DisenchantingProbe {
                 ((Optional<?>) field(b, h, "decoder")).isPresent(), "native binding " + id);
             var typeInBinding = (Class<?>) field(b, h, "messageType");
             if (id == 1 && typeInBinding == type) configBinding = h;
-            if (id == 2 && typeInBinding == item) hasItem = true;
+            if (id == 2 && typeInBinding == item) itemBinding = h;
         }
-        check(configBinding != null && hasItem, "exact ID 1 and 2 classes");
+        check(configBinding != null && itemBinding != null, "exact ID 1 and 2 classes");
         var reader = (Function<FriendlyByteBuf, ?>) ((Optional<?>) field(configBinding.getClass(), configBinding, "decoder")).orElseThrow();
 
         Class<?> stock = Class.forName(PREFIX + "core.ServerConfig", false, loader);
@@ -104,6 +113,74 @@ final class Pw2DisenchantingProbe {
         check(maskOf(stock, null) == stockMask && (Integer) field(stock, null, "experience_cost") == stockCost,
             "fixture must not mutate stock settings");
         Files.writeString(staged.resolve("disenchanting-native-manifest.tsv"), String.join("\n", rows) + "\n",
+            StandardCharsets.US_ASCII, StandardOpenOption.CREATE_NEW);
+        if ("1".equals(System.getenv("OMNI_PW2_DISENCHANT_ITEMS"))) {
+            var ir = (Function<FriendlyByteBuf, ?>) ((Optional<?>) field(itemBinding.getClass(), itemBinding, "decoder")).orElseThrow();
+            captureItems(staged, channel, item, ir, loader);
+        }
+    }
+
+    private static ItemStack stack(String name, int count) {
+        var key = new ResourceLocation(name);
+        var value = ForgeRegistries.ITEMS.getValue(key);
+        check(value != null && key.equals(ForgeRegistries.ITEMS.getKey(value)), "missing item " + name);
+        return new ItemStack(value, count);
+    }
+
+    private static boolean equalStack(ItemStack a, ItemStack b) {
+        return (a.m_41619_() && b.m_41619_()) || a.m_41720_() == b.m_41720_()
+            && a.m_41613_() == b.m_41613_() && java.util.Objects.equals(a.m_41783_(), b.m_41783_());
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void captureItems(Path staged, SimpleChannel channel, Class<?> packet, Function<FriendlyByteBuf, ?> reader,
+        ClassLoader loader) throws Exception {
+        var key = new ResourceLocation("disenchanting_table:disenchanting_table");
+        var block = ForgeRegistries.BLOCKS.getValue(key);
+        check(block != null && key.equals(ForgeRegistries.BLOCKS.getKey(block)), "missing table block");
+        var tableType = Class.forName(PREFIX + "core.world.block.entity.DisenchantingTableBlockEntity", false, loader);
+        var invType = Class.forName(PREFIX + "core.world.block.entity.util.SimpleInventoryBlockEntity", false, loader);
+        var copy = invType.getMethod("copyFromInv", Container.class);
+        var put = tableType.getMethod("setInventory", NonNullList.class);
+        var pos = new BlockPos(-33554432, -64, 33554431);
+        var table = (BlockEntity) tableType.getConstructor(BlockPos.class, BlockState.class).newInstance(pos, block.m_49966_());
+        var container = (Container) table;
+        check(table.m_58904_() == null && container.m_6643_() == 3 && table.m_58899_().equals(pos)
+            && key.equals(ForgeRegistries.BLOCK_ENTITY_TYPES.getKey(table.m_58903_())), "detached stock table identity or slots");
+        var make = packet.getConstructor(NonNullList.class, BlockPos.class);
+        var slots = (NonNullList<ItemStack>) copy.invoke(null, container);
+        var pick = stack("minecraft:iron_pickaxe", 1).m_41714_(Component.m_237113_("PW2 test"));
+        var alloy = stack("create:andesite_alloy", 3);
+        var rows = new ArrayList<String>();
+        rows.add("case\tbytes\tsha256\titem0\titem1\titem2");
+        for (String sample : List.of("empty", "mixed", "clear")) {
+            if (sample.equals("mixed")) { slots.set(0, pick); slots.set(1, alloy); }
+            if (sample.equals("clear")) { slots.set(0, ItemStack.f_41583_); slots.set(1, ItemStack.f_41583_); slots.set(2, stack("minecraft:book", 2)); }
+            // The real server producer obtains its list via copyFromInv(table).
+            put.invoke(table, slots);
+            var from = (NonNullList<ItemStack>) copy.invoke(null, container);
+            // Use a separate detached target so reading before applying cannot pass by aliasing.
+            var target = (Container) tableType.getConstructor(BlockPos.class, BlockState.class).newInstance(pos, block.m_49966_());
+            var wire = new FriendlyByteBuf(Unpooled.buffer(64, 8192));
+            var writable = new FriendlyByteBuf(Unpooled.buffer(64, 8192));
+            try {
+                check(channel.encodeMessage(make.newInstance(from, pos), wire) == Integer.MIN_VALUE, "item index");
+                byte[] bytes = ByteBufUtil.getBytes(wire);
+                check(wire.readUnsignedByte() == 2 && wire.getInt(wire.readerIndex()) == 3, "item ID/slot count");
+                Object decoded = reader.apply(wire);
+                check(packet.isInstance(decoded) && !wire.isReadable() && pos.equals(packet.getMethod("getPos").invoke(decoded)), "item decode");
+                var result = (NonNullList<ItemStack>) packet.getMethod("getItems").invoke(decoded);
+                check(result.size() == 3, "decoded table slot count");
+                put.invoke(target, result);
+                for (int j=0; j<3; j++) check(equalStack(target.m_8020_(j), slots.get(j)), "native target slot " + j);
+                check(channel.encodeMessage(decoded, writable) == Integer.MIN_VALUE && Arrays.equals(bytes, ByteBufUtil.getBytes(writable)), "rewrite item frame");
+                var line = new ArrayList<>(List.of(sample, Integer.toString(bytes.length), HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))));
+                for (var st : slots) line.add(st.m_41619_() ? "-" : ForgeRegistries.ITEMS.getKey(st.m_41720_()) + "=" + net.minecraft.world.item.Item.m_41393_(st.m_41720_()) + "x" + st.m_41613_());
+                rows.add(String.join("\t", line));
+                Files.write(staged.resolve("disenchanting-items-" + sample + ".bin"), bytes, StandardOpenOption.CREATE_NEW);
+            } finally { wire.release(); writable.release(); }
+        }
+        Files.writeString(staged.resolve("disenchanting-items-native.tsv"), String.join("\n", rows) + "\n",
             StandardCharsets.US_ASCII, StandardOpenOption.CREATE_NEW);
     }
 

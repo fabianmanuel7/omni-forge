@@ -26,7 +26,7 @@ function verifyPw2CandidateInventory (inventory) {
   return sha
 }
 
-function createPw2CandidateProfile ({ liveSereneSeasons = false, liveGlitchCore = false, liveWitherSpawnAnimation = false, liveConfigLib = false, liveCraftingOnAStick = false, liveFarmersDelight = false, liveMezzConfig = false, liveYungsCave = false, liveSoulFire = false, liveSmallServerConfigs = false, liveParticular = false } = {}) {
+function createPw2CandidateProfile ({ liveSereneSeasons = false, liveGlitchCore = false, liveWitherSpawnAnimation = false, liveConfigLib = false, liveCraftingOnAStick = false, liveFarmersDelight = false, liveMezzConfig = false, liveYungsCave = false, liveSoulFire = false, liveSmallServerConfigs = false, liveParticular = false, livePatchouli = false, liveKambrikTest = false } = {}) {
   if (typeof liveSereneSeasons !== 'boolean') throw new TypeError('Expected a boolean Serene Seasons opt-in')
   if (typeof liveGlitchCore !== 'boolean') throw new TypeError('Expected a boolean GlitchCore opt-in')
   if (typeof liveWitherSpawnAnimation !== 'boolean') throw new TypeError('Expected a boolean Wither opt-in')
@@ -87,6 +87,17 @@ function createPw2CandidateProfile ({ liveSereneSeasons = false, liveGlitchCore 
     const { CHANNEL, VERSION, createPw2LiveParticularHandler } = require('./addons/pw2-live-particular')
     channels[CHANNEL] = VERSION
     factories[CHANNEL] = createPw2LiveParticularHandler
+  }
+  if (typeof livePatchouli !== 'boolean' || typeof liveKambrikTest !== 'boolean') throw new TypeError('Expected boolean Patchouli and Kambrik opt-ins')
+  if (livePatchouli) {
+    const { CHANNEL, VERSION, createPw2LivePatchouliHandler } = require('./addons/pw2-patchouli')
+    channels[CHANNEL] = VERSION
+    factories[CHANNEL] = createPw2LivePatchouliHandler
+  }
+  if (liveKambrikTest) {
+    const { CHANNEL, VERSION, createPw2LiveKambrikTestHandler } = require('./addons/pw2-kambrik-test')
+    channels[CHANNEL] = VERSION
+    factories[CHANNEL] = createPw2LiveKambrikTestHandler
   }
   if (typeof liveSmallServerConfigs !== 'boolean') throw new TypeError('Expected a boolean PW2 server config opt-in')
   const config = liveSmallServerConfigs ? require('./addons/pw2-small-server-configs').createPw2SmallServerConfigs() : null

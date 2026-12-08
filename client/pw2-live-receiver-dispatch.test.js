@@ -100,3 +100,31 @@ test('negotiated Particular handles the sole native empty packet and never write
   assert.equal(f.failures[0].code, 'FML_MESSAGE_REJECTED')
   assert.equal(f.sent.length, 1)
 })
+
+test('Patchouli and Kambrik receive only in exclusive negotiated validated PLAY', async () => {
+  const names = ['patchouli:main', 'kambrik:test_msg']
+  const pair = createPw2CandidateProfile({ livePatchouli: true, liveKambrikTest: true })
+  const { loginOnly, ...profile } = pair.profile
+  assert.deepEqual(Object.entries(profile.channels), names.map(name => [name, '1']))
+  for (const name of names) {
+    const wrong = { channels: { ...pair.handlers.channels, [name]: { version: '1', play () {} } } }
+    assert.throws(() => buildPolicy(profile, wrong), { code: 'HANDLER_MISSING' })
+  }
+  const policy = () => buildPolicy(profile, { channels: pair.handlers.channels })
+  for (const name of names) assert.notEqual(policy().channels.get(name), policy().channels.get(name))
+  const frames = [Buffer.of(1), Buffer.concat([integer(1), str('{"msg":"private fixture"}')])]
+  const rows = names.map(name => [name, '1'])
+  const noWorld = lab({ policy: policy() }); noWorld.negotiate(rows)
+  noWorld.client.emit('custom_payload', { channel: names[0], data: frames[0] })
+  assert.equal(noWorld.failures[0].code, 'INVALID_PW2_RECEIVER_PHASE')
+  const f = lab({ policy: policy() }); f.negotiate(rows); f.makePlay()
+  frames.forEach((data, i) => f.client.emit('custom_payload', { channel: names[i], data }))
+  assert.deepEqual(f.failures, [])
+  assert.equal(f.sent.length, 1)
+  assert.doesNotMatch(JSON.stringify(f.events), /private fixture/)
+  assert.throws(() => lab({ policy: policy(), localPlayObservers: new Map([[names[1], () => {}]]) }),
+    /exclusive stock loopback PW2 startup/)
+  await assert.rejects(runSession({ username: 'PW2Test', localTest: true, profile: pair.profile }, {
+    handlers: pair.handlers, protocol: { ping () { assert.fail('Receiver escaped exact lab gate') } }
+  }), { code: 'INVALID_PW2_RECEIVER_MODE' })
+})

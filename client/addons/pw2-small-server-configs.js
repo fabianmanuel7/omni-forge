@@ -1,6 +1,6 @@
 'use strict'
 
-// Only the scalar, line-oriented TOML subset emitted by these three stock
+// Only the scalar, line-oriented TOML subset emitted by these stock
 // server specs. In particular, do not lose the TOML integer/double distinction
 // by first converting an untyped JS number (e.g. 1 vs 1.0).
 const LIMIT = 8192
@@ -22,7 +22,9 @@ function scalar (type, token) {
     if (n < 0 || n > 1) invalid()
     return n
   }
-  if (!Number.isSafeInteger(n) || n < (type === 'positive' ? 1 : 0) || n > 2147483647) invalid()
+  const min = type === 'elevatorRange' ? 3 : (type === 'positive' ? 1 : 0)
+  const max = type === 'elevatorRange' ? 4064 : 2147483647
+  if (!Number.isSafeInteger(n) || n < min || n > max) invalid()
   return n === 0 ? 0 : n // Java Integer has no signed zero.
 }
 
@@ -65,6 +67,10 @@ const configHandlers = Object.freeze(Object.fromEntries([
   ['xptome-server.toml', '2.2.1', null, null, {
     max_xp: 'positive', retrieval_percentage: 'fraction', retrieve_until_next_level: 'bool',
     retrieve_xp_orbs: 'bool', store_until_previous_level: 'bool'
+  }],
+  ['elevatorid-server.toml', '1.20.1-1.9.2-forge', '[General]', 'General', {
+    sameColor: 'bool', range: 'elevatorRange', precisionTarget: 'bool', mobSpawn: 'bool',
+    resetPitchNormal: 'bool', resetPitchDirectional: 'bool', useXP: 'bool', XPPointsAmount: 'positive'
   }]
 ].map(([name, version, header, section, keys]) => [name, Object.freeze({
   version, load: makeLoader(header, section, Object.freeze(keys))

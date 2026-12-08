@@ -798,7 +798,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     throw new Error('Expected exclusive stock loopback PW2 Crafting on a Stick sender')
   }
   const startupReceivers = policy.identity === 'pw2-9.3.0-login-candidate'
-    ? ['mezz_config:server_config', 'yungscavebiomes:messages', 'soul_fire_d:ddfires', 'particular:main'].filter(name => policy.channels.has(name)) : []
+    ? ['mezz_config:server_config', 'yungscavebiomes:messages', 'soul_fire_d:ddfires', 'particular:main', 'patchouli:main', 'kambrik:test_msg'].filter(name => policy.channels.has(name)) : []
   if (startupReceivers.length && (!localDatapackBatch || localStockForgeQueueReplay !== undefined ||
       client.version !== '1.20.1' || client.omniLoopbackDiagnostic !== true || typeof client.setSocket !== 'function' ||
       startupReceivers.some(name => localPlayObservers?.has(name) || localLoginExtensions?.has(name)))) {

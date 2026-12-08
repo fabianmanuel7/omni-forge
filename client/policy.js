@@ -200,7 +200,9 @@ function buildPolicy (profile = {}, handlers = {}) {
       ['mezz_config:server_config', () => require('./addons/pw2-live-mezz-config'), 'createPw2LiveMezzConfigHandler'],
       ['yungscavebiomes:messages', () => require('./addons/pw2-live-yungs-cave'), 'createPw2LiveYungsCaveHandler'],
       ['soul_fire_d:ddfires', () => require('./addons/pw2-live-soul-fire'), 'createPw2LiveSoulFireHandler'],
-      ['particular:main', () => require('./addons/pw2-live-particular'), 'createPw2LiveParticularHandler']
+      ['particular:main', () => require('./addons/pw2-live-particular'), 'createPw2LiveParticularHandler'],
+      ['patchouli:main', () => require('./addons/pw2-patchouli'), 'createPw2LivePatchouliHandler'],
+      ['kambrik:test_msg', () => require('./addons/pw2-kambrik-test'), 'createPw2LiveKambrikTestHandler']
     ]
     for (const [name, load, factoryKey] of receivers) {
       if (!Object.hasOwn(channels, name)) continue

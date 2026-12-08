@@ -8,7 +8,7 @@ import java.util.HexFormat;
 import java.util.Map;
 import java.util.TreeMap;
 
-// Detached NightConfig oracle for only the three small, passive TOML readers.
+// Detached NightConfig oracle for only the small, passive TOML readers.
 // Read length-bounded documents from stdin. Return typed projection digests,
 // never filenames, configuration values, or parser exception text.
 class Pw2SmallServerConfigProbe {

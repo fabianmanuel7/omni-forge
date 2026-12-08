@@ -6,23 +6,28 @@ const { MAX_TAG_BYTES } = require('./pw2-cei-edits')
 
 const MENU = 'create_enchantment_industry:enchanting_guide_for_blaze'
 const GUIDE = 'create_enchantment_industry:enchanting_guide'
-const TITLE = '{"translate":"item.create_enchantment_industry.enchanting_guide"}'
+const HELD_TITLE = Buffer.from('{"translate":"item.create_enchantment_industry.enchanting_guide"}', 'ascii')
+// Original unrenamed block-entity provider uses the decorated stack display
+// component, not the plain item translation. Compare bytes only, never render.
+const BLOCK_TITLE = Buffer.from('{"color":"white","hoverEvent":{"action":"show_item","contents":{"id":"' + GUIDE +
+  '"}},"translate":"chat.square_brackets","with":[{"extra":[' + HELD_TITLE.toString('ascii') + '],"text":""}]}', 'ascii')
+const MAX_TITLE = Math.max(HELD_TITLE.length, BLOCK_TITLE.length)
 const MAX_EXTRA = MAX_TAG_BYTES + 16
 
 // Evidence only. Even a matching envelope does not prove current world/hand
 // state, authoritative ghost slot 36, selected enchantment or user intent.
 // Never installs a channel, stores a capability or exposes any outgoing bytes.
 function readPw2CeiMenuOpen (frame, menuView, itemView) {
-  if (!Buffer.isBuffer(frame) || frame.length > MAX_EXTRA + 128) throw new Error('Invalid CEI menu frame')
+  if (!Buffer.isBuffer(frame) || frame.length > MAX_EXTRA + MAX_TITLE + 16) throw new Error('Invalid CEI menu frame')
   const r = new Reader(frame)
   if (r.byte() !== 1) throw new Error('Expected FML OpenContainer discriminator')
   const menuId = r.count(0x7fffffff)
   checkName(menuView, 'minecraft:menu', menuId, MENU)
   const windowId = r.count(100)
   if (windowId === 0) throw new Error('Expected nonzero CEI window')
-  // Narrow subset: both default, unrenamed guide cases use this Component.
-  // Titles are not a substitute for either registry or action context.
-  if (!r.bytes(96).equals(Buffer.from(TITLE, 'ascii'))) throw new Error('Unsupported CEI guide display title')
+  // The original two native producers use different titles. Validate against
+  // the additional-data variant after decoding its boolean.
+  const title = r.bytes(MAX_TITLE)
   const extra = r.bytes(MAX_EXTRA)
   r.finish()
   const { value, size } = readForgeSlot(extra)
@@ -34,6 +39,7 @@ function readPw2CeiMenuOpen (frame, menuView, itemView) {
   const tail = new Reader(extra)
   tail.take(size)
   const direct = tail.bool()
+  if (!title.equals(direct ? HELD_TITLE : BLOCK_TITLE)) throw new Error('Unsupported CEI guide display title')
   let position = null
   if (!direct) {
     const raw = tail.take(8).readBigUInt64BE()

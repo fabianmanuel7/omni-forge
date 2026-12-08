@@ -3,6 +3,7 @@ const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const { createPw2SmallServerConfigs: create } = require('./pw2-small-server-configs')
 const [charge, lost, xp] = ['charginggadgets-server.toml', 'lost_aether_content-server.toml', 'xptome-server.toml']
+const elevator = 'elevatorid-server.toml'
 const adapters = create().handlers.configurationFiles
 const load = (name, str) => adapters[name].load(Buffer.from(str))
 const energy = value => '[general]\nchargerMaxEnergy = ' + value
@@ -11,8 +12,8 @@ const book = (max, rate) => 'store_until_previous_level=true\nretrieve_xp_orbs=f
   'retrieval_percentage=' + rate + '\nretrieve_until_next_level=true\nmax_xp=' + max
 const invalid = /Invalid or unsupported PW2 server config/
 
-test('three exact stable versioned config readers only, no session-shared values or gameplay claims', () => {
-  assert.deepEqual(create().profile, { configurationFiles: { [charge]: '1.11.0', [lost]: '1.2.3', [xp]: '2.2.1' } })
+test('four exact stable versioned config readers only, no session-shared values or gameplay claims', () => {
+  assert.deepEqual(create().profile, { configurationFiles: { [charge]: '1.11.0', [lost]: '1.2.3', [xp]: '2.2.1', [elevator]: '1.20.1-1.9.2-forge' } })
   assert.deepEqual(Object.keys(create().handlers), ['configurationFiles'])
   assert.equal(adapters[charge].load, create().handlers.configurationFiles[charge].load)
   assert.equal(adapters['forge-server.toml'], undefined)
@@ -61,4 +62,18 @@ test('reject numeric type confusion, overflow, malformed syntax and resource ove
     Buffer.from('\n'.repeat(128) + energy(1)), Buffer.from('#' + 'a'.repeat(2048) + '\n' + energy(1))]) {
     assert.throws(() => adapters[charge].load(value), invalid)
   }
+})
+
+const elevatorDoc = (range, points) => '[General]\nsameColor=false\nrange=' + range +
+  '\nprecisionTarget=true\nmobSpawn=false\nresetPitchNormal=true\nresetPitchDirectional=false' +
+  '\nuseXP=true\nXPPointsAmount=' + points
+test('ElevatorID preserves all eight typed config values, without actions', () => {
+  const a = load(elevator, elevatorDoc('3', '1')).General
+  assert.deepEqual(a, { sameColor: false, range: 3, precisionTarget: true, mobSpawn: false,
+    resetPitchNormal: true, resetPitchDirectional: false, useXP: true, XPPointsAmount: 1 })
+  assert.deepEqual(load(elevator, elevatorDoc('4_064', '2147483647')).General,
+    { ...a, range: 4064, XPPointsAmount: 2147483647 })
+  for (const value of ['2', '4065', '3.0', '03', 'true']) assert.throws(() => load(elevator, elevatorDoc(value, '1')), invalid)
+  for (const value of ['0', '2147483648', '1.0', 'false']) assert.throws(() => load(elevator, elevatorDoc('3', value)), invalid)
+  assert.throws(() => load(elevator, elevatorDoc('3', '1') + '\n[General]'), invalid)
 })

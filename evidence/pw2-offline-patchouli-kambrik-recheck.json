@@ -1,0 +1,120 @@
+{
+  "pack": "Prehistoric World 2 9.3.0",
+  "forge": "47.4.20",
+  "stockServerJarCount": 303,
+  "bind": "loopback",
+  "enforcedSyntheticAllowlist": true,
+  "cleanShutdown": true,
+  "sameBootComparison": true,
+  "serverJoinedPlayerCount": 0,
+  "serverRejectedChannelComparison": {
+    "reference": 80,
+    "candidate": 78,
+    "removed": [
+      "kambrik:test_msg",
+      "patchouli:main"
+    ],
+    "added": []
+  },
+  "diagnostics": {
+    "referenceDiagnostic": {
+      "lastMilestone": "forge_registry",
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 80,
+      "clientConstructed": true,
+      "socketOpens": 2,
+      "forgeModListProcessed": true,
+      "appliedRegistries": [
+        "minecraft:command_argument_type",
+        "aether:moa_type",
+        "minecraft:villager_profession",
+        "minecraft:item",
+        "minecraft:potion",
+        "lrtactical:melee_type",
+        "minecraft:block_entity_type",
+        "forge:display_contexts",
+        "backpacked:augment_types"
+      ],
+      "appliedServerConfigurations": [],
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "sessionVerified": false,
+      "failure": {
+        "stage": "login",
+        "code": "CLIENT_ERROR",
+        "message": "write ECONNRESET"
+      }
+    },
+    "diagnostic": {
+      "lastMilestone": "forge_registry",
+      "statusSha256": "ee7923291513f86647f92fbb2cfcc8114c2a1a2e5a8f7d03a32caea459c98f10",
+      "required": 93,
+      "missing": 78,
+      "clientConstructed": true,
+      "socketOpens": 2,
+      "forgeModListProcessed": true,
+      "appliedRegistries": [
+        "minecraft:command_argument_type",
+        "aether:moa_type",
+        "minecraft:villager_profession",
+        "minecraft:item",
+        "minecraft:potion",
+        "lrtactical:melee_type"
+      ],
+      "appliedServerConfigurations": [],
+      "joined": false,
+      "spawned": false,
+      "keepalives": 0,
+      "sessionVerified": false,
+      "failure": {
+        "stage": "login",
+        "code": "CLIENT_ERROR",
+        "message": "write ECONNRESET"
+      }
+    }
+  },
+  "diagnosticSpawnVerified": false,
+  "diagnosticReconnectVerified": false,
+  "detachedNativeWriterBoot": {
+    "configFrames": 36,
+    "target": {
+      "queueIndex": "58",
+      "name": "elevatorid-server.toml",
+      "bodyBytes": "634",
+      "configBytes": "608",
+      "bodySha256": "05cde434e288e6f7e5d86b3219d64158378ba8baed64d55e1641eecf73eb5675",
+      "configSha256": "d0e90419f6636df8dc2a1417e0959de285248f2d8f69628558e26625919b06cf"
+    },
+    "ceiOpenProducerFrames": [
+      {
+        "name": "cei-menu-held-guide.bin",
+        "bytes": 77,
+        "sha256": "0a25b64784641d66381d184db9e293ab8bee44ae377f7717f26b28ddd0314124"
+      },
+      {
+        "name": "cei-menu-blaze-enchanter.bin",
+        "bytes": 271,
+        "sha256": "8acd4deef4338c6cad72d68b1ef08d4b090fb23efa92f95ee00e766ce4748f60"
+      }
+    ],
+    "disenchantingItemFrames": [
+      {
+        "name": "disenchanting-items-empty.bin",
+        "bytes": 16,
+        "sha256": "227b26a826cc2d959de9ffdae3a0beadea9d99edcbee53391c5e1cc946182618"
+      },
+      {
+        "name": "disenchanting-items-mixed.bin",
+        "bytes": 79,
+        "sha256": "51bcdbb27d3a6771a20cdcacd903b89894b6e42f353b9d5d4d33427296fafc93"
+      },
+      {
+        "name": "disenchanting-items-clear.bin",
+        "bytes": 20,
+        "sha256": "eb6e7481876b646e1fbcfa5c4f533dda1204fb63e691b022ccf8b92bea61f790"
+      }
+    ]
+  }
+}
