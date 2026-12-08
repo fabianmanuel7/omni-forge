@@ -185,6 +185,22 @@ function buildPolicy (profile = {}, handlers = {}) {
     }
     playHandlers = { ...playHandlers, [craftChannel]: createPw2CraftingOnAStickHandler() }
   }
+  if (identity === 'pw2-9.3.0-login-candidate') {
+    const receivers = [
+      ['mezz_config:server_config', () => require('./addons/pw2-live-mezz-config'), 'createPw2LiveMezzConfigHandler'],
+      ['yungscavebiomes:messages', () => require('./addons/pw2-live-yungs-cave'), 'createPw2LiveYungsCaveHandler']
+    ]
+    for (const [name, load, factoryKey] of receivers) {
+      if (!Object.hasOwn(channels, name)) continue
+      const addon = load()
+      const factory = addon[factoryKey]
+      if (addon.CHANNEL !== name || channels[name] !== addon.VERSION || !Object.hasOwn(playHandlers, name) ||
+          playHandlers[name] !== factory || Object.hasOwn(earlyLogin, name) || Object.hasOwn(postLogin, name)) {
+        fail('config', 'HANDLER_MISSING', 'Expected an audited PW2 receive-only factory: ' + name)
+      }
+      playHandlers = { ...playHandlers, [name]: factory() }
+    }
+  }
   const installed = verifyMaps(channels, playHandlers, h => typeof h.play === 'function', 'channel')
   const early = verifyMaps(earlyLogin, handlers.earlyLogin ?? {}, h => typeof h.decode === 'function' &&
     boundedBytes(h.maxBytes) && (h.reply === 'none' ? h.maxReplyBytes === undefined :

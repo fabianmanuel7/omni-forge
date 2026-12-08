@@ -9,7 +9,7 @@ const VERSION = '1.0'
 
 function decodeYungsCaveMessage (payload) {
   const reader = new Reader(payload)
-  const discriminator = reader.count(255)
+  const discriminator = reader.byte() // Forge IndexedMessageCodec indexes an unsigned byte.
   let message
   switch (discriminator) {
     case 0: {

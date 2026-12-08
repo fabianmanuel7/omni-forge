@@ -1,0 +1,42 @@
+{
+  "minecraft:fluid": {
+    "ordinal": 14,
+    "count": 52,
+    "namesSha256": "da09c93b7a11a736b00b9867dd30a3abd95db78613c83e7cb451cf1e6ae71051"
+  },
+  "aether:advancement_sound_override": {
+    "ordinal": 15,
+    "count": 5,
+    "namesSha256": "b2cc43d444d1ec97aba97c82cf1422b3e8d6475e781cb587e113c5bd8ef550b3"
+  },
+  "minecraft:recipe_serializer": {
+    "ordinal": 16,
+    "count": 177,
+    "namesSha256": "5740fa9afa618214443170673808362c5c5330160e573c3089e6133cf670a7a7"
+  },
+  "minecraft:sound_event": {
+    "ordinal": 17,
+    "count": 5004,
+    "namesSha256": "bcb1ecd42767601de223da4fb46a8114e1babc808209f5455e7c35f246327c92"
+  },
+  "minecraft:particle_type": {
+    "ordinal": 18,
+    "count": 731,
+    "namesSha256": "dd9225801e470275b219a9de5bfb4f71684c7cb5fa780eb99f81523473fbf729"
+  },
+  "twilightforest:tiny_bird_variant": {
+    "ordinal": 19,
+    "count": 4,
+    "namesSha256": "a7d5dcb3d7c76de2f345595878ca22af401765f80ad848d329f16d1f3cf34eed"
+  },
+  "minecraft:painting_variant": {
+    "ordinal": 20,
+    "count": 160,
+    "namesSha256": "19059a379bab877ac4dae4d544fc3cc07642bd59bd474a28b2946524c7e9e9f4"
+  },
+  "forge:fluid_type": {
+    "ordinal": 21,
+    "count": 25,
+    "namesSha256": "41adcdf27abb728ebe9360718e7f24ad6de40719c6ea8f8b3ce58e38e44dbd46"
+  }
+}

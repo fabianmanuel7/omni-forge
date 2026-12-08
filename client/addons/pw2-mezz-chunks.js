@@ -62,6 +62,13 @@ function readFrame (packet) {
 
 function validatePw2MezzChunk (packet) { readFrame(packet) }
 
+// Project only the known server settings after complete inner and outer framing checks.
+// No message identifier or packet buffer escapes, and no value confers authority.
+function decodePw2MezzJeiSettings (packet) {
+  const { bits } = readFrame(packet)
+  return Object.freeze(Object.fromEntries(NAMES.map((name, i) => [name, Boolean(bits & (1 << i))])))
+}
+
 function verifyPw2MezzChunkCapture (manifest, packets) {
   if (!Buffer.isBuffer(manifest) || !manifest.length || manifest.length > 2048 ||
       manifest.some(n => n > 126 || (n < 32 && n !== 9 && n !== 10))) throw new Error('Invalid native MezzConfig chunk manifest')
@@ -102,4 +109,4 @@ function createPw2MezzChunkObserver (proof) {
   })
 }
 
-module.exports = { CHANNEL, VERSION, FILES, validatePw2MezzChunk, verifyPw2MezzChunkCapture, createPw2MezzChunkObserver }
+module.exports = { CHANNEL, VERSION, FILES, validatePw2MezzChunk, decodePw2MezzJeiSettings, verifyPw2MezzChunkCapture, createPw2MezzChunkObserver }

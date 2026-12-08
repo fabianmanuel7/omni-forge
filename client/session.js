@@ -74,6 +74,10 @@ function normalize (input = {}) {
   if (options.pw2LiveMenus !== undefined && (options.pw2LiveMenus !== true || options.pw2LiveSmallRegistries !== true)) {
     fail('config', 'INVALID_PW2_MENU_MODE', 'PW2 menu identities require the isolated live small registry diagnostic.')
   }
+  if (options.pw2LiveFluidCatalogs !== undefined &&
+      (options.pw2LiveFluidCatalogs !== true || options.pw2LiveMenus !== true)) {
+    fail('config', 'INVALID_PW2_FLUID_CATALOG_MODE', 'PW2 catalog identities require the isolated live menu diagnostic.')
+  }
   if (options.pw2LiveTierOrder !== undefined &&
       (options.pw2LiveTierOrder !== true || options.pw2LiveDatapacks !== true)) {
     fail('config', 'INVALID_PW2_TIER_MODE', 'PW2 tier sync requires the isolated live datapack diagnostic.')
@@ -173,6 +177,11 @@ async function runSession (input, dependencies = {}) {
   const glitchCore = pw2Candidate ? policy.channels.get('glitchcore:config_sync') : undefined
   const wither = pw2Candidate ? policy.channels.get('wither_spawn_animation:wither_spawn_animation') : undefined
   const configLib = pw2Candidate ? policy.channels.get('supermartijn642configlib:sync_configs') : undefined
+  const mezz = pw2Candidate ? policy.channels.get('mezz_config:server_config') : undefined
+  const yungs = pw2Candidate ? policy.channels.get('yungscavebiomes:messages') : undefined
+  if ((mezz || yungs) && options.pw2LiveDatapacks !== true) {
+    fail('config', 'INVALID_PW2_RECEIVER_MODE', 'PW2 MezzConfig and YUNG receivers require the isolated stock diagnostic.')
+  }
   const craftChannel = 'crafting_on_a_stick:main'
   const craft = pw2Candidate ? policy.channels.get(craftChannel) : undefined
   if ((craft && options.pw2LiveDatapacks !== true) ||
@@ -249,6 +258,8 @@ async function runSession (input, dependencies = {}) {
     let craftWindow = null
     let timer
     let started
+    let yungsTimer
+    let yungsDimension
     let keepalives = 0
     let teleports = 0
     let stage = 'login'
@@ -262,6 +273,9 @@ async function runSession (input, dependencies = {}) {
       wither?.disconnect()
       configLib?.disconnect()
       craft?.disconnect()
+      clearInterval(yungsTimer)
+      mezz?.disconnect()
+      yungs?.disconnect()
       fml?.closeLiveTierOrder()
       clearTimeout(timer)
       options.signal?.removeEventListener('abort', onSignal)
@@ -347,7 +361,8 @@ async function runSession (input, dependencies = {}) {
           liveMeleeTypeInstaller: options.pw2LiveLrtMelee ? require('./addons/pw2-lrt-melee').installPw2LiveMeleeType : undefined,
           liveBlockEntityInstaller: options.pw2LiveBlockEntities
             ? require('./pw2-live-block-entities').installPw2LiveBlockEntities : undefined,
-          liveSmallRegistries: options.pw2LiveSmallRegistries, liveMenus: options.pw2LiveMenus })
+          liveSmallRegistries: options.pw2LiveSmallRegistries, liveMenus: options.pw2LiveMenus,
+          liveFluidCatalogs: options.pw2LiveFluidCatalogs })
         if (craft && options.onPw2CraftingActions) {
           const actions = craft.bind(data => {
             if (settled || !joined || !spawned || !craftPositionConfirmed || craftWindow !== null ||
@@ -396,6 +411,17 @@ async function runSession (input, dependencies = {}) {
         serene?.setCurrentDimension(packet.worldName)
         joined = true
         stage = 'play'
+        if (yungs) {
+          yungsDimension = packet.worldName
+          yungsTimer = setInterval(() => {
+            if (!settled) {
+              try { yungs.tick() } catch (err) {
+                settle(new ClientFailure('play', 'INVALID_PW2_YUNGS_TICK', err.message))
+              }
+            }
+          }, 50)
+          yungsTimer.unref()
+        }
         client.write('settings', {
           locale: 'en_us', viewDistance: 2, chatFlags: 0, chatColors: true,
           skinParts: 0, mainHand: 1, enableTextFiltering: false, enableServerListing: false
@@ -427,6 +453,15 @@ async function runSession (input, dependencies = {}) {
       // until a new world/session or a subsequent tracked container replaces it.
       for (const name of ['open_book', 'open_sign_entity']) client.on(name, () => { craftWindow = -1 })
     }
+    if (yungs) client.on('respawn', packet => {
+      if (settled || !joined || packet?.worldName === yungsDimension) return
+      try {
+        yungs.resetLevel()
+        yungsDimension = packet.worldName
+      } catch (err) {
+        settle(new ClientFailure('play', 'INVALID_PW2_YUNGS_LEVEL', err.message))
+      }
+    })
     if (serene) client.on('respawn', packet => {
       if (settled || !joined) return
       try { serene.setCurrentDimension(packet.worldName) } catch (err) {

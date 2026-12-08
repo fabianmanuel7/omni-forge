@@ -768,7 +768,7 @@ function readSnapshot (r) {
 function attachFml3 (client, { inventory, policy, onFailure, report, localPlayObservers, localLoginExtensions,
   localStockForgeQueueReplay, localTierOrderDecoder, livePw2TierOrderDecoder, localDatapackBatch, localSessionCommands, liveSessionCommands,
   localMobRegistryEvidence, liveMoaInstaller, liveVillagerProfessionInstaller, localInventoryRegistryEvidence,
-  liveItemInstaller, livePotionInstaller, liveMeleeTypeInstaller, liveBlockEntityInstaller, liveSmallRegistries, liveMenus,
+  liveItemInstaller, livePotionInstaller, liveMeleeTypeInstaller, liveBlockEntityInstaller, liveSmallRegistries, liveMenus, liveFluidCatalogs,
   localBlockEntityRegistryEvidence, localMeleeTypeRegistryEvidence, localAugmentRegistryEvidence,
   localEnforcementRegistryEvidence, localMenuRegistryEvidence, localAeKeyRegistryEvidence, localFluidRegistryEvidence,
   localAetherAdvancementSoundRegistryEvidence, localRecipeSerializerRegistryEvidence, localSoundEventRegistryEvidence,
@@ -789,6 +789,13 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       client.version !== '1.20.1' || client.omniLoopbackDiagnostic !== true || typeof client.setSocket !== 'function' ||
       localPlayObservers?.has(craftChannel) || localLoginExtensions?.has(craftChannel))) {
     throw new Error('Expected exclusive stock loopback PW2 Crafting on a Stick sender')
+  }
+  const startupReceivers = policy.identity === 'pw2-9.3.0-login-candidate'
+    ? ['mezz_config:server_config', 'yungscavebiomes:messages'].filter(name => policy.channels.has(name)) : []
+  if (startupReceivers.length && (!localDatapackBatch || localStockForgeQueueReplay !== undefined ||
+      client.version !== '1.20.1' || client.omniLoopbackDiagnostic !== true || typeof client.setSocket !== 'function' ||
+      startupReceivers.some(name => localPlayObservers?.has(name) || localLoginExtensions?.has(name)))) {
+    throw new Error('Expected exclusive stock loopback PW2 startup receivers')
   }
   if (livePw2TierOrderDecoder !== undefined &&
       (livePw2TierOrderDecoder !== require('./addons/pw2-tier-sorting').decodePw2LiveTierOrder ||
@@ -866,6 +873,18 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     }
     // Appendix to the ordered login identity lane only; not a screen/container receiver.
     liveSmallInstallers.set(MENU_TYPES, require('./pw2-live-small-registries').installPw2LiveMenuTypes)
+  }
+  const fluidCatalogNames = PW2_NATIVE_CATALOG_PREFIX.slice(13, 21)
+  if (liveFluidCatalogs !== undefined) {
+    const overlaps = [localFluidRegistryEvidence, localAetherAdvancementSoundRegistryEvidence,
+      localRecipeSerializerRegistryEvidence, localSoundEventRegistryEvidence, localParticleTypeRegistryEvidence,
+      localTinyBirdVariantRegistryEvidence, localPaintingVariantRegistryEvidence, localFluidTypeRegistryReplay]
+    if (liveFluidCatalogs !== true || !liveMenus || overlaps.some(value => value !== undefined) ||
+        fluidCatalogNames.some(name => policy.registries.has(name))) {
+      throw new Error('Expected exclusive stock loopback PW2 fluid and catalog identity installers')
+    }
+    const { installPw2LiveFluidCatalog } = require('./pw2-live-fluid-catalogs')
+    for (const name of fluidCatalogNames) liveSmallInstallers.set(name, snapshot => installPw2LiveFluidCatalog(name, snapshot))
   }
   let liveBlockEntityView
   const liveInventory = liveItemInstaller ? new Map() : null
@@ -1164,6 +1183,11 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       if (craft && remote.channels.get(craftChannel) !== craft.version) {
         fail('forge_login', 'NEGOTIATION_INVENTORY_CHANGED', 'PW2 ModList missing the audited Crafting on a Stick version')
       }
+      for (const name of startupReceivers) {
+        if (remote.channels.get(name) !== policy.channels.get(name).version) {
+          fail('forge_login', 'NEGOTIATION_INVENTORY_CHANGED', 'PW2 ModList missing the audited receiver version: ' + name)
+        }
+      }
       if (livePw2TierOrderDecoder && remote.channels.get(TIER_CHANNEL) !== TIER_VERSION) {
         fail('forge_login', 'NEGOTIATION_INVENTORY_CHANGED', 'PW2 ModList missing the audited Forge tier version')
       }
@@ -1252,6 +1276,11 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       const snapshot = r.bool() ? readSnapshot(r) : (r.finish(), null)
       if (!expectedRegistries.has(name) || receivedRegistries.has(name)) {
         fail('forge_login', 'INVALID_FML_SEQUENCE', 'Unexpected registry: ' + name)
+      }
+      // Beyond these eight installed identity catalogs, an absent/vanilla-only
+      // snapshot must not fall through to the generic stock registry validator.
+      if (liveFluidCatalogs && PW2_NATIVE_CATALOG_PREFIX.indexOf(name) >= 21) {
+        fail('forge_login', 'UNSUPPORTED_REGISTRY', 'No live PW2 registry installer for ' + name)
       }
       if (name === BLOCK_ENTITIES && !liveBlockEntityInstaller && liveMeleeTypeView && snapshot?.entries.size === 667 &&
           !snapshot.aliases.size && !snapshot.overrides.size && !snapshot.blocked.length) {
@@ -1502,8 +1531,13 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     if (!handler || negotiated.get(packet.channel) !== handler.version) {
       fail('forge_play', 'UNSUPPORTED_PLAY_CHANNEL', 'No negotiated handler for ' + packet.channel)
     }
+    const receiveOnly = startupReceivers.includes(packet.channel)
+    if (receiveOnly && (!batchInstalled || client.state !== 'play')) {
+      fail('forge_play', 'INVALID_PW2_RECEIVER_PHASE', 'No validated PW2 PLAY level for ' + packet.channel)
+    }
     const response = handler.play(packet.data, client, report)
     if (response !== undefined) {
+      if (receiveOnly) throw new Error('PW2 receive-only channel must not write: ' + packet.channel)
       if (!Buffer.isBuffer(response)) throw new Error('Addon play handler must return a Buffer or undefined')
       client.write('custom_payload', { channel: packet.channel, data: response })
     }
@@ -1589,7 +1623,10 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       return liveInventory?.get(name)
     },
     getLiveSmallRegistry (name) {
-      return name === MENU_TYPES ? undefined : liveSmallViews?.get(name)
+      return name === MENU_TYPES || fluidCatalogNames.includes(name) ? undefined : liveSmallViews?.get(name)
+    },
+    getLiveCatalogRegistry (name) {
+      return fluidCatalogNames.includes(name) ? liveSmallViews?.get(name) : undefined
     },
     getLiveMenuRegistry () {
       return liveSmallViews?.get(MENU_TYPES)

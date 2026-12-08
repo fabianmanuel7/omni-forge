@@ -1,0 +1,86 @@
+'use strict'
+
+const assert = require('node:assert/strict')
+const { test } = require('node:test')
+const { proto } = require('prismarine-nbt')
+const { buildPolicy, capabilityVersion } = require('./policy')
+const { runSession, normalize } = require('./session')
+const { createPw2CandidateProfile } = require('./pw2-candidate-profile')
+const { integer, list, str, mapPairs } = require('./codecs')
+const { createPw2DetachedReplayLab } = require('./pw2-detached-replay-test-fixture')
+const { PW2_DATAPACK_BATCH } = require('./addons/pw2-datapack-batch')
+const { syntheticCodec } = require('./addons/pw2-datapack-test-fixture')
+const { datapackRegistries } = require('../evidence/fixtures/pw2-stock-login-requirements.json')
+const { inventory } = require('../evidence/prehistoric-world-2-9.3.0.json')
+const mezz = 'mezz_config:server_config'
+const yungs = 'yungscavebiomes:messages'
+const versions = [[mezz, '2'], [yungs, '1.0']]
+const shatter = Buffer.from('00c04ca00000000000402d0000000000004058480000000000', 'hex')
+const candidate = createPw2CandidateProfile({ liveMezzConfig: true, liveYungsCave: true })
+function build () { return buildPolicy(candidate.profile, candidate.handlers) }
+
+test('stock candidate adds just the two exact receiver capabilities with isolated fresh handlers', async () => {
+  for (const name of [mezz, yungs]) {
+    assert.equal(createPw2CandidateProfile().profile.channels?.[name], undefined)
+    assert.notEqual(build().channels.get(name), build().channels.get(name))
+    const wrong = { ...candidate.handlers, channels: { ...candidate.handlers.channels, [name]: { version: candidate.profile.channels[name], play () {} } } }
+    assert.throws(() => buildPolicy(candidate.profile, wrong), { code: 'HANDLER_MISSING' })
+  }
+  const missing = policy => inventory.channels.filter(([n, v, optional]) => !optional && capabilityVersion(policy, n) !== v).length
+  assert.equal(missing(build()), missing(buildPolicy(createPw2CandidateProfile().profile, createPw2CandidateProfile().handlers)) - 2)
+  assert.throws(() => normalize({ pw2LiveFluidCatalogs: true }), { code: 'INVALID_PW2_FLUID_CATALOG_MODE' })
+  await assert.rejects(runSession({ username: 'PW2Test', localTest: true, profile: candidate.profile }, {
+    handlers: candidate.handlers, protocol: { ping () { assert.fail('Receiver escaped exact lab gate') } }
+  }), { code: 'INVALID_PW2_RECEIVER_MODE' })
+})
+
+function lab (overrides = {}, properties = {}) {
+  // Isolate the new receivers from the existing TaCZ early handlers.
+  const { loginOnly, ...profile } = candidate.profile
+  const policy = buildPolicy(profile, { channels: candidate.handlers.channels })
+  const events = []
+  const f = createPw2DetachedReplayLab().lab({ policy, localDatapackBatch: PW2_DATAPACK_BATCH,
+    report (event, fields) { events.push({ event, fields }) }, ...overrides },
+  { state: 'play', omniLoopbackDiagnostic: true, setSocket () {}, ...properties })
+  f.negotiate = (rows = versions) => f.emit(1, Buffer.concat([integer(1), list([], str), mapPairs(rows),
+    list([], str), list(datapackRegistries, str)]))
+  f.makePlay = () => f.session.validatePlayStart({ dimensionCodec: proto.createPacketBuffer('nbt', { ...syntheticCodec(), name: '' }) })
+  f.receive = () => f.client.emit('custom_payload', { channel: yungs, data: shatter })
+  return { ...f, events }
+}
+
+test('receiver cannot shadow login/raw roles or activate ahead of valid ModList and PLAY', () => {
+  assert.throws(() => lab({}, { omniLoopbackDiagnostic: false }), /exclusive stock loopback PW2 startup/)
+  assert.throws(() => lab({ localPlayObservers: new Map([[mezz, () => {}]]) }), /exclusive stock loopback PW2 startup/)
+  const missing = lab(); missing.negotiate([[yungs, '1.0']])
+  assert.equal(missing.failures[0].code, 'NEGOTIATION_INVENTORY_CHANGED')
+  assert.equal(missing.sent.length, 0)
+  const early = lab(); early.negotiate(); early.receive()
+  assert.equal(early.failures[0].code, 'INVALID_PW2_RECEIVER_PHASE')
+  assert.equal(early.sent.length, 1)
+  assert.ok(!early.events.some(e => e.event === 'yungs_cave_icicle_shatter'))
+})
+
+test('validated PLAY receives the original shatter vector without exposing location or writing', () => {
+  const f = lab(); f.negotiate(); f.makePlay(); f.receive()
+  assert.deepEqual(f.failures, [])
+  assert.equal(f.sent.length, 1)
+  assert.deepEqual(f.events.find(e => e.event === 'yungs_cave_icicle_shatter'), {
+    event: 'yungs_cave_icicle_shatter', fields: { channel: yungs }
+  })
+})
+
+const native = process.env.OMNI_PW2_MEZZ_CHUNKS_NATIVE_DIR
+test('validated dispatcher consumes the two original Mezz packet IDs without writing', { skip: !native }, () => {
+  const { readFileSync } = require('node:fs')
+  const { join } = require('node:path')
+  const f = lab(); f.negotiate(); f.makePlay()
+  for (const file of ['mezz-id-order.bin', 'mezz-chunks-native-a.bin']) {
+    f.client.emit('custom_payload', { channel: mezz, data: readFileSync(join(native, file)) })
+  }
+  assert.deepEqual(f.failures, [])
+  assert.equal(f.sent.length, 1)
+  assert.deepEqual(f.events.find(e => e.event === 'pw2_mezz_config_applied'), {
+    event: 'pw2_mezz_config_applied', fields: { entries: 3 }
+  })
+})

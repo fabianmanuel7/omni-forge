@@ -4,7 +4,7 @@
 
 The pinned mod's NetworkModuleForge registers exactly two `PLAY_TO_CLIENT` messages, both represented in the adapter. These are not client responses:
 
-| Discriminator VarInt | Wire data, big endian | Headless handling |
+| Discriminator byte | Wire data, big endian | Headless handling |
 | --- | --- | --- |
 | 0 | Three binary64 coordinates | One immutable icicle particle-presentation event; no block changes, particles need no renderer. |
 | 1 | Boolean, signed int remaining ticks, signed long seed, signed int total duration | Replace the level's immutable sandstorm presentation snapshot. The seed is a lossless decimal string. |
@@ -21,3 +21,27 @@ node --test client/addons/yungs-cave.test.js
 ```
 
 The typed adapter is not registered in OmniForge's default profile. The sample proof is codec-level, not a full modpack join or a deployment.
+
+## PW2 9.3.0, Forge 47.4.20, client-only presentation
+
+In this pack the mod's JAR is byte-identical. The release's
+`NetworkModuleForge` registers both directions explicitly as PLAY_TO_CLIENT;
+the pack's independent native packet census assigns shatter to byte 0 and
+sandstorm to byte 1. Forge's exact `IndexedMessageCodec.consume` reads an
+unsigned byte, not a VarInt. The standalone writer check re-runs the mod's
+actual `toBytes` methods under the installed Forge/Minecraft classes and
+prefixes the independently audited IDs. It reproduces the same two complete
+25/18-byte samples as the previous Forge fixture without starting a server:
+
+```sh
+bash client/addons/pw2-live-yungs-writers.sh /absolute/pw2-pack /absolute/java17-jdk
+node --test client/addons/{pw2-live-yungs-cave,yungs-cave}.test.js
+```
+
+The opt-in live handler owns one adapter per connection. Only the newest
+shatter and storm remain in RAM; reports identify the event and channel, never
+coordinates, seed, or raw payloads. Per `ClientLevelMixin`, advance the storm
+once per client level tick and clear the state when the level instance changes
+or the connection ends. A same-level respawn is not itself a new level. The
+real mod's handlers use the current client level and do nothing if it is null.
+A stock `join_game` and server-side presence remain separate integration tests.

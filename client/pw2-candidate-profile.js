@@ -26,12 +26,13 @@ function verifyPw2CandidateInventory (inventory) {
   return sha
 }
 
-function createPw2CandidateProfile ({ liveSereneSeasons = false, liveGlitchCore = false, liveWitherSpawnAnimation = false, liveConfigLib = false, liveCraftingOnAStick = false } = {}) {
+function createPw2CandidateProfile ({ liveSereneSeasons = false, liveGlitchCore = false, liveWitherSpawnAnimation = false, liveConfigLib = false, liveCraftingOnAStick = false, liveMezzConfig = false, liveYungsCave = false } = {}) {
   if (typeof liveSereneSeasons !== 'boolean') throw new TypeError('Expected a boolean Serene Seasons opt-in')
   if (typeof liveGlitchCore !== 'boolean') throw new TypeError('Expected a boolean GlitchCore opt-in')
   if (typeof liveWitherSpawnAnimation !== 'boolean') throw new TypeError('Expected a boolean Wither opt-in')
   if (typeof liveConfigLib !== 'boolean') throw new TypeError('Expected a boolean ConfigLib opt-in')
   if (typeof liveCraftingOnAStick !== 'boolean') throw new TypeError('Expected a boolean Crafting on a Stick opt-in')
+  if (typeof liveMezzConfig !== 'boolean' || typeof liveYungsCave !== 'boolean') throw new TypeError('Expected boolean MezzConfig and YUNG opt-ins')
   const channels = {}
   const factories = {}
   if (liveSereneSeasons) {
@@ -58,6 +59,16 @@ function createPw2CandidateProfile ({ liveSereneSeasons = false, liveGlitchCore 
     const { CHANNEL, VERSION, createPw2CraftingOnAStickHandler } = require('./addons/pw2-crafting-on-a-stick')
     channels[CHANNEL] = VERSION
     factories[CHANNEL] = createPw2CraftingOnAStickHandler
+  }
+  if (liveMezzConfig) {
+    const { CHANNEL, VERSION, createPw2LiveMezzConfigHandler } = require('./addons/pw2-live-mezz-config')
+    channels[CHANNEL] = VERSION
+    factories[CHANNEL] = createPw2LiveMezzConfigHandler
+  }
+  if (liveYungsCave) {
+    const { CHANNEL, VERSION, createPw2LiveYungsCaveHandler } = require('./addons/pw2-live-yungs-cave')
+    channels[CHANNEL] = VERSION
+    factories[CHANNEL] = createPw2LiveYungsCaveHandler
   }
   const hasPlay = Object.keys(channels).length !== 0
   return Object.freeze({

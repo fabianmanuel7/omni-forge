@@ -180,3 +180,33 @@ candidate disconnected with EPIPE before fluids; there was no PLAY,
 join, position confirmation, keepalive or successful reconnect. No
 Crafting on a Stick action was sent. Both lab servers shut down cleanly.
 See the [same-boot socket comparison](pw2-offline-crafting-menu-recheck.json).
+
+## MezzConfig, YUNG's Cave Biomes and a bounded catalog batch
+
+In the standalone native writer test, the exact YUNG JAR emitted both
+registered clientbound payloads byte for byte, with the stock unsigned
+SimpleChannel discriminator. The client retains presentation state per
+level; it does not render, reply, or report coordinates or seeds.
+In a separate stock Forge/MezzConfig writer and reader run, both registered
+Mezz packet IDs were verified, including two different typed JEI settings
+frames. The exact client receive path retains only connection-local
+snapshot state and cannot grant server permissions or send a reply.
+See the [YUNG writer audit](../client/addons/yungs-cave-audit.md) and
+[Mezz receiver audit](../client/addons/pw2-live-mezz-config-audit.md).
+
+The login opt-in includes exact names-only catalogs for #14–21. They
+retain current numeric IDs in bounded arrays, not historical IDs,
+and reject remaps and unknown names. No recipes, sound, fluid, particle
+or painting behavior is installed. #22–28 are still explicitly rejected.
+The [native tail comparison](pw2-registry-tail-native-recheck.json)
+documents the separate catalog source evidence.
+
+On the same disposable stock server, Forge rejected 85 channel versions
+for the reference and 83 for the new candidate. It removed only
+MezzConfig and YUNG's Cave Biomes from its actual rejection list. The
+candidate installed all 52 fluid identities and the 5 Aether advancement
+sound identities on its socket, then reset before the recipe-serializer
+snapshot. The rest of the batch was not reached. Neither receiver got a
+live PLAY packet in this run, and no join, confirmed position, keepalive
+or reconnect was observed. Both stock boots shut down cleanly.
+See the [actual socket comparison and native Mezz frame hashes](pw2-offline-mezz-yungs-catalog-recheck.json).
