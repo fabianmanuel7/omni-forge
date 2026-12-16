@@ -28,7 +28,13 @@ function readValue (r, type) {
 // Offline one-session inspector. ID meanings come solely from the matching
 // stock LOGIN frame. No default mapping, client/world mutation, sends or timers.
 function createPw2TaCzDataInspector (mappingPacket) {
-  const mapping = decodePw2TaCzEntityMapping(mappingPacket)
+  return createPw2TaCzMappedInspector(decodePw2TaCzEntityMapping(mappingPacket))
+}
+
+function createPw2TaCzMappedInspector (mapping) {
+  if (mapping?.entityClass !== 'minecraft:living_entity' || mapping.size !== 9 || typeof mapping.lookup !== 'function') {
+    throw new Error('Missing or invalid PW2 TaCZ LOGIN mapping')
+  }
   return (channel, packet) => {
     if (channel !== CHANNEL || !Buffer.isBuffer(packet) || packet.length < 3 || packet.length > MAX_BYTES) {
       throw new Error('Invalid PW2 TaCZ entity data frame')
@@ -51,4 +57,4 @@ function createPw2TaCzDataInspector (mappingPacket) {
   }
 }
 
-module.exports = { CHANNEL, VERSION, ID, MAX_BYTES, createPw2TaCzDataInspector }
+module.exports = { CHANNEL, VERSION, ID, MAX_BYTES, createPw2TaCzDataInspector, createPw2TaCzMappedInspector }

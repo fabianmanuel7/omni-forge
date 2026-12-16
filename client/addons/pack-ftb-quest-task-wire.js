@@ -76,21 +76,41 @@ const rewardBodies = Object.freeze({
   'ftbquests:decursiostage': r => ({ stage: utf(r), remove: r.bool() })
 })
 
-function readPackFtbTask (r, type, { readFtbQuestObject } = {}) {
-  if (!Object.hasOwn(taskBodies, type)) throw new Error('Unsupported FTB quest task type ' + type)
+const pw2Tasks = Object.freeze({
+  'ftbquests:dimension': r => ({ dimension: r.resource() }),
+  'ftbquests:observation': r => ({ timer: readFtbQuestVarLong(r), observeType: r.count(6), toObserve: utf(r) })
+})
+const pw2Rewards = Object.freeze({
+  'ftbquests:xp_levels': r => ({ xpLevels: signedVarInt(r) }),
+  'ftbquests:random': (r, readRewardRef) => readRewardRef(r),
+  'ftbquests:loot': (r, readRewardRef) => readRewardRef(r)
+})
+
+function readPackFtbTask (r, type, { readFtbQuestObject, readEntityVis } = {}) {
+  const bodies = readEntityVis && Object.hasOwn(pw2Tasks, type) ? pw2Tasks : taskBodies
+  if (!Object.hasOwn(bodies, type)) throw new Error('Unsupported FTB quest task type ' + type)
   if (typeof readFtbQuestObject !== 'function') throw new Error('Missing FTB task shared graph reader')
-  return { ...readFtbQuestObject(r), type, optionalTask: r.bool(), ...taskBodies[type](r) }
+  const task = { ...readFtbQuestObject(r), type, optionalTask: r.bool() }
+  if (readEntityVis) task.visibility = readEntityVis(r)
+  Object.assign(task, bodies[type](r))
+  if (readEntityVis && type === 'ftbquests:observation') task.observationVisibility = readEntityVis(r)
+  if (readEntityVis && type === 'ftbquests:kill') {
+    task.useTag = r.bool()
+    task.killVisibility = readEntityVis(r)
+  }
+  return task
 }
 
-function readPackFtbReward (r, type, { readFtbQuestObjectBase } = {}) {
-  if (!Object.hasOwn(rewardBodies, type)) throw new Error('Unsupported FTB quest reward type ' + type)
+function readPackFtbReward (r, type, { readFtbQuestObjectBase, readRewardRef } = {}) {
+  const bodies = readRewardRef && Object.hasOwn(pw2Rewards, type) ? pw2Rewards : rewardBodies
+  if (!Object.hasOwn(bodies, type)) throw new Error('Unsupported FTB quest reward type ' + type)
   if (typeof readFtbQuestObjectBase !== 'function') throw new Error('Missing FTB reward shared graph reader')
   return {
     ...readFtbQuestObjectBase(r), type,
     team: TEAM[r.count(TEAM.length - 1)],
     autoClaim: AUTO[r.count(AUTO.length - 1)],
     excludeFromClaimAll: r.bool(), ignoreRewardBlocking: r.bool(),
-    ...rewardBodies[type](r)
+    ...bodies[type](r, readRewardRef)
   }
 }
 module.exports = {

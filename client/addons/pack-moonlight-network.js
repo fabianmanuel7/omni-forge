@@ -53,7 +53,7 @@ function parseCommonConfig (data) {
   return safe(root, 0)
 }
 
-function decodeMoonlightNetwork (data, { entityName, blockState } = {}) {
+function decodeMoonlightNetwork (data, { entityName, blockState, pw2 = false } = {}) {
   const r = new Reader(data)
   const id = r.byte()
   let output
@@ -87,7 +87,8 @@ function decodeMoonlightNetwork (data, { entityName, blockState } = {}) {
     case 2: {
       const modId = r.string(96)
       const fileName = r.string(160)
-      if (SYNCED_CONFIGS.get(modId) !== fileName) throw new Error('Unknown Moonlight synced common configuration')
+      const amendments = pw2 === true && modId === 'amendments' && fileName === 'amendments-common.toml'
+      if (!amendments && SYNCED_CONFIGS.get(modId) !== fileName) throw new Error('Unknown Moonlight synced common configuration')
       output = { kind: 'sync_config', modId, fileName, config: parseCommonConfig(r.bytes(MAX_CONFIG)) }
       break
     }

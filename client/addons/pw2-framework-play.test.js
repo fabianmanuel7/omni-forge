@@ -61,6 +61,47 @@ test('Framework play refuses unknown, mixed-class, duplicate, oversized or malfo
   assert.throws(() => read(Buffer.concat([Buffer.from([2]), str('backpacked:server'), integer(0)])), /contents/)
 })
 
+test('Framework tracker is opt-in, strictly bounded and independent of registry indices', () => {
+  const extended = createPw2FrameworkPlayDecoder(testRegistry, { tracker: true })
+  assert.throws(() => createPw2FrameworkPlayDecoder(testRegistry, { tracker: 1 }))
+  const challenges = ['cogwheel', 'bamboo_basket', 'turtle_shell', 'cardboard_box', 'piglin_pack', 'wandering_bag',
+    'trash_can', 'rocket', 'mini_chest', 'end_crystal', 'sheep_plush', 'honey_jar'].map(v => 'backpacked:' + v)
+  const all = [...challenges, 'backpacked:standard', 'backpacked:classic', 'backpacked:vintage']
+  const int = n => { const b = Buffer.alloc(4); b.writeInt32BE(n); return b }
+  const utf = s => Buffer.concat([Buffer.of(0, s.length), Buffer.from(s)])
+  const named = (type, name) => Buffer.concat([Buffer.of(type), utf(name)])
+  // Alternate root and entry field order from the retained original writer.
+  const body = (unlock = [], progress = challenges) => Buffer.concat([
+    named(10, ''), named(9, 'UnlockedBackpacks'), Buffer.of(unlock.length ? 8 : 0), int(unlock.length), ...unlock.map(utf),
+    named(9, 'ProgressTrackers'), Buffer.of(10), int(progress.length),
+    ...progress.flatMap((id, n) => [named(10, 'Data'), named(3, 'Count'), int(n), Buffer.of(0), named(8, 'Id'), utf(id), Buffer.of(0)]),
+    Buffer.of(0)
+  ])
+  const one = tag => Buffer.concat([Buffer.of(1, 42, 1, 4), tag])
+  const full = body(all)
+  assert.equal(full.length, 990)
+  assert.throws(() => read(one(full)), /Oversized/)
+  const result = extended(Buffer.concat([Buffer.of(1, 42, 3, 0, 1, 4), full, Buffer.of(8, 2)]))
+  const tracker = result.entries[1].value
+  full.fill(0)
+  assert.deepEqual(tracker.progress, challenges.map((id, count) => ({ id, count })))
+  assert.deepEqual(tracker.unlocked, all)
+  assert.equal(result.entries[0].value, 1)
+  assert.equal(result.entries[2].value, 2)
+  assert.ok(Object.isFrozen(tracker.progress[0]) && Object.isFrozen(tracker.unlocked))
+  assert.deepEqual(extended(one(body())).entries[0].value.unlocked, [])
+  for (const invalid of [body(['backpacked:fake']), body([all[0], all[0]]), body([...all, all[0]]),
+    body([], challenges.slice(1)), body([], [...challenges.slice(1), challenges[1]]), body([], [...challenges.slice(1), 'backpacked:classic']),
+    Buffer.of(10, 0, 0, 0), Buffer.of(0), Buffer.concat([body(), Buffer.of(0)])]) assert.throws(() => extended(one(invalid)))
+  const bad = body()
+  bad.writeInt32BE(0x7fffffff, bad.indexOf('UnlockedBackpacks') + 'UnlockedBackpacks'.length + 1)
+  assert.throws(() => extended(one(bad)))
+  assert.throws(() => extended(Buffer.concat([Buffer.of(1, 42, 2, 4), body(), Buffer.of(4), body()])), /Repeated/)
+  assert.throws(() => extended(Buffer.concat([Buffer.of(1, 42, 2, 4), body(), Buffer.of(9, 1)])), /Inconsistent/)
+  assert.throws(() => extended(Buffer.of(1, 42, 1, 5, 0)), /unlockable_backpack_slots/)
+  assert.throws(() => extended(Buffer.concat([Buffer.of(1), Buffer.alloc(1374)])), /Oversized/)
+})
+
 const capture = process.env.OMNI_PW2_POST_LOGIN_FRAME_DIR
 const captured = file => fs.readFileSync(join(capture, file))
 
@@ -89,6 +130,17 @@ test('Framework exact pack original registered play writers (optional retained s
   const tracker = captured('framework-play-entity-' + observed['backpacked:unlock_tracker'] + '.bin')
   assert.throws(() => real(tracker), /unlock_tracker|Oversized/)
   assert.throws(() => real(tracker.subarray(0, 5)), /unlock_tracker/)
+  const extended = createPw2FrameworkPlayDecoder(registry, { tracker: true })
+  const item = extended(tracker).entries[0]
+  assert.equal(item.name, 'backpacked:unlock_tracker')
+  assert.deepEqual(item.value.unlocked, [])
+  const catalog = require('./pw2-backpacked').decodePw2BackpackedCatalog(captured('backpacked.bin'))
+  assert.deepEqual(item.value.progress.map(row => row.id).sort(), catalog.ids.filter(id => catalog.lookup(id).hasUnlockChallenge))
+  assert.ok(item.value.progress.every(row => row.count === 0))
+  for (let n = 0; n < tracker.length; n++) assert.throws(() => extended(tracker.subarray(0, n)))
+  const batch = captured('framework-play-entity-batch.bin')
+  const combined = Buffer.concat([Buffer.of(1, 0x80, 0x20, 5), tracker.subarray(4), batch.subarray(4)])
+  assert.deepEqual(extended(combined).entries, [item, ...real(batch).entries])
   assert.equal(real(captured('framework-play-entity-batch.bin')).entries.length, 4)
   assert.deepEqual(real(captured('framework-play-cosmetic-present.bin')).entries[0].value,
     { cosmetic: 'backpacked:classic', showWithElytra: true, showEffects: false })

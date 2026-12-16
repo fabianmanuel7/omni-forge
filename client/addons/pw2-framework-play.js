@@ -2,6 +2,7 @@
 
 const { createHash } = require('node:crypto')
 const { Reader } = require('../codecs')
+const { MAX_TRACKER_BYTES, readFrameworkTracker } = require('./pw2-framework-tracker')
 const projections = require('./pw2-framework-projection')
 
 const CHANNEL = 'framework:play'
@@ -83,8 +84,10 @@ function decodeConfig (r) {
   return Object.freeze({ type: 'config', name: cfg.name, settings: cfg.settings })
 }
 
-function decodeEntity (r, keys) {
-  if (r.buffer.length > ENTITY_BYTES) throw new Error('Oversized PW2 Framework entity update')
+function decodeEntity (r, keys, tracker) {
+  const limit = ENTITY_BYTES + (tracker ? MAX_TRACKER_BYTES : 0)
+  if (r.buffer.length > limit) throw new Error('Oversized PW2 Framework entity update')
+  let trackerBytes = 0
   const entityId = r.count(0x7fffffff)
   const count = r.count(5)
   if (count === 0) throw new Error('Empty PW2 Framework entity update')
@@ -94,7 +97,8 @@ function decodeEntity (r, keys) {
   for (let i = 0; i < count; i++) {
     const id = r.count(keys.length - 1)
     const spec = keys[id]
-    if (!spec.read) throw new Error('Unsupported PW2 Framework entity key: ' + spec.name)
+    const read = tracker && spec.name === 'backpacked:unlock_tracker' ? readFrameworkTracker : spec.read
+    if (!read) throw new Error('Unsupported PW2 Framework entity key: ' + spec.name)
     if (entityClass !== undefined && entityClass !== spec.entityClass) {
       throw new Error('Inconsistent PW2 Framework entity class')
     }
@@ -102,13 +106,17 @@ function decodeEntity (r, keys) {
     if (seen & bit) throw new Error('Repeated PW2 Framework entity key')
     seen |= bit
     entityClass = spec.entityClass
-    entries.push(Object.freeze({ name: spec.name, value: spec.read(r) }))
+    const start = r.pos
+    entries.push(Object.freeze({ name: spec.name, value: read(r) }))
+    if (read === readFrameworkTracker) trackerBytes = r.pos - start
   }
+  if (r.buffer.length - trackerBytes > ENTITY_BYTES) throw new Error('Oversized PW2 Framework entity update')
   r.finish()
   return Object.freeze({ type: 'entity', entityId, entityClass, entries: Object.freeze(entries) })
 }
 
-function createPw2FrameworkPlayDecoder (trustedRegistry) {
+function createPw2FrameworkPlayDecoder (trustedRegistry, { tracker = false } = {}) {
+  if (typeof tracker !== 'boolean') throw new TypeError('Expected a boolean Framework tracker option')
   const keys = compileRegistry(trustedRegistry)
   return frame => {
     if (!Buffer.isBuffer(frame) || frame.length < 2 || frame.length > CONFIG_BYTES) {
@@ -116,7 +124,7 @@ function createPw2FrameworkPlayDecoder (trustedRegistry) {
     }
     const r = new Reader(frame)
     switch (r.count(2)) {
-      case 1: return decodeEntity(r, keys)
+      case 1: return decodeEntity(r, keys, tracker)
       case 2: return decodeConfig(r)
       default: throw new Error('Unknown PW2 Framework play message')
     }

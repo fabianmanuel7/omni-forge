@@ -861,7 +861,8 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
   if (liveMeleeTypeInstaller !== undefined &&
     (liveMeleeTypeInstaller !== require('./addons/pw2-lrt-melee').installPw2LiveMeleeType ||
      !livePotionInstaller || localMeleeTypeRegistryEvidence !== undefined || policy.registries.has(MELEE_TYPES) ||
-     policy.channels.has(MELEE_SYNC_CHANNEL) || localPlayObservers?.has(MELEE_SYNC_CHANNEL))) {
+     (policy.channels.has(MELEE_SYNC_CHANNEL) && !require('./pw2-passive-profile').isPassiveSuite(policy)) ||
+     localPlayObservers?.has(MELEE_SYNC_CHANNEL))) {
     throw new Error('Expected the exclusive stock loopback PW2 LR Tactical type installer')
   }
   if (liveBlockEntityInstaller !== undefined &&
@@ -933,6 +934,26 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
     jeArchaeology.bind({ getItemRegistry: () => liveInventory.get(ITEMS) })
   }
   let liveMeleeTypeView
+  const livePassive = Boolean(liveMeleeTypeInstaller && policy.channels.has(MELEE_SYNC_CHANNEL))
+  if (livePassive) {
+    // A single, authenticated-by-construction group of stock loopback readers.
+    // No second raw/LOGIN route may shadow these codecs.
+    const { bindPassiveSuite } = require('./pw2-passive-profile')
+    if (!liveTailCatalogs || !liveSmallServerConfigs || !localDatapackBatch ||
+        client.omniLoopbackDiagnostic !== true || client.version !== '1.20.1' ||
+        policy.identity !== 'pw2-9.3.0-login-candidate' || localStockForgeQueueReplay !== undefined) {
+      throw new Error('Expected complete, isolated PW2 passive session')
+    }
+    bindPassiveSuite(policy, client, {
+      getMelee: () => liveMeleeTypeView,
+      getItems: () => liveInventory.get(ITEMS),
+      getEntities: () => liveSmallViews.get(ENTITY_TYPES),
+      getMenus: () => liveSmallViews.get(MENU_TYPES),
+      getMapping: () => policy.loginOnly.get('tacz:handshake').getState(),
+      ready: () => !failed && batchInstalled && client.state === 'play',
+      shadows: name => localPlayObservers?.has(name) || localLoginExtensions?.has(name)
+    })
+  }
   const mobReplay = localMobRegistryEvidence === undefined ? null : prepareLocalMobReplay(localMobRegistryEvidence, policy, client)
   const installedMobViews = mobReplay || liveMoaInstaller ? new Map() : null
   const inventoryReplay = localInventoryRegistryEvidence === undefined ? null
@@ -1177,6 +1198,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       if (post) {
         const count = postSeen.get(inner) ?? 0
         if (!listed || receivedRegistries.size !== expectedRegistries.size || count >= post.messages ||
+            (livePassive && (syncedConfig.size !== 36 || liveServerConfigurationViews.size !== 35)) ||
             (stockQueue && (receivedRegistries.size !== 28 || !installedNativeCatalogs?.has(ENTITY_TYPES) ||
             syncedConfig.size !== 36 || (inner === BACKPACKED_PLAY && postSeen.get('framework:handshake') !== 4)))) {
           fail('forge_login', 'INVALID_POST_LOGIN_SEQUENCE', 'Unexpected post-list login query: ' + inner)
@@ -1542,8 +1564,8 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
         parseForgeServerConfig(document)
       } else if (!stockQueue) {
         const handler = policy.configurationFiles.get(name)
-        if (!handler) fail('forge_login', 'UNSUPPORTED_FORGE_CONFIGURATION', 'No local parser for ' + name)
-        const view = handler.load(document)
+        if (!handler && !livePassive) fail('forge_login', 'UNSUPPORTED_FORGE_CONFIGURATION', 'No local parser for ' + name)
+        const view = handler ? handler.load(document) : require('./addons/pw2-passive-config').readStockDocument(name, document)
         if (liveServerConfigurationViews) {
           if (!view || !Object.isFrozen(view)) throw new Error('Expected a typed immutable PW2 config view')
           liveServerConfigurationViews.set(name, view)
@@ -1657,7 +1679,7 @@ function attachFml3 (client, { inventory, policy, onFailure, report, localPlayOb
       if (!listed) fail('forge_login', 'INVALID_FML_SEQUENCE', 'No Forge ModList before play.')
       const missing = [...expectedRegistries].filter(name => !receivedRegistries.has(name))
       if (missing.length) fail('forge_login', 'INVALID_FML_SEQUENCE', 'Missing registry snapshots: ' + missing.join(', '))
-      if (liveServerConfigurationViews && liveServerConfigurationViews.size !== policy.configurationFiles.size) {
+      if (liveServerConfigurationViews && liveServerConfigurationViews.size !== (livePassive ? 35 : policy.configurationFiles.size)) {
         fail('forge_login', 'INVALID_FML_SEQUENCE', 'Missing typed PW2 server config snapshots')
       }
       if (stockQueue || enforcementReplay || menuTypeReplay || aeKeyReplay || fluidReplay || hasNativeCatalogs) {

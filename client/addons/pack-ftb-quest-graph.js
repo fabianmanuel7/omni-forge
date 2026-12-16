@@ -1,6 +1,6 @@
 'use strict'
 
-const { Reader } = require('../codecs')
+const { Reader, RESOURCE } = require('../codecs')
 const { i32, finiteDouble, optionalNbtHex, signedVarInt } = require('./create-rail-wire')
 const { readFtbQuestItemType, readPackFtbTask, readPackFtbReward } = require('./pack-ftb-quest-task-wire')
 
@@ -42,6 +42,18 @@ function readFtbQuestObject (r) {
 }
 
 const helpers = Object.freeze({ readFtbQuestObject, readFtbQuestObjectBase, readFtbStack })
+
+// FTB Quests Entity Vis 1.13.0 appends these fields even for disabled icons.
+// They are plain display metadata, never NBT to load or a skin URL to fetch.
+function readEntityVis (r) {
+  const enabled = r.bool()
+  const entity = r.bytes(512).toString('latin1')
+  if (entity && !RESOURCE.test(entity)) throw new Error('Invalid FTB Entity Vis resource')
+  return { enabled, entity, size: f32(r), offsetX: f32(r), offsetY: f32(r), rotation: f32(r),
+    spin: r.count(2), idle: r.count(2), walk: r.count(2), silhouette: r.count(3),
+    useAsQuestIcon: r.bool(), nbt: utf(r), tagCycle: r.count(2), cycleSeconds: f32(r),
+    skin: utf(r), slimArms: r.bool(), nameTag: utf(r) }
+}
 
 function readRoot (r) {
   return { ...readFtbQuestObject(r), emergencyItems: r.list(readFtbQuestItemType, 1024),
@@ -92,10 +104,14 @@ function readChapterImage (r) {
     hover: strings(r), click: utf(r), editorsOnly: r.bool(), alignToCorner: r.bool(), dependency: id(r) }
 }
 
-function readChapter (r) {
+function readChapter (r, entityVis) {
   const base = readFtbQuestObject(r)
   const chapter = { ...base, filename: utf(r), subtitles: strings(r), defaultShape: utf(r),
-    defaultQuestSize: finiteDouble(r), images: r.list(readChapterImage, 1024), defaultMinWidth: i32(r),
+    defaultQuestSize: finiteDouble(r), images: r.list(r => {
+      const image = readChapterImage(r)
+      if (entityVis) image.visibility = readEntityVis(r)
+      return image
+    }, 1024), defaultMinWidth: i32(r),
     progressionMode: r.count(2), flags: r.count(1023) }
   return { ...chapter, autoFocusId: chapter.flags & 256 ? id(r) : null }
 }
@@ -119,7 +135,7 @@ function readLink (r) {
   return { ...readFtbQuestObject(r), target: id(r), x: finiteDouble(r), y: finiteDouble(r), size: finiteDouble(r), shape: utf(r) }
 }
 
-function readPackFtbQuestGraph (r, { readTask = readPackFtbTask, readReward = readPackFtbReward } = {}) {
+function readPackFtbQuestGraph (r, { readTask = readPackFtbTask, readReward = readPackFtbReward, entityVis = false } = {}) {
   const taskTypes = readTypes(r)
   const rewardTypes = readTypes(r)
   const root = readRoot(r)
@@ -145,12 +161,24 @@ function readPackFtbQuestGraph (r, { readTask = readPackFtbTask, readReward = re
       return chapter
     }, 1024)
   }
+  let inlineDepth = 0
+  const leafHelpers = entityVis ? Object.freeze({ ...helpers, readEntityVis, readRewardRef (r) {
+    const table = id(r)
+    if (table !== 'ffffffffffffffff') {
+      if (table !== ROOT && ids.get(table) !== 'tables') throw new Error('Unmapped FTB reward table')
+      return { table }
+    }
+    if (++inlineDepth > 12) throw new Error('FTB inline reward table nesting exceeds bound')
+    const inline = readRewardTable(r, readLeaf, rewardTypes)
+    inlineDepth--
+    return { table, inline }
+  } }) : helpers
   const readLeaf = (kind, type) => {
     const read = kind === 'task' ? readTask : readReward
     if (typeof read !== 'function') throw new Error('Unsupported FTB Quests ' + kind + ' ' + type)
     if (++bodies > MAX_NODES) throw new Error('Oversized FTB Quests subtype body list')
     const start = r.pos
-    const data = read(r, type, helpers)
+    const data = read(r, type, leafHelpers)
     if (data === undefined || r.pos <= start) throw new Error('FTB Quests subtype body not decoded: ' + type)
     return data
   }
@@ -158,9 +186,13 @@ function readPackFtbQuestGraph (r, { readTask = readPackFtbTask, readReward = re
   for (const group of groups.slice(1)) group.data = readFtbQuestObject(r)
   for (const group of groups) {
     for (const chapter of group.chapters) {
-      chapter.data = readChapter(r)
+      chapter.data = readChapter(r, entityVis)
       for (const quest of chapter.quests) {
         quest.data = readQuest(r)
+        if (entityVis) {
+          quest.data.questVisSize = f32(r)
+          quest.data.visibility = readEntityVis(r)
+        }
         for (const task of quest.tasks) task.data = readLeaf('task', task.type)
         for (const reward of quest.rewards) reward.data = readLeaf('reward', reward.type)
       }
